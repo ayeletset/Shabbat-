@@ -89,7 +89,7 @@
           </svg>
           <span id="onboardGoogleBtnText">התחבר עם Google</span>
         </button>
-        <p id="onboardAuthError" class="hidden text-center text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">🔒 הגישה מותרת רק למיילים המורשים של איילת ואלרואי</p>
+        <p id="onboardAuthError" class="hidden text-center text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">🔒 התחברי קודם עם Google כדי להתחיל לסנכרן</p>
         <div class="grid grid-cols-2 gap-3">
           <button type="button" data-select-user="אלרואי" class="group bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 hover:border-blue-400 rounded-3xl p-5 flex flex-col items-center gap-2 transition cursor-pointer">
             <span class="text-4xl">👨‍🍳</span>
@@ -653,6 +653,7 @@
 
   <script>
     const STORAGE_KEY = 'shabbat_plus_state_v2';
+    const EDITOR_EMAILS = ['ayeletrachelsetbon@gmail.com', 'elroyhozeh@gmail.com'];
     const KIPA_URLS = {
       'ברוכין': 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/',
       'נתניה': 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%A0%D7%AA%D7%A0%D7%99%D7%94/',
@@ -772,11 +773,21 @@
     let draftIngs = [];
     let timerDraftDishId = null;
 
+    function isCurrentUserEditor() {
+      const email = (currentUserEmail || '').trim().toLowerCase();
+      return EDITOR_EMAILS.includes(email);
+    }
+
     function getParasha() {
       return state.parashot.find(p => p.id === state.activeParashaId) || state.parashot[0];
     }
 
     function saveState() {
+      if (!isApplyingRemote && currentUserEmail && !isCurrentUserEditor()) {
+        showToast('מצב צפייה בלבד — רק איילת ואלרואי יכולים לערוך', '👁️');
+        renderAll();
+        return;
+      }
       state.updatedAt = Date.now();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       if (!isApplyingRemote && typeof cloudPushFn === 'function') {
@@ -818,13 +829,21 @@
         if (user && user.email) {
           currentUserEmail = user.email.toLowerCase();
           try { localStorage.setItem('shabbat_plus_email', currentUserEmail); } catch (_) {}
-          const allowed = (state.authorizedEmails || []).some(x => (x.email || '').toLowerCase() === currentUserEmail);
-          if (errEl) errEl.classList.toggle('hidden', allowed);
-          if (badge) { badge.textContent = allowed ? 'מחובר ✓' : 'לא מורשה'; badge.className = allowed ? 'text-[10px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full' : 'text-[10px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full'; }
+          const isEditor = isCurrentUserEditor();
+          if (errEl) {
+            errEl.textContent = isEditor ? '' : '👁️ נכנסת במצב צפייה בלבד — רק איילת ואלרואי יכולים לערוך';
+            errEl.classList.toggle('hidden', isEditor);
+          }
+          if (badge) {
+            badge.textContent = isEditor ? 'עורך ✓' : 'צפייה בלבד 👁️';
+            badge.className = isEditor
+              ? 'text-[10px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full'
+              : 'text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full';
+          }
           if (emailEl) { emailEl.textContent = user.email; emailEl.classList.remove('hidden'); }
           if (outBtn) outBtn.classList.remove('hidden');
           if (inBtn) inBtn.classList.add('hidden');
-          if (onboardBtnTxt) onboardBtnTxt.textContent = allowed ? `מחובר: ${user.email}` : `מייל לא מורשה: ${user.email}`;
+          if (onboardBtnTxt) onboardBtnTxt.textContent = isEditor ? `מחובר (עורך): ${user.email}` : `מחובר (צפייה בלבד): ${user.email}`;
         } else {
           currentUserEmail = '';
           try { localStorage.removeItem('shabbat_plus_email'); } catch (_) {}
@@ -1695,16 +1714,28 @@
     }
     // Onboarding events
     document.querySelectorAll('[data-select-user]').forEach(btn => btn.addEventListener('click', () => {
-      const allowed = currentUserEmail && (state.authorizedEmails || []).some(x => (x.email || '').toLowerCase() === currentUserEmail.toLowerCase());
-      if (!allowed) {
+      if (!currentUserEmail) {
         const errEl = document.getElementById('onboardAuthError');
-        if (errEl) errEl.classList.remove('hidden');
-        showToast('התחברי קודם עם Google (איילת או אלרואי)', '🔒');
+        if (errEl) {
+          errEl.textContent = '🔒 יש להתחבר קודם עם Google כדי להמשיך';
+          errEl.classList.remove('hidden');
+        }
+        showToast('התחברי קודם עם Google', '🔒');
         return;
       }
       currentUser = btn.dataset.selectUser;
       try { localStorage.setItem('shabbat_plus_user', currentUser); } catch (_) {}
-      updateCurrentUserBadge(); showOnboarding(2);
+      updateCurrentUserBadge();
+      if (isCurrentUserEditor()) {
+        showOnboarding(2);
+      } else {
+        try { localStorage.setItem('shabbat_plus_onboarded', '1'); } catch (_) {}
+        onboardDone = true;
+        document.getElementById('onboardingOverlay').classList.add('hidden');
+        document.getElementById('onboardingOverlay').classList.remove('flex');
+        renderAll();
+        showToast('נכנסת במצב צפייה בלבד (ללא עריכה)', '👁️');
+      }
     }));
     document.getElementById('onboardBackTo1').addEventListener('click', () => showOnboarding(1));
     document.getElementById('onboardBackTo2').addEventListener('click', () => showOnboarding(2));
@@ -1757,8 +1788,7 @@
 
     renderAll();
     renderTimers();
-    const isAuthorizedSession = currentUserEmail && (state.authorizedEmails || []).some(x => (x.email || '').toLowerCase() === currentUserEmail.toLowerCase());
-    if (!onboardDone || !currentUser || !isAuthorizedSession) showOnboarding(1);
+    if (!onboardDone || !currentUser || !currentUserEmail) showOnboarding(1);
     else document.getElementById('onboardingOverlay').classList.add('hidden');
 
     // --- Home Screen Icon & Dynamic Manifest (PNG fallback for iOS/Android) ---
