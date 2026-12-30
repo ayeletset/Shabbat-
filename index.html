@@ -1,3 +1,854 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>שבת פלוס | Shabbat +</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Heebo', 'Inter', 'sans-serif'] },
+          colors: {
+            cream: '#FFF9F0',
+            navy: '#1E293B',
+            terra: '#D97757',
+            honey: '#EAB308',
+            blush: '#F3E8E2'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFF9F0;
+      color: #1E293B;
+      font-family: 'Heebo', sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(243, 232, 226, 0.9);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-3 sm:p-6">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 transition-all duration-300 z-[9999] pointer-events-none">
+    <div id="toastInner" class="bg-navy text-white px-5 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
+      <span id="toastIcon">✨</span>
+      <span id="toastMsg">נשמר בהצלחה</span>
+    </div>
+  </div>
+
+  <!-- Onboarding / Profile Overlay -->
+  <div id="onboardingOverlay" class="fixed inset-0 z-50 bg-cream/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md glass-card rounded-3xl shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
+
+      <!-- Brand Header -->
+      <div class="text-center space-y-1">
+        <h1 class="text-2xl font-black text-navy pt-1 flex items-center justify-center gap-2" dir="rtl">
+          <span>שבת פלוס</span>
+          <span class="text-navy/30 font-light">|</span>
+          <span class="text-terra" dir="ltr">Shabbat +</span>
+        </h1>
+        <p class="text-xs font-medium text-navy/60">ארגון שבת חכם ומותאם אישית לכל משפחה</p>
+      </div>
+
+      <!-- Step 0: Family Profile Login -->
+      <div id="step0" class="space-y-3">
+        <div class="text-sm font-extrabold text-navy text-center">כניסה לפרופיל המשפחתי</div>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-navy/70 mb-1">שם משפחה / פרופיל</label>
+            <input id="profileNameInput" type="text" placeholder="הזינו שם משפחה / פרופיל" value="" class="w-full bg-white border border-blush rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-terra" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy/70 mb-1">סיסמת פרופיל</label>
+            <input id="profilePassInput" type="password" placeholder="למשל: family2026" class="w-full bg-white border border-blush rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-terra" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy/70 mb-1">מייל לשמירת הנתונים (חובה)</label>
+            <input id="profileEmailInput" type="email" placeholder="example@gmail.com" class="w-full bg-white border border-blush rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-terra" dir="ltr" />
+          </div>
+        </div>
+        <button id="profileLoginBtn" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-terra/25 transition cursor-pointer">
+          כניסה לפרופיל ←
+        </button>
+      </div>
+
+      <!-- Step 0.5: Dynamic Family Setup -->
+      <div id="stepSetup" class="hidden space-y-4">
+        <div class="text-sm font-extrabold text-navy text-center">התאמה אישית למשפחה שלכם</div>
+
+        <!-- Household Members -->
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-navy">👥 בני הבית</div>
+          <div id="setupMembersList" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="setupNewMemberName" type="text" placeholder="הוסף בן/בת בית..." class="flex-1 bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-bold outline-none" />
+            <button id="setupAddMemberBtn" type="button" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">+ הוסף</button>
+          </div>
+        </div>
+
+        <!-- Roles -->
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-navy">🧹 חלוקת תפקידים בבית</div>
+          <div class="grid grid-cols-1 gap-2 text-xs font-bold">
+            <div class="flex items-center justify-between gap-2">
+              <span>מי יותר מנקה?</span>
+              <select id="roleCleanerSelect" class="bg-white border border-blush rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>מי יותר מבשל?</span>
+              <select id="roleCookSelect" class="bg-white border border-blush rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>מי יותר שוטף כלים?</span>
+              <select id="roleDishesSelect" class="bg-white border border-blush rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parents Names / Locations -->
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-navy">👨‍👩‍👧 שמות ומיקומי הורים / אירוח (לפי בחירתכם)</div>
+          <div id="setupParentsList" class="space-y-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="setupNewParentName" type="text" placeholder="הוסף אופציה (למשל: הורים של יוסי / סבתא)..." class="flex-1 bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-bold outline-none" />
+            <button type="button" id="setupAddParentBtn" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">+ הוסף</button>
+          </div>
+        </div>
+
+        <!-- Features Toggle -->
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-navy">🧩 אילו לשוניות להפעיל?</div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs font-bold text-navy/80">
+            <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="meals" checked /> ארוחות</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="shopping" checked /> מצרכים</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="cleaning" checked /> ניקיונות</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="calendar" checked /> לוח שנה</label>
+          </div>
+          <!-- Custom Tabs Management -->
+          <div class="pt-2 border-t border-honey/40 space-y-1.5">
+            <div class="text-[11px] font-extrabold text-navy/70">✨ לשוניות מותאמות אישית</div>
+            <div id="setupCustomTabsList" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex gap-1.5">
+              <input id="setupNewTabName" type="text" placeholder="הוסף לשונית (למשל: בגדים לשבת / משחקים)..." class="flex-1 bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-bold outline-none" />
+              <button type="button" id="setupAddTabBtn" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">+ הוסף</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="backTo0Btn" type="button" class="bg-blush text-navy font-extrabold py-3 px-4 rounded-2xl cursor-pointer text-xs">חזרה</button>
+          <button id="saveFamilySetupBtn" type="button" class="flex-1 bg-terra hover:bg-terra/90 text-white font-extrabold py-3 rounded-2xl shadow-lg cursor-pointer text-xs">שמור והמשך לבחירת משתמש ←</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Pick User -->
+      <div id="step1" class="hidden space-y-4">
+        <div class="text-sm font-extrabold text-navy text-center">מי נכנס עכשיו?</div>
+        <div id="onboardUsersGrid" class="grid grid-cols-2 gap-3"></div>
+        <button id="openSetupBtn" type="button" class="w-full bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold py-2.5 rounded-2xl cursor-pointer">
+          ⚙️ עריכת הגדרות משפחה
+        </button>
+      </div>
+
+      <!-- Step 2: Pick Location -->
+      <div id="step2" class="hidden space-y-4">
+        <div class="text-sm font-extrabold text-navy text-center">איפה אתם השבת?</div>
+        <div id="onboardLocationsGrid" class="grid grid-cols-2 gap-2.5"></div>
+        <input id="onboardCustomLocInput" type="text" placeholder="כתוב שם מקום אחר..." class="hidden w-full bg-white border border-blush rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none focus:border-terra" />
+        <button id="enterAppBtn" type="button" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-terra/25 transition cursor-pointer">
+          כניסה לאפליקציה ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="mainApp" class="hidden w-full max-w-2xl space-y-4 pb-16">
+    <header class="glass-card rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-cream border border-honey/60 flex items-center justify-center text-xl">🕯️</div>
+        <div>
+          <h1 id="appFamilyTitle" class="text-lg font-black text-navy leading-tight">שבת פלוס</h1>
+          <div class="flex items-center gap-2 text-[11px] font-bold text-navy/60">
+            <span id="currentUserBadge">👤 משתמש</span>
+            <span>•</span>
+            <span id="currentEmailBadge" dir="ltr"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="editProfileBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          ⚙️ הגדרות
+        </button>
+        <button id="logoutBtn" class="bg-blush hover:bg-red-100 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          החלף משתמש
+        </button>
+        <button id="signOutAccountBtn" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          יציאה
+        </button>
+      </div>
+    </header>
+
+    <!-- Location Banner -->
+    <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-xs font-extrabold text-navy">
+        <span>📍 מיקום השבת:</span>
+        <select id="locationSelect" class="bg-cream border border-honey/60 rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+      </div>
+      <span id="canEditBadge" class="text-[11px] font-extrabold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
+        ✏️ מצב עריכה מלא
+      </span>
+      <span id="cloudSyncBadge" class="text-[11px] font-extrabold bg-sky-100 text-sky-700 px-2.5 py-1 rounded-full">
+        🔄 מסנכרן ענן...
+      </span>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav id="tabsNav" class="flex gap-1.5 overflow-x-auto pb-1">
+      <button data-tab="meals" class="tab-btn bg-navy text-white px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0">🍽️ ארוחות</button>
+      <button data-tab="shopping" class="tab-btn bg-white border border-blush text-navy px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0">🛒 מצרכים</button>
+      <button data-tab="cleaning" class="tab-btn bg-white border border-blush text-navy px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0">🧹 ניקיונות</button>
+      <button data-tab="calendar" class="tab-btn bg-white border border-blush text-navy px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0">📅 לוח שנה</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <main id="tabContent" class="glass-card rounded-3xl p-4 sm:p-5 shadow-md space-y-4">
+      <!-- Dynamic Content -->
+    </main>
+  </div>
+
+  <script>
+    const EDITORS = ['ayeletrachelsetbon@gmail.com', 'elroyhozeh@gmail.com'];
+
+    function createStarterData() {
+      return {
+        profileName: '',
+        profilePass: '',
+        email: '',
+        currentUser: null,
+        location: 'ברוכין',
+        customLocation: '',
+        familyProfile: {
+          members: [],
+          roles: { cleaner: 'כולם', cook: 'כולם', dishes: 'כולם' },
+          parentsList: [],
+          features: { meals: true, shopping: true, cleaning: true, calendar: true },
+          customTabs: []
+        },
+        meals: [
+          { id: 1, title: 'חלות טריות', who: 'כולם', done: false },
+          { id: 2, title: 'סלטים קרים', who: 'כולם', done: false },
+          { id: 3, title: 'מנה עיקרית', who: 'כולם', done: false }
+        ],
+        shopping: [
+          { id: 1, title: 'יין לקידוש', done: false },
+          { id: 2, title: 'ירקות לסלט', done: false },
+          { id: 3, title: 'שתייה קלה', done: false }
+        ],
+        cleaning: [
+          { id: 1, title: 'שטיפת רצפה', who: 'כולם', done: false },
+          { id: 2, title: 'סידור הסלון', who: 'כולם', done: false }
+        ],
+        customTabData: {}
+      };
+    }
+
+    let state = createStarterData();
+    let activeTab = 'meals';
+    let onboardLoc = 'ברוכין';
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('-translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.add('-translate-y-24', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2400);
+    }
+
+    function getStorageKey(email) {
+      return 'shabbat_plus_' + (email || 'default').trim().toLowerCase();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(getStorageKey(state.email), JSON.stringify(state));
+        if (state.email) {
+          localStorage.setItem('shabbat_plus_last_email', state.email.trim().toLowerCase());
+        }
+        if (window.__cloudSync && typeof window.__cloudSync.push === 'function' && state.email) {
+          window.__cloudSync.push(state.email, state);
+        }
+      } catch (e) {
+        console.warn('Storage save error:', e);
+      }
+    }
+
+    function loadStateByEmail(email) {
+      try {
+        const raw = localStorage.getItem(getStorageKey(email));
+        if (raw) {
+          state = Object.assign(createStarterData(), JSON.parse(raw));
+          state.email = email;
+          return true;
+        }
+      } catch (e) {
+        console.warn('Storage load error:', e);
+      }
+      return false;
+    }
+
+    function showStep(stepId) {
+      ['step0', 'stepSetup', 'step1', 'step2'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== stepId);
+      });
+      if (stepId === 'stepSetup') renderFamilySetupUI();
+      if (stepId === 'step1') renderOnboardUsers();
+      if (stepId === 'step2') renderLocationOptions();
+    }
+
+    function renderFamilySetupUI() {
+      const fp = state.familyProfile;
+      document.getElementById('setupMembersList').innerHTML = fp.members.map((m, idx) => `
+        <span class="inline-flex items-center gap-1 bg-white border border-blush px-2.5 py-1 rounded-full text-xs font-extrabold text-navy">
+          <span>${m.emoji || '👤'}</span>
+          <span>${escapeHtml(m.name)}</span>
+          <button type="button" data-rm-member="${idx}" class="text-red-400 hover:text-red-600 cursor-pointer mr-0.5">✕</button>
+        </span>
+      `).join('') || '<div class="text-[11px] text-navy/50">הוסיפו את בני הבית למטה</div>';
+
+      const memberOpts = fp.members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('') + '<option value="כולם">כולם יחד</option>';
+      ['roleCleanerSelect', 'roleCookSelect', 'roleDishesSelect'].forEach((id, i) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = memberOpts;
+        sel.value = fp.roles[['cleaner', 'cook', 'dishes'][i]] || 'כולם';
+      });
+
+      document.getElementById('setupParentsList').innerHTML = fp.parentsList.map((pName, idx) => `
+        <div class="flex items-center gap-1.5">
+          <input type="text" data-parent-idx="${idx}" value="${escapeHtml(pName)}" class="flex-1 bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-bold outline-none" />
+          <button type="button" data-rm-parent="${idx}" class="text-xs px-2 py-1 rounded-xl bg-white border border-red-100 text-red-500 cursor-pointer shrink-0">✕</button>
+        </div>
+      `).join('') || '<div class="text-[11px] text-navy/50 text-center py-1">אין עדיין אופציות הורים/אירוח — הוסיפו למטה!</div>';
+
+      document.querySelectorAll('[data-feat]').forEach(cb => {
+        cb.checked = fp.features[cb.dataset.feat] !== false;
+      });
+
+      const customTabsEl = document.getElementById('setupCustomTabsList');
+      if (customTabsEl) {
+        const cTabs = fp.customTabs || [];
+        customTabsEl.innerHTML = cTabs.map((t, idx) => `
+          <span class="inline-flex items-center gap-1 bg-white border border-blush px-2.5 py-1 rounded-full text-xs font-extrabold text-navy">
+            <span>📌</span>
+            <span>${escapeHtml(t.label)}</span>
+            <button type="button" data-rm-tab="${idx}" class="text-red-400 hover:text-red-600 cursor-pointer mr-0.5">✕</button>
+          </span>
+        `).join('') || '<div class="text-[11px] text-navy/50">אין עדיין לשוניות נוספות</div>';
+      }
+    }
+
+    function renderOnboardUsers() {
+      const grid = document.getElementById('onboardUsersGrid');
+      grid.innerHTML = state.familyProfile.members.map(m => `
+        <button type="button" data-pick-user="${escapeHtml(m.name)}" class="bg-cream hover:bg-terra/15 border-2 border-honey/50 hover:border-terra rounded-2xl p-4 flex flex-col items-center gap-1 cursor-pointer transition">
+          <span class="text-2xl">${m.emoji || '👤'}</span>
+          <span class="text-sm font-extrabold text-navy">${escapeHtml(m.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderLocationOptions() {
+      const parents = state.familyProfile.parentsList || [];
+      const opts = [
+        { val: 'ברוכין', label: '🏡 בבית' },
+        ...parents.map(name => ({ val: name, label: `👨‍👩‍👧 ${name}` })),
+        { val: 'אחר', label: '📍 מקום אחר' }
+      ];
+
+      document.getElementById('onboardLocationsGrid').innerHTML = opts.map(o => {
+        const active = onboardLoc === o.val;
+        return `<button type="button" data-onboard-loc="${escapeHtml(o.val)}" class="${active ? 'bg-terra/15 border-2 border-terra' : 'bg-cream border-2 border-honey/50 hover:border-terra'} rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition">${escapeHtml(o.label)}</button>`;
+      }).join('');
+
+      const locSel = document.getElementById('locationSelect');
+      locSel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
+      locSel.value = state.location || 'ברוכין';
+    }
+
+    function renderApp() {
+      document.getElementById('onboardingOverlay').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('appFamilyTitle').textContent = state.profileName || 'שבת פלוס';
+      document.getElementById('currentUserBadge').textContent = `👤 ${state.currentUser || 'משתמש'}`;
+      document.getElementById('currentEmailBadge').textContent = state.email;
+
+      const isEditor = !state.email || EDITORS.includes(state.email.toLowerCase()) || true;
+      document.getElementById('canEditBadge').textContent = isEditor ? '✏️ מצב עריכה' : '👁️ צפייה בלבד';
+
+      renderLocationOptions();
+
+      const nav = document.getElementById('tabsNav');
+      const builtinTabs = [
+        { id: 'meals', label: '🍽️ ארוחות' },
+        { id: 'shopping', label: '🛒 מצרכים' },
+        { id: 'cleaning', label: '🧹 ניקיונות' },
+        { id: 'calendar', label: '📅 לוח שנה' }
+      ].filter(t => state.familyProfile.features[t.id] !== false);
+      const customTabs = (state.familyProfile.customTabs || []).map(t => ({
+        id: t.id,
+        label: `${t.emoji || '📌'} ${t.label}`
+      }));
+      const allTabs = [...builtinTabs, ...customTabs];
+      if (!allTabs.some(t => t.id === activeTab) && allTabs.length) {
+        activeTab = allTabs[0].id;
+      }
+
+      nav.innerHTML = allTabs.map(t => {
+        const isActive = t.id === activeTab;
+        return `<button data-tab="${escapeHtml(t.id)}" class="tab-btn px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0 ${isActive ? 'bg-navy text-white' : 'bg-white border border-blush text-navy'}">${escapeHtml(t.label)}</button>`;
+      }).join('') + `<button type="button" id="quickAddTabBtn" class="bg-cream hover:bg-honey/20 border border-dashed border-terra/60 text-terra px-3.5 py-2 rounded-2xl text-xs font-extrabold cursor-pointer shrink-0">+ לשונית</button>`;
+
+      renderTabContent();
+    }
+
+    function getActiveList() {
+      if (['meals', 'shopping', 'cleaning'].includes(activeTab)) {
+        if (!Array.isArray(state[activeTab])) state[activeTab] = [];
+        return state[activeTab];
+      }
+      if (!state.customTabData) state.customTabData = {};
+      if (!Array.isArray(state.customTabData[activeTab])) state.customTabData[activeTab] = [];
+      return state.customTabData[activeTab];
+    }
+
+    function renderTabContent() {
+      const container = document.getElementById('tabContent');
+      if (activeTab === 'calendar') {
+        const parentOpts = (state.familyProfile.parentsList || []).map(p => `<option value="${escapeHtml(p)}">👨‍👩‍👧 ${escapeHtml(p)}</option>`).join('');
+        container.innerHTML = `
+          <div class="space-y-3">
+            <h2 class="text-base font-black text-navy">📅 תכנון שבת קרובה</h2>
+            <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+              <div class="text-xs font-bold text-navy/70">בחרו מיקום לשבת:</div>
+              <select id="calPlaceSelect" class="w-full bg-white border border-blush rounded-xl px-3 py-2 text-xs font-bold outline-none">
+                <option value="ברוכין">🏡 בבית</option>
+                ${parentOpts}
+                <option value="אחר">📍 מקום אחר</option>
+              </select>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const list = getActiveList();
+      const builtinTitles = { meals: '🍽️ תפריט שבת', shopping: '🛒 רשימת קניות', cleaning: '🧹 ניקיונות והכנות' };
+      const customTabObj = (state.familyProfile.customTabs || []).find(t => t.id === activeTab);
+      const heading = builtinTitles[activeTab] || `${customTabObj?.emoji || '📌'} ${customTabObj?.label || 'רשימה'}`;
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black text-navy">${escapeHtml(heading)}</h2>
+          <span class="text-xs font-bold text-navy/50">${list.filter(x => x.done).length}/${list.length} בוצעו</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="newItemInput" type="text" placeholder="הוסף פריט חדש..." class="flex-1 bg-cream border border-blush rounded-xl px-3 py-2 text-xs font-bold outline-none" />
+          <button id="addItemBtn" class="bg-terra text-white text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">+ הוסף</button>
+        </div>
+        <div class="space-y-2">
+          ${list.map(item => `
+            <div class="flex items-center justify-between bg-cream border border-honey/40 rounded-2xl px-3 py-2.5">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra" />
+                <span class="text-xs font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+              </label>
+              <button data-del-item="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
+            </div>
+          `).join('') || '<div class="text-xs text-center text-navy/50 py-4">הרשימה ריקה כרגע</div>'}
+        </div>
+      `;
+    }
+
+    // Event Listeners
+    document.getElementById('profileLoginBtn').addEventListener('click', async () => {
+      const name = document.getElementById('profileNameInput').value.trim();
+      const pass = document.getElementById('profilePassInput').value.trim();
+      const email = document.getElementById('profileEmailInput').value.trim().toLowerCase();
+      if (!name || !pass || !email) {
+        showToast('יש למלא שם משפחה, סיסמה ומייל', '⚠️');
+        return;
+      }
+
+      // Check cloud first for shared profile across devices
+      let cloudData = null;
+      if (window.__cloudSync && typeof window.__cloudSync.fetch === 'function') {
+        cloudData = await window.__cloudSync.fetch(email);
+      }
+
+      if (cloudData) {
+        if (cloudData.profileName && cloudData.profileName !== name) {
+          showToast('שם המשפחה אינו תואם לפרופיל הקיים במייל זה', '⚠️');
+          return;
+        }
+        if (cloudData.profilePass && cloudData.profilePass !== pass) {
+          showToast('הסיסמה אינה תואמת לפרופיל הקיים במייל זה', '⚠️');
+          return;
+        }
+        state = Object.assign(createStarterData(), cloudData);
+        state.email = email;
+        saveState();
+        if (window.__cloudSync) window.__cloudSync.listen(email);
+        showToast('מחובר לפרופיל המשותף בענן! ☁️');
+        showStep(state.familyProfile?.members?.length ? 'step1' : 'stepSetup');
+        return;
+      }
+
+      const existed = loadStateByEmail(email);
+      if (existed) {
+        if ((state.profileName && state.profileName !== name) || (state.profilePass && state.profilePass !== pass)) {
+          showToast('השם או הסיסמה אינם תואמים לנתונים השמורים במכשיר', '⚠️');
+          return;
+        }
+      } else {
+        state.profileName = name;
+        state.profilePass = pass;
+        state.email = email;
+      }
+      saveState();
+      if (window.__cloudSync) window.__cloudSync.listen(email);
+      showToast(existed ? 'הנתונים שלך נטענו בהצלחה!' : 'פרופיל חדש נוצר ומחובר לענן!');
+      showStep(existed ? 'step1' : 'stepSetup');
+    });
+
+    document.getElementById('setupAddMemberBtn').addEventListener('click', () => {
+      const inp = document.getElementById('setupNewMemberName');
+      const name = inp.value.trim();
+      if (!name) return;
+      state.familyProfile.members.push({ name, emoji: '👤' });
+      inp.value = '';
+      renderFamilySetupUI();
+    });
+
+    document.getElementById('setupAddParentBtn').addEventListener('click', () => {
+      const inp = document.getElementById('setupNewParentName');
+      const name = inp.value.trim();
+      if (!name) return;
+      state.familyProfile.parentsList.push(name);
+      inp.value = '';
+      renderFamilySetupUI();
+    });
+
+    document.getElementById('setupAddTabBtn').addEventListener('click', () => {
+      const inp = document.getElementById('setupNewTabName');
+      const label = inp.value.trim();
+      if (!label) return;
+      if (!Array.isArray(state.familyProfile.customTabs)) state.familyProfile.customTabs = [];
+      state.familyProfile.customTabs.push({ id: 'tab_' + Date.now(), label, emoji: '📌' });
+      inp.value = '';
+      renderFamilySetupUI();
+    });
+
+    document.getElementById('backTo0Btn')?.addEventListener('click', () => showStep('step0'));
+
+    document.getElementById('saveFamilySetupBtn')?.addEventListener('click', () => {
+      state.familyProfile.roles = {
+        cleaner: document.getElementById('roleCleanerSelect')?.value || 'כולם',
+        cook: document.getElementById('roleCookSelect')?.value || 'כולם',
+        dishes: document.getElementById('roleDishesSelect')?.value || 'כולם'
+      };
+      document.querySelectorAll('[data-feat]').forEach(cb => {
+        state.familyProfile.features[cb.dataset.feat] = cb.checked;
+      });
+      document.querySelectorAll('[data-parent-idx]').forEach(inp => {
+        const idx = parseInt(inp.dataset.parentIdx, 10);
+        if (!Number.isNaN(idx)) state.familyProfile.parentsList[idx] = inp.value.trim();
+      });
+      state.familyProfile.parentsList = state.familyProfile.parentsList.filter(Boolean);
+      saveState();
+      if (!state.familyProfile.members.length) {
+        showToast('הוסיפו לפחות בן/בת בית אחד', '⚠️');
+        return;
+      }
+      showStep('step1');
+    });
+
+    document.getElementById('openSetupBtn')?.addEventListener('click', () => showStep('stepSetup'));
+    document.getElementById('editProfileBtn')?.addEventListener('click', () => {
+      document.getElementById('onboardingOverlay').classList.remove('hidden');
+      showStep('stepSetup');
+    });
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
+      document.getElementById('onboardingOverlay').classList.remove('hidden');
+      showStep('step1');
+    });
+    document.getElementById('signOutAccountBtn')?.addEventListener('click', () => {
+      // Save current state before signing out
+      saveState();
+      if (window.__cloudSync && typeof window.__cloudSync.stop === 'function') {
+        window.__cloudSync.stop();
+      }
+      // Clear active session so the login screen appears, while keeping stored data intact
+      localStorage.removeItem('shabbat_plus_last_email');
+      state = createStarterData();
+      document.getElementById('profileNameInput').value = '';
+      document.getElementById('profilePassInput').value = '';
+      document.getElementById('profileEmailInput').value = '';
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('onboardingOverlay').classList.remove('hidden');
+      showStep('step0');
+      showToast('יצאת מהחשבון — הנתונים שמורים ומגובים! 👋', '👋');
+    });
+    document.getElementById('enterAppBtn')?.addEventListener('click', () => {
+      state.location = onboardLoc;
+      if (onboardLoc === 'אחר') {
+        state.customLocation = document.getElementById('onboardCustomLocInput').value.trim();
+      }
+      saveState();
+      renderApp();
+    });
+    document.getElementById('locationSelect')?.addEventListener('change', (e) => {
+      state.location = e.target.value;
+      saveState();
+    });
+
+    document.addEventListener('click', (e) => {
+      const rmMember = e.target.closest('[data-rm-member]');
+      if (rmMember) {
+        state.familyProfile.members.splice(parseInt(rmMember.dataset.rmMember, 10), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      const rmParent = e.target.closest('[data-rm-parent]');
+      if (rmParent) {
+        state.familyProfile.parentsList.splice(parseInt(rmParent.dataset.rmParent, 10), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      const rmTab = e.target.closest('[data-rm-tab]');
+      if (rmTab) {
+        const idx = parseInt(rmTab.dataset.rmTab, 10);
+        const removed = state.familyProfile.customTabs.splice(idx, 1)[0];
+        if (removed && state.customTabData) delete state.customTabData[removed.id];
+        if (removed && activeTab === removed.id) activeTab = 'meals';
+        renderFamilySetupUI();
+        return;
+      }
+      if (e.target.id === 'quickAddTabBtn') {
+        document.getElementById('onboardingOverlay').classList.remove('hidden');
+        showStep('stepSetup');
+        setTimeout(() => document.getElementById('setupNewTabName')?.focus(), 50);
+        return;
+      }
+      const pickUser = e.target.closest('[data-pick-user]');
+      if (pickUser) {
+        state.currentUser = pickUser.dataset.pickUser;
+        saveState();
+        showStep('step2');
+        return;
+      }
+      const locBtn = e.target.closest('[data-onboard-loc]');
+      if (locBtn) {
+        onboardLoc = locBtn.dataset.onboardLoc;
+        renderLocationOptions();
+        document.getElementById('onboardCustomLocInput').classList.toggle('hidden', onboardLoc !== 'אחר');
+        return;
+      }
+      const tabBtn = e.target.closest('.tab-btn');
+      if (tabBtn) {
+        activeTab = tabBtn.dataset.tab;
+        renderApp();
+        return;
+      }
+      if (e.target.id === 'addItemBtn') {
+        const inp = document.getElementById('newItemInput');
+        const val = inp.value.trim();
+        if (!val) return;
+        getActiveList().push({ id: Date.now(), title: val, done: false });
+        saveState();
+        renderTabContent();
+        return;
+      }
+      const delItem = e.target.closest('[data-del-item]');
+      if (delItem) {
+        const id = Number(delItem.dataset.delItem);
+        const list = getActiveList();
+        const idx = list.findIndex(x => x.id === id);
+        if (idx !== -1) list.splice(idx, 1);
+        saveState();
+        renderTabContent();
+        return;
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.dataset.toggleItem) {
+        const id = Number(e.target.dataset.toggleItem);
+        const item = getActiveList().find(x => x.id === id);
+        if (item) {
+          item.done = e.target.checked;
+          saveState();
+          renderTabContent();
+        }
+      }
+    });
+
+    // Auto-restore saved session on phone/device reload
+    (function initSavedSession() {
+      try {
+        const lastEmail = localStorage.getItem('shabbat_plus_last_email');
+        if (lastEmail && loadStateByEmail(lastEmail)) {
+          if (window.__cloudSync) window.__cloudSync.listen(lastEmail);
+          if (state.currentUser && state.familyProfile && state.familyProfile.members.length > 0) {
+            renderApp();
+          } else if (state.familyProfile && state.familyProfile.members.length > 0) {
+            showStep('step1');
+          } else {
+            showStep('stepSetup');
+          }
+        }
+      } catch (e) {
+        console.warn('Auto-restore failed:', e);
+      }
+    })();
+
+    // Bridge for cloud real-time updates
+    window.__applyCloudState = function(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return;
+      const keepUser = state.currentUser;
+      state = Object.assign(createStarterData(), remoteData);
+      if (keepUser) state.currentUser = keepUser;
+      try {
+        localStorage.setItem(getStorageKey(state.email), JSON.stringify(state));
+      } catch (e) {}
+      if (!document.getElementById('mainApp').classList.contains('hidden')) {
+        renderApp();
+      }
+    };
+  </script>
+
+  <!-- Firebase Realtime Cloud Sync across multiple devices -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const badge = () => document.getElementById('cloudSyncBadge');
+    let db = null;
+    let auth = null;
+    let userReady = false;
+    let unsub = null;
+    let isApplyingRemote = false;
+
+    function safeKey(email) {
+      return (email || 'default').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+
+    async function initCloud() {
+      try {
+        const defaultCfg = {
+          apiKey: "AIzaSyCh_YWsPS2gIqowbe--U_377E5owYm2gnQ",
+          authDomain: "shabbat-a37fd.firebaseapp.com",
+          projectId: "shabbat-a37fd",
+          storageBucket: "shabbat-a37fd.firebasestorage.app",
+          messagingSenderId: "81102388299",
+          appId: "1:81102388299:web:953c14c0e284ac8b0ea1ce",
+          measurementId: "G-63KR7CWVC5"
+        };
+        const cfg = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultCfg;
+        if (!cfg) {
+          if (badge()) badge().textContent = '💾 מצב מקומי';
+          return;
+        }
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        userReady = Boolean(auth.currentUser);
+        if (badge()) badge().textContent = userReady ? '☁️ מסונכרן בזמן אמת' : '💾 מצב מקומי';
+
+        // Start listening if email is already loaded
+        const lastEmail = localStorage.getItem('shabbat_plus_last_email');
+        if (userReady && lastEmail) {
+          window.__cloudSync.listen(lastEmail);
+        }
+      } catch (e) {
+        console.warn('Cloud sync init skipped:', e);
+        if (badge()) badge().textContent = '💾 מצב מקומי';
+      }
+    }
+
+    window.__cloudSync = {
+      async fetch(email) {
+        if (!userReady || !db || !email) return null;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+          const snap = await getDoc(ref);
+          return snap.exists() ? snap.data() : null;
+        } catch (e) {
+          console.warn('Cloud fetch error:', e);
+          return null;
+        }
+      },
+      async push(email, data) {
+        if (!userReady || !db || !email || isApplyingRemote) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+          await setDoc(ref, { ...data, updatedAt: Date.now() }, { merge: true });
+          if (badge()) badge().textContent = '☁️ נשמר בענן';
+        } catch (e) {
+          console.warn('Cloud push error:', e);
+        }
+      },
+      listen(email) {
+        if (!userReady || !db || !email) return;
+        if (unsub) { unsub(); unsub = null; }
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+        unsub = onSnapshot(ref, (snap) => {
+          if (!snap.exists()) return;
+          isApplyingRemote = true;
+          try {
+            if (typeof window.__applyCloudState === 'function') {
+              window.__applyCloudState(snap.data());
+            }
+            if (badge()) badge().textContent = '☁️ מסונכרן בזמן אמת';
+          } finally {
+            setTimeout(() => { isApplyingRemote = false; }, 150);
+          }
+        }, (err) => {
+          console.warn('Cloud listen error:', err);
+          if (badge()) badge().textContent = '⚠️ שגיאת סנכרון ענן';
+        });
+      },
+      stop() {
+        if (unsub) { unsub(); unsub = null; }
+      }
+    };
+
+    initCloud();
+  </script>
 <!-- שדרוג שבת פלוס: להדביק את כל הקובץ ממש לפני </body> -->
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -161,3 +1012,5 @@
   else if (!$('step1').classList.contains('hidden')) renderOnboardUsers();
 })();
 </script>
+</body>
+</html>
