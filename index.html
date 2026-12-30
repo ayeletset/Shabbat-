@@ -155,7 +155,10 @@
           <button id="backToSetupBtn" type="button" class="text-[10px] font-bold text-terra bg-terra/10 hover:bg-terra/20 px-2.5 py-0.5 rounded-full cursor-pointer transition">
             🏠 בחירת שבת ופרשה
           </button>
-          <span id="syncStatusBadge" class="text-[9px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full">💾 נשמר מקומית</span>
+          <button id="goHomeBtn" type="button" class="text-[10px] font-bold text-navy bg-cream hover:bg-blush border border-honey/60 px-2.5 py-0.5 rounded-full cursor-pointer transition">
+            🏡 מסך הבית
+          </button>
+          <button id="syncStatusBadge" type="button" class="text-[9px] font-bold text-sageDark bg-sage/15 hover:bg-sage/25 px-2 py-0.5 rounded-full cursor-pointer transition" title="לחצו לפתיחת הגדרות סנכרון">💾 נשמר מקומית</button>
         </div>
       </div>
 
@@ -549,6 +552,32 @@
     </div>
   </div>
 
+  <!-- Sync Settings Modal -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white border border-blush rounded-[2rem] p-5 shadow-2xl space-y-4 pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">☁️ סנכרון בין מכשירים</h3>
+        <button id="closeSyncModalBtn" type="button" class="w-8 h-8 rounded-full bg-cream text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="syncModalStatusBox" class="bg-cream border border-honey/60 rounded-2xl p-3 text-xs font-bold text-navy space-y-1">
+        <div id="syncModalStatusText">מצב: מתחבר לענן...</div>
+        <div id="syncModalLastTime" class="text-[11px] font-semibold text-navy/60">עדכון אחרון: טרם בוצע</div>
+      </div>
+      <div class="space-y-1.5">
+        <label for="syncRoomInput" class="block text-xs font-extrabold text-navy">🔑 קוד משפחה לסנכרון (זהה בשני הטלפונים):</label>
+        <div class="flex gap-2">
+          <input id="syncRoomInput" type="text" placeholder="למשל: hozeh-shabbat" class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold text-navy outline-none" />
+          <button id="saveSyncRoomBtn" type="button" class="bg-navy text-white text-xs font-extrabold px-3.5 py-2 rounded-2xl cursor-pointer">חבר</button>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="syncNowBtn" type="button" class="flex-1 bg-sage hover:bg-sageDark text-white font-extrabold py-2.5 rounded-full text-xs cursor-pointer transition">🔄 סנכרן עכשיו</button>
+        <button id="copyRoomLinkBtn" type="button" class="flex-1 bg-cream hover:bg-blush border border-honey/60 text-navy font-extrabold py-2.5 rounded-full text-xs cursor-pointer transition">📋 העתק קוד</button>
+      </div>
+      <p class="text-[10px] text-navy/55 leading-relaxed">כל שינוי שתעשו בטלפון של אלרואי או של איילת נשמר מיד בענן ומתעדכן בזמן אמת במכשיר השני תחת אותו קוד משפחה.</p>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'shabbat_plus_state_v2';
     const KIPA_URLS = {
@@ -644,7 +673,12 @@
 
     // --- Cloud Sync Hooks (populated by Firebase module script) ---
     let cloudPushFn = null;
+    let cloudForceSyncFn = null;
+    let cloudReconnectFn = null;
     let isApplyingRemote = false;
+    let syncRoomCode = (() => {
+      try { return localStorage.getItem('shabbat_plus_room') || 'hozeh_elroi_ayelet'; } catch (_) { return 'hozeh_elroi_ayelet'; }
+    })();
 
     let currentUser = (() => { try { return localStorage.getItem('shabbat_plus_user') || ''; } catch (_) { return ''; } })();
     let onboardDone = (() => { try { return localStorage.getItem('shabbat_plus_onboarded') === '1'; } catch (_) { return false; } })();
@@ -681,15 +715,29 @@
 
     window.__shabbatSyncBridge = {
       getState: () => state,
+      getRoomCode: () => syncRoomCode,
+      setRoomCode: (code) => {
+        const clean = String(code || 'hozeh_elroi_ayelet').trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'hozeh_elroi_ayelet';
+        syncRoomCode = clean;
+        try { localStorage.setItem('shabbat_plus_room', clean); } catch (_) {}
+        return clean;
+      },
       applyRemoteState,
       setPushFn: (fn) => { cloudPushFn = fn; },
-      setStatus: (text, ok = true) => {
+      setForceSyncFn: (fn) => { cloudForceSyncFn = fn; },
+      setReconnectFn: (fn) => { cloudReconnectFn = fn; },
+      setStatus: (text, ok = true, lastTimeStr = '') => {
         const el = document.getElementById('syncStatusBadge');
-        if (!el) return;
-        el.textContent = text;
-        el.className = ok
-          ? 'text-[9px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full'
-          : 'text-[9px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full';
+        if (el) {
+          el.textContent = text;
+          el.className = ok
+            ? 'text-[9px] font-bold text-sageDark bg-sage/15 hover:bg-sage/25 px-2 py-0.5 rounded-full cursor-pointer transition'
+            : 'text-[9px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-full cursor-pointer transition';
+        }
+        const mStatus = document.getElementById('syncModalStatusText');
+        if (mStatus) mStatus.textContent = `מצב: ${text}`;
+        const mTime = document.getElementById('syncModalLastTime');
+        if (mTime && lastTimeStr) mTime.textContent = `עדכון אחרון: ${lastTimeStr}`;
       }
     };
 
@@ -1127,6 +1175,47 @@
     document.getElementById('backToSetupBtn').addEventListener('click', () => {
       showOnboarding(2);
     });
+    document.getElementById('goHomeBtn').addEventListener('click', () => {
+      showOnboarding(1);
+    });
+
+    // Sync modal events
+    document.getElementById('syncStatusBadge').addEventListener('click', () => {
+      document.getElementById('syncRoomInput').value = syncRoomCode;
+      document.getElementById('syncModal').classList.remove('hidden');
+      document.getElementById('syncModal').classList.add('flex');
+    });
+    document.getElementById('closeSyncModalBtn').addEventListener('click', () => {
+      document.getElementById('syncModal').classList.add('hidden');
+      document.getElementById('syncModal').classList.remove('flex');
+    });
+    document.getElementById('saveSyncRoomBtn').addEventListener('click', () => {
+      const val = document.getElementById('syncRoomInput').value.trim();
+      if (!val) return;
+      const clean = window.__shabbatSyncBridge.setRoomCode(val);
+      document.getElementById('syncRoomInput').value = clean;
+      if (typeof cloudReconnectFn === 'function') cloudReconnectFn();
+      showToast(`מתחבר לחדר סנכרון: ${clean}`, '☁️');
+    });
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+      if (typeof cloudForceSyncFn === 'function') {
+        cloudForceSyncFn();
+        showToast('מסנכרן נתונים מול הענן...', '🔄');
+      } else {
+        showToast('הסנכרון בענן לא זמין כרגע (נשמר מקומית)', '💾');
+      }
+    });
+    document.getElementById('copyRoomLinkBtn').addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = syncRoomCode;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('קוד המשפחה הועתק! הדביקו בטלפון השני', '📋');
+      } catch (_) {}
+      ta.remove();
+    });
 
     // Dish modal
     function openDishModal(dish = null) {
@@ -1468,12 +1557,17 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const bridge = window.__shabbatSyncBridge;
 
+    const nowTimeStr = () => new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
     async function initCloudSync() {
-      if (typeof __firebase_config === 'undefined') return;
+      if (typeof __firebase_config === 'undefined') {
+        bridge.setStatus('💾 שמירה מקומית (ללא ענן)', false);
+        return;
+      }
       try {
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const firebaseConfig = JSON.parse(__firebase_config);
@@ -1487,14 +1581,12 @@
           await signInAnonymously(auth);
         }
 
-        const user = auth.currentUser;
-        if (!user) return;
+        if (!auth.currentUser) return;
 
-        // Shared family document under strict public artifacts path
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_plus_shared', 'elroi_ayelet_state');
+        let unsubscribe = null;
         let lastSentAt = 0;
 
-        bridge.setPushFn(async (localState) => {
+        async function pushLocalState(docRef, localState) {
           if (!auth.currentUser) return;
           try {
             lastSentAt = localState.updatedAt || Date.now();
@@ -1502,41 +1594,79 @@
               payload: JSON.stringify(localState),
               updatedAt: lastSentAt
             });
-            bridge.setStatus('☁️ מסונכרן בענן', true);
+            bridge.setStatus('☁️ מסונכרן בענן', true, nowTimeStr());
           } catch (err) {
             console.warn('Cloud save failed:', err);
             bridge.setStatus('⚠️ נשמר מקומית', false);
           }
-        });
+        }
 
-        onSnapshot(
-          docRef,
-          (snap) => {
-            if (!snap.exists()) {
-              bridge.setStatus('☁️ מסונכרן בענן', true);
-              return;
-            }
-            const data = snap.data();
-            if (!data || !data.payload) return;
-            if ((data.updatedAt || 0) <= lastSentAt) return;
-            try {
-              const parsed = JSON.parse(data.payload);
-              lastSentAt = data.updatedAt || Date.now();
-              bridge.applyRemoteState(parsed);
-              bridge.setStatus('☁️ עודכן ממכשיר אחר', true);
-            } catch (err) {
-              console.warn('Failed to parse remote state:', err);
-            }
-          },
-          (err) => {
-            console.warn('Cloud listen error:', err);
-            bridge.setStatus('💾 נשמר מקומית', false);
+        function connectRoom() {
+          if (unsubscribe) {
+            try { unsubscribe(); } catch (_) {}
+            unsubscribe = null;
           }
-        );
+          const roomCode = bridge.getRoomCode();
+          // Shared family document under strict public artifacts path
+          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_plus_shared', roomCode);
 
-        bridge.setStatus('☁️ מסונכרן בענן', true);
+          bridge.setPushFn((localState) => pushLocalState(docRef, localState));
+          bridge.setForceSyncFn(async () => {
+            if (!auth.currentUser) return;
+            try {
+              const snap = await getDoc(docRef);
+              if (snap.exists()) {
+                const data = snap.data();
+                const local = bridge.getState();
+                if (data && data.payload && (data.updatedAt || 0) > (local.updatedAt || 0)) {
+                  const parsed = JSON.parse(data.payload);
+                  lastSentAt = data.updatedAt || Date.now();
+                  bridge.applyRemoteState(parsed);
+                  bridge.setStatus('☁️ עודכן ממכשיר אחר', true, nowTimeStr());
+                  return;
+                }
+              }
+              await pushLocalState(docRef, bridge.getState());
+            } catch (err) {
+              console.warn('Force sync error:', err);
+              bridge.setStatus('⚠️ שגיאת סנכרון', false);
+            }
+          });
+
+          unsubscribe = onSnapshot(
+            docRef,
+            async (snap) => {
+              if (!snap.exists()) {
+                // First time this room is created — seed the cloud with local state
+                await pushLocalState(docRef, bridge.getState());
+                return;
+              }
+              const data = snap.data();
+              if (!data || !data.payload) return;
+              if ((data.updatedAt || 0) <= lastSentAt) return;
+              try {
+                const parsed = JSON.parse(data.payload);
+                lastSentAt = data.updatedAt || Date.now();
+                bridge.applyRemoteState(parsed);
+                bridge.setStatus('☁️ עודכן ממכשיר אחר', true, nowTimeStr());
+              } catch (err) {
+                console.warn('Failed to parse remote state:', err);
+              }
+            },
+            (err) => {
+              console.warn('Cloud listen error:', err);
+              bridge.setStatus('💾 נשמר מקומית', false);
+            }
+          );
+
+          bridge.setStatus('☁️ מסונכרן בענן', true, nowTimeStr());
+        }
+
+        bridge.setReconnectFn(connectRoom);
+        connectRoom();
       } catch (err) {
         console.warn('Cloud sync init skipped:', err);
+        bridge.setStatus('💾 נשמר מקומית', false);
       }
     }
 
