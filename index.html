@@ -117,6 +117,13 @@
           </div>
         </div>
 
+        <!-- Home Location -->
+        <div class="bg-cream border border-blush rounded-2xl p-3 space-y-1.5">
+          <div class="text-xs font-extrabold text-navy">🏡 איפה הבית שלי?</div>
+          <input id="homeLocationInput" type="text" placeholder="למשל: ברוכין / נתניה / ירושלים" class="w-full bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
+          <div class="text-[10px] font-bold text-navy/50">לפי זה יופיעו זמני השבת כשאתם בבית</div>
+        </div>
+
         <!-- Roles -->
         <div class="bg-cream border border-blush rounded-2xl p-3 space-y-2">
           <div class="text-xs font-extrabold text-navy">🧹 חלוקת תפקידים בבית</div>
@@ -130,8 +137,28 @@
               <select id="roleCookSelect" class="bg-white border border-blush px-2.5 py-1.5 text-xs font-bold outline-none"></select>
             </div>
             <div class="flex items-center justify-between gap-2">
+              <span>מי יותר אופה?</span>
+              <select id="roleBakerSelect" class="bg-white border border-blush px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
               <span>מי יותר שוטף כלים?</span>
               <select id="roleDishesSelect" class="bg-white border border-blush px-2.5 py-1.5 text-xs font-bold outline-none"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-blush/70">
+              <span>יש שואב שוטף בבית?</span>
+              <select id="hasWetDryVacSelect" class="bg-white border border-blush px-2.5 py-1.5 text-xs font-bold outline-none">
+                <option value="no">לא</option>
+                <option value="yes">כן</option>
+              </select>
+            </div>
+          </div>
+          <!-- Custom Roles -->
+          <div class="pt-2 border-t border-blush space-y-1.5">
+            <div class="text-[11px] font-extrabold text-navy/70">✨ הוספת שאלת "מי ... יותר?" מותאמת</div>
+            <div id="setupCustomRolesList" class="space-y-1.5"></div>
+            <div class="flex gap-1.5">
+              <input id="setupNewCustomRoleInput" type="text" placeholder="למשל: מקפל כביסה / עורך שולחן..." class="flex-1 bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
+              <button type="button" id="setupAddCustomRoleBtn" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 cursor-pointer shrink-0">+ הוסף</button>
             </div>
           </div>
         </div>
@@ -155,6 +182,7 @@
             <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="meals" checked /> ארוחות</label>
             <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="shopping" checked /> מצרכים</label>
             <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="cleaning" checked /> ניקיונות</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="packing" checked /> בגדים לשבת</label>
             <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="calendar" checked /> לוח שנה</label>
             <label class="flex items-center gap-1.5"><input type="checkbox" data-feat="music" checked /> מוזיקה</label>
           </div>
@@ -287,6 +315,7 @@
         profileName: '',
         email: '',
         currentUser: null,
+        homeLocation: 'ברוכין',
         location: 'ברוכין',
         customLocation: '',
         hostingStatus: 'alone',
@@ -301,7 +330,9 @@
         packingFilter: 'all',
         familyProfile: {
           members: [],
-          roles: { cleaner: 'כולם', cook: 'כולם', dishes: 'כולם' },
+          roles: { cleaner: 'כולם', cook: 'כולם', baker: 'כולם', dishes: 'כולם' },
+          hasWetDryVac: false,
+          customRoles: [],
           parentsList: [],
           parentAddresses: {},
           features: { info: true, meals: true, shopping: true, cleaning: true, calendar: true, music: true, packing: true },
@@ -411,6 +442,8 @@
     function renderFamilySetupUI() {
       const fp = state.familyProfile;
       if (!fp.parentAddresses) fp.parentAddresses = {};
+      const homeInp = document.getElementById('homeLocationInput');
+      if (homeInp) homeInp.value = state.homeLocation || 'ברוכין';
       document.getElementById('setupMembersList').innerHTML = fp.members.map((m, idx) => `
         <span class="inline-flex items-center gap-1 bg-white border border-blush px-2.5 py-1 rounded-full text-xs font-extrabold text-navy">
           <span data-cycle-emoji="${idx}" class="cursor-pointer" title="לחצו להחלפת אייקון">${m.emoji || '👤'}</span>
@@ -420,36 +453,33 @@
       `).join('') || '<div class="text-[11px] text-navy/50">הוסיפו את בני הבית למטה</div>';
 
       const memberOpts = fp.members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('') + '<option value="כולם">כולם יחד</option>';
-      ['roleCleanerSelect', 'roleCookSelect', 'roleDishesSelect'].forEach((id, i) => {
+      ['roleCleanerSelect', 'roleCookSelect', 'roleBakerSelect', 'roleDishesSelect'].forEach((id, i) => {
         const sel = document.getElementById(id);
+        if (!sel) return;
         sel.innerHTML = memberOpts;
-        sel.value = fp.roles[['cleaner', 'cook', 'dishes'][i]] || 'כולם';
+        sel.value = (fp.roles && fp.roles[['cleaner', 'cook', 'baker', 'dishes'][i]]) || 'כולם';
       });
+      const vacSel = document.getElementById('hasWetDryVacSelect');
+      if (vacSel) vacSel.value = fp.hasWetDryVac ? 'yes' : 'no';
 
-      document.getElementById('setupParentsList').innerHTML = fp.parentsList.map((pName, idx) => `
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-white/80 p-1.5 rounded-xl border border-blush">
-          <div class="flex items-center gap-1.5 flex-1">
-            <input type="text" data-parent-idx="${idx}" value="${escapeHtml(pName)}" placeholder="שם המיקום / ההורים" class="flex-1 bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
-            <button type="button" data-rm-parent="${idx}" class="text-xs px-2 py-1 bg-white border border-red-100 text-red-500 cursor-pointer shrink-0">✕</button>
+      const customRolesEl = document.getElementById('setupCustomRolesList');
+      if (customRolesEl) {
+        const cRoles = fp.customRoles || [];
+        customRolesEl.innerHTML = cRoles.map((r, idx) => `
+          <div class="flex items-center justify-between gap-2 text-xs font-bold bg-white border border-blush rounded-xl px-2.5 py-1.5">
+            <span class="truncate">מי ${escapeHtml(r.label)} יותר?</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select data-custom-role-idx="${idx}" class="bg-cream border border-blush px-2 py-1 text-xs font-bold outline-none">
+                ${memberOpts}
+              </select>
+              <button type="button" data-rm-custom-role="${idx}" class="text-red-400 hover:text-red-600 cursor-pointer px-1">✕</button>
+            </div>
           </div>
-          <input type="text" data-parent-addr-idx="${idx}" value="${escapeHtml(fp.parentAddresses[pName] || '')}" placeholder="כתובת ל-Waze (למשל: הרצל 10 נתניה)" class="flex-1 bg-white border border-blush px-3 py-1.5 text-[11px] font-bold outline-none" />
-        </div>
-      `).join('') || '<div class="text-[11px] text-navy/50 text-center py-1">אין עדיין אופציות הורים/אירוח — הוסיפו למטה!</div>';
-
-      document.querySelectorAll('[data-feat]').forEach(cb => {
-        cb.checked = fp.features[cb.dataset.feat] !== false;
-      });
-
-      const customTabsEl = document.getElementById('setupCustomTabsList');
-      if (customTabsEl) {
-        const cTabs = fp.customTabs || [];
-        customTabsEl.innerHTML = cTabs.map((t, idx) => `
-          <span class="inline-flex items-center gap-1 bg-white border border-blush px-2.5 py-1 rounded-full text-xs font-extrabold text-navy">
-            <span>📌</span>
-            <span>${escapeHtml(t.label)}</span>
-            <button type="button" data-rm-tab="${idx}" class="text-red-400 hover:text-red-600 cursor-pointer mr-0.5">✕</button>
-          </span>
-        `).join('') || '<div class="text-[11px] text-navy/50">אין עדיין לשוניות נוספות</div>';
+        `).join('') || '<div class="text-[11px] text-navy/50">אין עדיין שאלות נוספות</div>';
+        cRoles.forEach((r, idx) => {
+          const sel = customRolesEl.querySelector(`[data-custom-role-idx="${idx}"]`);
+          if (sel) sel.value = r.who || 'כולם';
+        });
       }
     }
 
@@ -464,8 +494,9 @@
 
     function renderLocationOptions() {
       const parents = state.familyProfile.parentsList || [];
+      const homeName = state.homeLocation || 'ברוכין';
       const opts = [
-        { val: 'ברוכין', label: '🏡 בבית' },
+        { val: 'ברוכין', label: `🏡 בבית (${homeName})` },
         ...parents.map(name => ({ val: name, label: `👨‍👩‍👧 ${name}` })),
         { val: 'אחר', label: '📍 מקום אחר' }
       ];
@@ -520,11 +551,15 @@
         { id: 'meals', label: '🍽️ ארוחות' },
         { id: 'shopping', label: '🛒 מצרכים' },
         { id: 'cleaning', label: '🧹 ניקיונות' },
-        { id: 'packing', label: '🧳 ציוד להורים' },
+        { id: 'packing', label: '🧳 בגדים לשבת' },
         { id: 'calendar', label: '📅 לוח שנה' },
         { id: 'music', label: '🎵 מוזיקה' }
       ].filter(t => {
-        if (t.id === 'packing') return state.familyProfile.features.packing !== false;
+        if (t.id === 'packing') {
+          const isHome = (state.location || 'ברוכין') === 'ברוכין';
+          if (isHome) return false;
+          return state.familyProfile.features.packing !== false;
+        }
         return state.familyProfile.features[t.id] !== false;
       });
       const customTabs = (state.familyProfile.customTabs || []).map(t => ({
@@ -567,8 +602,11 @@
       if (activeTab === 'info') {
         const curLoc = state.location || 'ברוכין';
         const isHome = curLoc === 'ברוכין';
+        const homeName = state.homeLocation || 'ברוכין';
         const addrMap = state.familyProfile.parentAddresses || {};
         const curAddr = addrMap[curLoc] || (curLoc === 'אחר' ? (state.customLocation || '') : '');
+        const locForTimes = isHome ? homeName : (curAddr.trim() || curLoc);
+        const kipaUrl = `https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/${encodeURIComponent(locForTimes)}/`;
         const wazeHref = curAddr.trim() ? `https://waze.com/ul?q=${encodeURIComponent(curAddr.trim())}&navigate=yes` : '';
         fetchParashaForCurrentWeek();
         container.innerHTML = `
@@ -577,6 +615,13 @@
             <div>
               <div class="text-[11px] font-bold text-white/70">פרשת השבוע העדכנית</div>
               <div class="text-base font-black">${escapeHtml(state.parashaName || 'טוען פרשת שבוע...')}</div>
+            </div>
+            <span class="text-2xl">📜</span>
+          </div>
+          <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div class="text-xs font-extrabold text-navy">🕯️ זמני שבת (${escapeHtml(locForTimes)})</div>
+              <a href="${escapeHtml(kipaUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-terra underline">זמני שבת בכיפה ↗</a>
             </div>
             <span class="text-2xl">📜</span>
           </div>
@@ -597,7 +642,7 @@
             </div>
           </div>
           <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2.5">
-            <div class="text-xs font-extrabold text-navy">📍 איפה אתם השבת? <span class="text-terra">${isHome ? 'בבית' : escapeHtml(curLoc)}</span></div>
+            <div class="text-xs font-extrabold text-navy">📍 איפה אתם השבת? <span class="text-terra">${isHome ? `בבית (${escapeHtml(homeName)})` : escapeHtml(curLoc)}</span></div>
             ${isHome ? `
               <div class="flex gap-2">
                 <button type="button" data-hosting-btn="alone" class="flex-1 py-2 text-xs font-extrabold rounded-xl border cursor-pointer ${state.hostingStatus !== 'guests' ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-blush'}">בלי אורחים</button>
@@ -620,6 +665,9 @@
       if (activeTab === 'calendar') {
         fetchParashaForCurrentWeek();
         const weekDays = getCurrentWeekDays();
+        const isHome = (state.location || 'ברוכין') === 'ברוכין';
+        const locForTimes = isHome ? (state.homeLocation || 'ברוכין') : (state.location || 'ברוכין');
+        const kipaUrl = `https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/${encodeURIComponent(locForTimes)}/`;
         container.innerHTML = `
           <div class="flex items-center justify-between flex-wrap gap-2">
             <h2 class="text-base font-black text-navy">📅 לוח שנה — השבוע הנוכחי</h2>
@@ -637,7 +685,7 @@
           <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2">
             <div class="flex flex-wrap gap-2">
               <a href="https://calendar.2net.co.il/" target="_blank" rel="noopener noreferrer" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">לוח עברי 2net ↗</a>
-              <a href="https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/" target="_blank" rel="noopener noreferrer" class="bg-terra text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">זמני שבת בכיפה ↗</a>
+              <a href="${escapeHtml(kipaUrl)}" target="_blank" rel="noopener noreferrer" class="bg-terra text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">זמני שבת בכיפה (${escapeHtml(locForTimes)}) ↗</a>
             </div>
           </div>
           <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2">
@@ -926,27 +974,32 @@
       renderFamilySetupUI();
     });
 
+    document.getElementById('setupAddCustomRoleBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('setupNewCustomRoleInput');
+      const label = inp?.value.trim();
+      if (!label) return;
+      if (!Array.isArray(state.familyProfile.customRoles)) state.familyProfile.customRoles = [];
+      state.familyProfile.customRoles.push({ id: 'role_' + Date.now(), label, who: 'כולם' });
+      inp.value = '';
+      renderFamilySetupUI();
+    });
+
     document.getElementById('backTo0Btn')?.addEventListener('click', () => showStep('step0'));
 
     document.getElementById('saveFamilySetupBtn')?.addEventListener('click', () => {
+      const homeVal = document.getElementById('homeLocationInput')?.value.trim();
+      if (homeVal) state.homeLocation = homeVal;
       state.familyProfile.roles = {
         cleaner: document.getElementById('roleCleanerSelect')?.value || 'כולם',
         cook: document.getElementById('roleCookSelect')?.value || 'כולם',
+        baker: document.getElementById('roleBakerSelect')?.value || 'כולם',
         dishes: document.getElementById('roleDishesSelect')?.value || 'כולם'
       };
-      document.querySelectorAll('[data-feat]').forEach(cb => {
-        state.familyProfile.features[cb.dataset.feat] = cb.checked;
-      });
-      document.querySelectorAll('[data-parent-idx]').forEach(inp => {
-        const idx = parseInt(inp.dataset.parentIdx, 10);
-        if (!Number.isNaN(idx)) state.familyProfile.parentsList[idx] = inp.value.trim();
-      });
-      if (!state.familyProfile.parentAddresses) state.familyProfile.parentAddresses = {};
-      document.querySelectorAll('[data-parent-addr-idx]').forEach(inp => {
-        const idx = parseInt(inp.dataset.parentAddrIdx, 10);
-        const pName = state.familyProfile.parentsList[idx];
-        if (!Number.isNaN(idx) && pName) {
-          state.familyProfile.parentAddresses[pName] = inp.value.trim();
+      state.familyProfile.hasWetDryVac = document.getElementById('hasWetDryVacSelect')?.value === 'yes';
+      document.querySelectorAll('[data-custom-role-idx]').forEach(sel => {
+        const idx = parseInt(sel.dataset.customRoleIdx, 10);
+        if (!Number.isNaN(idx) && state.familyProfile.customRoles?.[idx]) {
+          state.familyProfile.customRoles[idx].who = sel.value;
         }
       });
       state.familyProfile.parentsList = state.familyProfile.parentsList.filter(Boolean);
@@ -991,8 +1044,7 @@
     document.getElementById('locationSelect')?.addEventListener('change', (e) => {
       state.location = e.target.value;
       saveState();
-      renderLocationOptions();
-      if (activeTab === 'info') renderTabContent();
+      renderApp();
     });
 
     document.addEventListener('click', (e) => {
@@ -1028,67 +1080,12 @@
         renderFamilySetupUI();
         return;
       }
-      if (e.target.id === 'quickAddTabBtn') {
-        document.getElementById('onboardingOverlay').classList.remove('hidden');
-        showStep('stepSetup');
-        setTimeout(() => document.getElementById('setupNewTabName')?.focus(), 50);
-        return;
-      }
-      const pickUser = e.target.closest('[data-pick-user]');
-      if (pickUser) {
-        state.currentUser = pickUser.dataset.pickUser;
-        saveState();
-        showStep('step2');
-        return;
-      }
-      const locBtn = e.target.closest('[data-onboard-loc]');
-      if (locBtn) {
-        onboardLoc = locBtn.dataset.onboardLoc;
-        renderLocationOptions();
-        document.getElementById('onboardCustomLocInput').classList.toggle('hidden', onboardLoc !== 'אחר');
-        return;
-      }
-      const hostBtn = e.target.closest('[data-hosting-btn]');
-      if (hostBtn) {
-        state.hostingStatus = hostBtn.dataset.hostingBtn;
-        saveState();
-        renderTabContent();
-        return;
-      }
-      const tabBtn = e.target.closest('.tab-btn');
-      if (tabBtn) {
-        activeTab = tabBtn.dataset.tab;
-        renderApp();
-        return;
-      }
-      if (e.target.id === 'archiveCurrentWeekBtn') {
-        if (!Array.isArray(state.meals) || !state.meals.length) return showToast('אין מנות לשמירה כרגע', '⚠️');
-        if (!Array.isArray(state.mealHistory)) state.mealHistory = [];
-        const weekKey = getCurrentWeekKey();
-        const label = `${state.parashaName || 'שבת'} (${weekKey})`;
-        const snapshot = {
-          weekKey,
-          label,
-          savedAt: Date.now(),
-          meals: state.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '' }))
-        };
-        const existingIdx = state.mealHistory.findIndex(w => w.weekKey === weekKey);
-        if (existingIdx !== -1) state.mealHistory[existingIdx] = snapshot;
-        else state.mealHistory.unshift(snapshot);
-        saveState();
-        renderTabContent();
-        showToast('תפריט השבוע נשמר לארכיון! 📚');
-        return;
-      }
-      const pullMealBtn = e.target.closest('[data-pull-meal-week]');
-      if (pullMealBtn) {
-        const w = (state.mealHistory || [])[Number(pullMealBtn.dataset.pullMealWeek)];
-        const m = w?.meals?.[Number(pullMealBtn.dataset.pullMealIdx)];
-        if (m) {
-          state.meals.push({ id: Date.now(), title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', done: false });
-          saveState();
-          renderTabContent();
-          showToast(`המנה "${m.title}" נמשכה לשבוע הנוכחי! ✨`);
+      const rmCustomRole = e.target.closest('[data-rm-custom-role]');
+      if (rmCustomRole) {
+        const idx = parseInt(rmCustomRole.dataset.rmCustomRole, 10);
+        if (Array.isArray(state.familyProfile.customRoles)) {
+          state.familyProfile.customRoles.splice(idx, 1);
+          renderFamilySetupUI();
         }
         return;
       }
