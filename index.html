@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#e07a5f" />
+  <meta name="theme-color" content="#fff9f5" />
   <title>שבת פלוס | Shabbat+ — אלרואי ואיילת חוזה</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,7 +16,7 @@
           fontFamily: { sans: ['Heebo', 'system-ui', 'sans-serif'] },
           colors: {
             cream: '#fff9f5',
-            blush: '#f9e8df',
+            blush: '#f6e4da',
             terra: '#e07a5f',
             honey: '#f2cc8f',
             sage: '#81b29a',
@@ -32,490 +32,566 @@
     body {
       background-color: #fff9f5;
       background-image:
-        radial-gradient(at 0% 0%, rgba(242, 204, 143, 0.28) 0px, transparent 48%),
-        radial-gradient(at 100% 0%, rgba(224, 122, 95, 0.16) 0px, transparent 45%),
-        radial-gradient(at 50% 100%, rgba(129, 178, 154, 0.18) 0px, transparent 50%);
+        radial-gradient(at 0% 0%, rgba(242, 204, 143, 0.25) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(224, 122, 95, 0.14) 0px, transparent 50%);
       color: #3d405b;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .backdrop-blur-xs { backdrop-filter: blur(4px); }
     @keyframes popIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .pop-in { animation: popIn 0.22s ease-out; }
+    .pop-in { animation: popIn 0.25s ease-out; }
   </style>
 </head>
 <body class="min-h-screen font-sans pb-28 overflow-x-hidden">
 
+  <!-- Onboarding / Login Flow Overlay -->
+  <div id="onboardingOverlay" class="fixed inset-0 z-[90] bg-cream flex items-center justify-center p-4 overflow-y-auto" style="background-image: radial-gradient(at 0% 0%, rgba(242, 204, 143, 0.35) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(224, 122, 95, 0.22) 0px, transparent 50%);">
+    <div class="w-full max-w-md bg-white border border-blush rounded-[2rem] p-6 shadow-2xl space-y-5 pop-in">
+      <div class="text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-terra to-honey flex items-center justify-center text-white text-2xl shadow-md mb-3">🕯️</div>
+        <h1 class="text-2xl font-black text-navy">שבת פלוס <span class="text-terra">| Shabbat+</span></h1>
+        <p class="text-xs font-bold text-navy/60 mt-1">הארגון של אלרואי ואיילת חוזה</p>
+        <p class="text-[11px] font-semibold text-terra mt-0.5">כדי שאלרואי ייכנס לשבת יותר בנחת 🕊️✨</p>
+      </div>
+
+      <!-- Step 1: Who is logging in -->
+      <div id="onboardStep1" class="space-y-4">
+        <h2 class="text-center text-base font-extrabold text-navy">מי נכנס עכשיו לאפליקציה?</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" data-select-user="אלרואי" class="group bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 hover:border-blue-400 rounded-3xl p-5 flex flex-col items-center gap-2 transition cursor-pointer">
+            <span class="text-4xl">👨‍🍳</span>
+            <span class="text-base font-black text-blue-800">אלרואי</span>
+            <span class="text-[11px] font-bold text-blue-600 bg-white px-2.5 py-0.5 rounded-full">כחול</span>
+          </button>
+          <button type="button" data-select-user="איילת" class="group bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 hover:border-pink-400 rounded-3xl p-5 flex flex-col items-center gap-2 transition cursor-pointer">
+            <span class="text-4xl">👩‍🍳</span>
+            <span class="text-base font-black text-pink-800">איילת</span>
+            <span class="text-[11px] font-bold text-pink-600 bg-white px-2.5 py-0.5 rounded-full">ורוד</span>
+          </button>
+        </div>
+        <p class="text-center text-[11px] text-navy/55 font-semibold">כל מה שתוסיפו באפליקציה יצבע אוטומטית בצבע שלכם כדי שנדע מי הוסיף מה ✨</p>
+      </div>
+
+      <!-- Step 2: Parasha name -->
+      <div id="onboardStep2" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button type="button" id="onboardBackTo1" class="text-xs font-bold text-navy/60 hover:text-navy cursor-pointer">→ חזרה</button>
+          <span class="text-[11px] font-bold text-navy/50">שלב 2 מתוך 3</span>
+        </div>
+        <h2 class="text-center text-base font-extrabold text-navy">בחרו תאריך שבת ופרשה</h2>
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="onboardDateInput" class="text-[11px] font-bold text-navy/70">📅 תאריך שישי / שבת:</label>
+            <a href="https://calendar.2net.co.il/" target="_blank" rel="noopener" class="text-[10px] font-bold text-terra hover:underline">לוח שנה 2net ↗</a>
+          </div>
+          <input id="onboardDateInput" type="date" value="2027-01-01" class="w-full bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-extrabold text-navy outline-none" />
+          <div id="onboardHebDatePreview" class="text-center text-[11px] font-bold text-terra">כ"ב טבת • זיהוי פרשה אוטומטי</div>
+        </div>
+        <input id="onboardParashaInput" type="text" placeholder="למשל: שמות, וארא, בראשית..." class="w-full bg-cream border-2 border-honey/70 focus:border-terra rounded-2xl px-4 py-3 text-center text-base font-bold text-navy outline-none" />
+        <button type="button" id="onboardToStep3Btn" class="w-full bg-navy hover:bg-navy/90 text-white font-extrabold py-3.5 rounded-full text-sm shadow-md cursor-pointer transition">המשך ←</button>
+      </div>
+
+      <!-- Step 3: Location & hosting -->
+      <div id="onboardStep3" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button type="button" id="onboardBackTo2" class="text-xs font-bold text-navy/60 hover:text-navy cursor-pointer">→ חזרה</button>
+          <span class="text-[11px] font-bold text-navy/50">שלב 3 מתוך 3</span>
+        </div>
+        <h2 class="text-center text-base font-extrabold text-navy">איפה אנחנו השבת?</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-onboard-loc="ברוכין" class="onboard-loc-btn bg-terra/15 border-2 border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition">🏡 בבית (ברוכין)</button>
+          <button type="button" data-onboard-loc="נתניה" class="onboard-loc-btn bg-cream border-2 border-honey/50 hover:border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition">👨‍👩‍👧 הורים - נתניה</button>
+          <button type="button" data-onboard-loc="שעלבים" class="onboard-loc-btn bg-cream border-2 border-honey/50 hover:border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition">👨‍👩‍👧 הורים - שעלבים</button>
+          <button type="button" data-onboard-loc="אחר" class="onboard-loc-btn bg-cream border-2 border-honey/50 hover:border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition">📍 מקום אחר</button>
+        </div>
+        <input id="onboardCustomLocInput" type="text" placeholder="כתבו שם יישוב/עיר..." class="hidden w-full bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-xs font-bold outline-none" />
+
+        <div id="onboardHostingWrap" class="bg-blush/50 rounded-2xl p-3 space-y-2 border border-blush">
+          <div class="text-xs font-extrabold text-navy text-center">אנחנו בבית — מארחים השבת?</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-onboard-host="alone" class="onboard-host-btn bg-white border-2 border-terra text-navy rounded-xl py-2 text-xs font-bold cursor-pointer">בבית לבד</button>
+            <button type="button" data-onboard-host="hosting" class="onboard-host-btn bg-white border-2 border-blush text-navy rounded-xl py-2 text-xs font-bold cursor-pointer">מארחים אצלנו</button>
+          </div>
+          <input id="onboardHostingWithInput" type="text" placeholder="את מי מארחים?" class="hidden w-full bg-white border border-honey/60 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none" />
+        </div>
+
+        <button type="button" id="onboardFinishBtn" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-3.5 rounded-full text-sm shadow-md cursor-pointer transition">יאללה, מסדרים שבת! ✨</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 transition-all duration-300 z-[100] pointer-events-none w-[92%] max-w-sm">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 transition-all duration-300 z-[100] pointer-events-none w-[90%] max-w-sm">
     <div class="bg-navy text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-sm font-bold">
       <span id="toastIcon">✨</span>
-      <span id="toastMsg">נשמר בהצלחה</span>
+      <span id="toastMsg">נשמר!</span>
     </div>
   </div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-blush">
-    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2.5">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-terra to-honey flex items-center justify-center text-white text-lg shadow-md">🕯️</span>
-            <div>
-              <h1 class="text-xl font-black text-navy leading-tight">שבת פלוס <span class="text-terra font-extrabold text-base">| Shabbat+</span></h1>
-              <p class="text-[11px] font-bold text-navy/65">הארגון של אלרואי ואיילת חוזה</p>
-            </div>
-          </div>
-          <p class="text-[11px] font-semibold text-sageDark mt-1.5 inline-flex items-center gap-1 bg-sage/15 px-2.5 py-0.5 rounded-full">
-            <span>כדי שאלרואי ייכנס לשבת יותר בנחת</span><span>🕊️✨</span>
-          </p>
+  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-blush/80">
+    <div class="max-w-2xl mx-auto px-4 py-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-black text-navy leading-tight">שבת פלוס <span class="text-terra">| Shabbat+</span></h1>
+          <p class="text-[11px] font-bold text-navy/65 truncate">הארגון של אלרואי ואיילת חוזה</p>
+          <p class="text-[10px] font-semibold text-terra">כדי שאלרואי ייכנס לשבת יותר בנחת 🕊️✨</p>
         </div>
 
         <div class="flex flex-col items-end gap-1.5 shrink-0">
-          <button id="syncBadgeBtn" type="button" class="inline-flex items-center gap-1.5 bg-white border border-honey/60 text-navy text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm cursor-pointer">
-            <span id="syncDot" class="w-2 h-2 rounded-full bg-sage"></span>
-            <span id="syncLabel">מקומי</span>
+          <div class="flex items-center gap-1.5">
+            <a id="headerWazeLink" href="#" target="_blank" rel="noopener" title="ניווט בוויז" class="hidden inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm border bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 transition">
+              <span>🧭</span>
+              <span>וויז</span>
+            </a>
+            <button id="switchUserBtn" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm cursor-pointer border transition bg-blue-50 text-blue-800 border-blue-200">
+              <span id="currentUserIcon">👨‍🍳</span>
+              <span id="currentUserLabel">אלרואי</span>
+            </button>
+          </div>
+          <button id="backToSetupBtn" type="button" class="text-[10px] font-bold text-terra bg-terra/10 hover:bg-terra/20 px-2.5 py-0.5 rounded-full cursor-pointer transition">
+            🏠 בחירת שבת ופרשה
           </button>
-          <button id="newWeekBtn" type="button" class="text-[11px] font-bold text-terra bg-terra/10 hover:bg-terra/20 px-2.5 py-1 rounded-full cursor-pointer transition">
-            🔄 שבוע חדש
-          </button>
+          <span id="syncStatusBadge" class="text-[9px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full">💾 נשמר מקומית</span>
         </div>
       </div>
 
       <!-- Overall Progress -->
-      <div class="mt-3">
-        <div class="flex items-center justify-between text-[11px] font-bold text-navy/70 mb-1">
-          <span>התקדמות כללית לשבת</span>
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-bold text-navy/70">
+          <span>מוכנות לשבת</span>
           <span id="overallProgressText">0%</span>
         </div>
         <div class="w-full h-2.5 bg-blush rounded-full overflow-hidden">
-          <div id="overallProgressBar" class="h-full bg-gradient-to-l from-sage via-honey to-terra rounded-full transition-all duration-300" style="width: 0%;"></div>
+          <div id="overallProgressBar" class="h-full bg-gradient-to-l from-sage via-honey to-terra rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="tabBar">
-        <button type="button" data-tab="meals" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-navy text-white shadow-sm">🍽️ ארוחות</button>
-        <button type="button" data-tab="shopping" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">🛒 מצרכים</button>
-        <button type="button" data-tab="cleaning" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">🧹 נקיונות</button>
-        <button type="button" data-tab="elroiHouse" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">⚡ בית (אלרואי)</button>
-        <button type="button" data-tab="parents" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">🧳 להורים</button>
-        <button type="button" data-tab="calendar" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">📅 לוח שנה</button>
-        <button type="button" data-tab="music" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush">🎵 מוזיקה</button>
+      <nav class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-tab="info" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">ℹ️ מידע כללי</button>
+        <button data-tab="meals" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-navy text-white">🍲 ארוחות</button>
+        <button data-tab="shopping" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">🛒 מצרכים</button>
+        <button data-tab="cleaning" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">🧹 נקיונות</button>
+        <button data-tab="elroiHouse" id="tabBtnElroiHouse" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">🏠 הכנות כלליות</button>
+        <button data-tab="parents" id="tabBtnParents" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">🎒 להורים</button>
+        <button data-tab="calendar" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">📅 לוח שנה</button>
+        <button data-tab="music" class="tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy">🎵 מוזיקה</button>
       </nav>
     </div>
   </header>
 
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- Parasha & Location Control Card (Always visible) -->
-    <section class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-1 min-w-[180px]">
-          <label for="parashaSelect" class="text-xs font-extrabold text-navy/70 shrink-0">📖 פרשה:</label>
-          <select id="parashaSelect" class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-sm font-bold text-navy outline-none"></select>
-        </div>
-        <button id="addParashaBtn" type="button" class="bg-honey/40 hover:bg-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-full cursor-pointer transition">➕ פרשה חדשה</button>
-      </div>
-
-      <!-- Location & Hosting -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <label for="locationSelect" class="block text-[11px] font-bold text-navy/65 mb-1">📍 איפה אנחנו השבת?</label>
-          <select id="locationSelect" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold text-navy outline-none">
-            <option value="ברוכין">בבית (ברוכין)</option>
-            <option value="נתניה">בית ההורים - נתניה</option>
-            <option value="שעלבים">בית ההורים - שעלבים</option>
-            <option value="אחר">מקום אחר</option>
-          </select>
-          <input id="customLocationInput" type="text" placeholder="כתבו שם יישוב/עיר..." class="hidden mt-1.5 w-full bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
+    <!-- TAB: GENERAL INFO & SHABBAT TIMES -->
+    <section id="tab-info" class="tab-panel hidden space-y-4">
+      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-navy">ℹ️ מידע כללי וזמני שבת</h2>
+          <a id="kipaLink" href="https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/" target="_blank" rel="noopener" class="text-[11px] font-bold text-terra bg-terra/10 px-3 py-1 rounded-full hover:underline">אתר כיפה ↗</a>
         </div>
 
-        <div>
-          <label for="hostingStatusSelect" class="block text-[11px] font-bold text-navy/65 mb-1">🏠 מארחים / מתארחים?</label>
-          <select id="hostingStatusSelect" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold text-navy outline-none">
-            <option value="alone">בבית לבד</option>
-            <option value="hosting">מארחים אצלנו</option>
-            <option value="guest">מתארחים אצל אחרים</option>
-          </select>
-          <input id="hostingWithInput" type="text" placeholder="את מי מארחים / אצל מי מתארחים?" class="hidden mt-1.5 w-full bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
-        </div>
-      </div>
+        <!-- Shabbat Summary & Quick Edit inside General Info -->
+        <div class="bg-cream/80 border border-blush rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="summaryParashaBadge" class="text-xs sm:text-sm font-black text-navy bg-honey/35 px-2.5 py-0.5 rounded-full">📖 פרשת שמות</span>
+                <span id="summaryLocationBadge" class="text-[11px] font-extrabold text-terra bg-terra/10 px-2.5 py-0.5 rounded-full">🏡 בבית (ברוכין)</span>
+                <span id="hostingBadge" class="hidden text-[11px] font-bold text-sageDark bg-sage/15 px-2.5 py-0.5 rounded-full"></span>
+                <span id="compactTimesBadge" class="text-[11px] font-bold text-navy bg-white border border-honey/60 px-2.5 py-0.5 rounded-full tabular-nums">🕯️ 16:20 | ✨ 17:20</span>
+              </div>
+              <p id="summaryContextHint" class="text-[11px] font-semibold text-navy/60">הכנות מלאות בבית • נקיונות לפני שבת</p>
+            </div>
+            <button id="editSetupBtn" type="button" class="shrink-0 text-[11px] font-bold text-navy bg-white hover:bg-blush border border-honey/60 px-2.5 py-1 rounded-full cursor-pointer transition">✏️ ערוך</button>
+          </div>
 
-      <!-- Shabbat Times -->
-      <div class="bg-cream border border-honey/50 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
+          <div id="setupEditDrawer" class="hidden pt-2 border-t border-blush space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+                <label for="parashaSelect" class="text-xs font-extrabold text-navy/70 shrink-0">📖 פרשה:</label>
+                <select id="parashaSelect" class="flex-1 bg-white border border-honey/60 rounded-2xl px-3 py-1.5 text-sm font-bold text-navy outline-none"></select>
+              </div>
+              <button id="addParashaBtn" type="button" class="bg-honey/40 hover:bg-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-full cursor-pointer transition">➕ פרשה חדשה</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="locationSelect" class="block text-[11px] font-bold text-navy/65 mb-1">📍 איפה אנחנו השבת?</label>
+                <select id="locationSelect" class="w-full bg-white border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold text-navy outline-none">
+                  <option value="ברוכין">בבית (ברוכין)</option>
+                  <option value="נתניה">בית ההורים - נתניה</option>
+                  <option value="שעלבים">בית ההורים - שעלבים</option>
+                  <option value="אחר">מקום אחר</option>
+                </select>
+                <input id="customLocationInput" type="text" placeholder="כתבו שם יישוב/עיר..." class="hidden mt-1.5 w-full bg-white border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
+              </div>
+
+              <div id="hostingFieldWrap">
+                <label for="hostingStatusSelect" class="block text-[11px] font-bold text-navy/65 mb-1">🏠 מארחים השבת?</label>
+                <select id="hostingStatusSelect" class="w-full bg-white border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold text-navy outline-none">
+                  <option value="alone">בבית לבד</option>
+                  <option value="hosting">מארחים אצלנו</option>
+                </select>
+                <input id="hostingWithInput" type="text" placeholder="את מי מארחים?" class="hidden mt-1.5 w-full bg-white border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-cream border border-honey/50 rounded-2xl p-3.5 space-y-3">
           <div id="shabbatTimesTitle" class="text-xs font-extrabold text-navy">🕯️ זמני שבת בברוכין</div>
-          <a id="kipaLink" href="https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/" target="_blank" rel="noopener" class="text-[11px] font-bold text-terra hover:underline">בדיקת זמנים מדויקים באתר כיפה ↗</a>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="candleInput" class="block text-[11px] font-bold text-navy/65 mb-1">🕯️ כניסת שבת</label>
+              <input id="candleInput" type="time" value="16:20" class="w-full bg-white border border-honey/60 rounded-xl px-3 py-2 text-sm font-extrabold text-navy outline-none" />
+            </div>
+            <div>
+              <label for="havdalahInput" class="block text-[11px] font-bold text-navy/65 mb-1">✨ יציאת שבת</label>
+              <input id="havdalahInput" type="time" value="17:20" class="w-full bg-white border border-honey/60 rounded-xl px-3 py-2 text-sm font-extrabold text-navy outline-none" />
+            </div>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="text-center">
-            <label for="candleInput" class="block text-[10px] font-bold text-navy/60">כניסת שבת</label>
-            <input id="candleInput" type="time" value="16:20" class="bg-white border border-honey/60 rounded-xl px-2 py-1 text-xs font-extrabold text-navy outline-none" />
-          </div>
-          <div class="text-center">
-            <label for="havdalahInput" class="block text-[10px] font-bold text-navy/60">יציאת שבת</label>
-            <input id="havdalahInput" type="time" value="17:20" class="bg-white border border-honey/60 rounded-xl px-2 py-1 text-xs font-extrabold text-navy outline-none" />
-          </div>
+
+        <!-- Smart Timeline inside General Info -->
+        <div class="bg-white border border-blush rounded-2xl p-3.5 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-navy">⏰ לו"ז התחלת הכנות חכם (לפי כניסת שבת)</h3>
+          <div id="timelineContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </div>
       </div>
-
-      <div id="hostingBadge" class="hidden text-[11px] font-bold text-navy bg-blush/70 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5"></div>
     </section>
 
     <!-- TAB: MEALS -->
-    <section id="tab-meals" class="tab-panel space-y-4 pop-in">
-      <!-- Smart Start-Time Timeline -->
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm">
-        <h2 class="text-sm font-extrabold text-navy mb-2.5 flex items-center gap-1.5"><span>⏰</span><span>לו"ז מומלץ להתחלת הכנות (לפי שעת כניסת שבת)</span></h2>
-        <div id="timelineGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
-      </div>
-
-      <!-- Filter + Add Dish -->
+    <section id="tab-meals" class="tab-panel space-y-4">
+      <!-- Owner Filter & Add Dish -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
-          <button type="button" data-owner-filter="all" class="owner-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-navy text-white cursor-pointer">הכל</button>
-          <button type="button" data-owner-filter="אלרואי" class="owner-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-blush text-navy cursor-pointer">👨‍🍳 אלרואי (<span id="elroiCount">0</span>)</button>
-          <button type="button" data-owner-filter="איילת" class="owner-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-blush text-navy cursor-pointer">👩‍🍳 איילת (<span id="ayeletCount">0</span>)</button>
+          <button data-owner-filter="all" class="owner-filter-btn px-3 py-1 rounded-full text-xs font-bold cursor-pointer bg-navy text-white">הכל</button>
+          <button data-owner-filter="אלרואי" class="owner-filter-btn px-3 py-1 rounded-full text-xs font-bold cursor-pointer bg-blue-50 text-blue-700 border border-blue-200">👨‍🍳 אלרואי (<span id="elroiCount">0</span>)</button>
+          <button data-owner-filter="איילת" class="owner-filter-btn px-3 py-1 rounded-full text-xs font-bold cursor-pointer bg-pink-50 text-pink-700 border border-pink-200">👩‍🍳 איילת (<span id="ayeletCount">0</span>)</button>
         </div>
-        <button id="openAddDishBtn" type="button" class="bg-terra hover:bg-terra/90 text-white text-xs font-extrabold px-4 py-2 rounded-full shadow-sm cursor-pointer transition">➕ הוסף מנה</button>
+        <button id="openAddDishBtn" type="button" class="bg-terra hover:bg-terra/90 text-white text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm cursor-pointer transition">➕ הוסף מנה</button>
       </div>
 
-      <div id="dishesContainer" class="space-y-4"></div>
+      <div id="dishesContainer" class="space-y-3"></div>
     </section>
 
     <!-- TAB: SHOPPING -->
-    <section id="tab-shopping" class="tab-panel hidden space-y-4 pop-in">
+    <section id="tab-shopping" class="tab-panel hidden space-y-4">
       <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-extrabold text-navy">🛒 רשימת מצרכים וקניות</h2>
-          <button id="copyShoppingBtn" type="button" class="bg-sage hover:bg-sageDark text-white text-xs font-extrabold px-3.5 py-2 rounded-full cursor-pointer transition">📋 העתק לוואטסאפ</button>
+          <h2 class="text-sm font-extrabold text-navy">🛒 רשימת קניות ומצרכים</h2>
+          <button id="copyShoppingBtn" type="button" class="bg-sage hover:bg-sageDark text-white text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer transition">📋 העתק לוואטסאפ</button>
         </div>
         <form id="addManualShoppingForm" class="flex gap-2">
-          <input id="manualShoppingInput" type="text" placeholder="הוסף פריט כללי (למשל: נרות, יין, מפיות)..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-xs font-semibold outline-none" />
-          <input id="manualShoppingQty" type="text" placeholder="כמות" class="w-20 bg-cream border border-honey/60 rounded-2xl px-2.5 py-2 text-xs font-semibold outline-none text-center" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-4 rounded-2xl cursor-pointer">הוסף</button>
+          <input id="manualShoppingInput" type="text" placeholder="הוסף מצרך..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+          <input id="manualShoppingQty" type="text" placeholder="כמות" class="w-20 bg-cream border border-honey/60 rounded-2xl px-2.5 py-2 text-xs font-bold outline-none" />
+          <button type="submit" class="bg-navy text-white text-xs font-extrabold px-4 py-2 rounded-2xl cursor-pointer">הוסף</button>
         </form>
         <div id="shoppingListContainer" class="space-y-2"></div>
       </div>
     </section>
 
     <!-- TAB: CLEANING -->
-    <section id="tab-cleaning" class="tab-panel hidden space-y-4 pop-in">
+    <section id="tab-cleaning" class="tab-panel hidden space-y-4">
       <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-navy">🧹 נקיונות לפני שבת</h2>
-          <span id="cleaningCounter" class="text-xs font-bold text-sageDark bg-sage/15 px-2.5 py-1 rounded-full">0/0</span>
+          <h2 class="text-sm font-extrabold text-navy">🧹 נקיונות לפני שבת</h2>
+          <span id="cleaningCounter" class="text-xs font-extrabold text-sageDark bg-sage/15 px-2.5 py-0.5 rounded-full">0/0</span>
         </div>
         <form id="addCleaningForm" class="flex gap-2">
-          <input id="addCleaningInput" type="text" placeholder="הוסף משימת ניקיון..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-4 rounded-2xl cursor-pointer">הוסף</button>
+          <input id="addCleaningInput" type="text" placeholder="הוסף משימת ניקיון..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+          <button type="submit" class="bg-navy text-white text-xs font-extrabold px-4 py-2 rounded-2xl cursor-pointer">הוסף</button>
         </form>
         <div id="cleaningListContainer" class="space-y-2"></div>
       </div>
     </section>
 
     <!-- TAB: ELROI HOUSE -->
-    <section id="tab-elroiHouse" class="tab-panel hidden space-y-4 pop-in">
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
+    <section id="tab-elroiHouse" class="tab-panel hidden space-y-4">
+      <div class="bg-white border border-blue-200 rounded-[1.75rem] p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-extrabold text-navy">⚡ צ'קליסט בית מיוחד לאלרואי</h2>
-            <p class="text-[11px] font-semibold text-navy/60">דוד, מיחם, שעוני שבת ואורות לפני שבת</p>
-          </div>
-          <span id="elroiHouseCounter" class="text-xs font-bold text-terra bg-terra/15 px-2.5 py-1 rounded-full">0/0</span>
+          <h2 class="text-sm font-extrabold text-blue-900">🏠 הכנות כלליות</h2>
+          <span id="elroiHouseCounter" class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">0/0</span>
         </div>
         <form id="addElroiHouseForm" class="flex gap-2">
-          <input id="addElroiHouseInput" type="text" placeholder="הוסף משימת בית לאלרואי..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-4 rounded-2xl cursor-pointer">הוסף</button>
+          <input id="addElroiHouseInput" type="text" placeholder="הוסף בדיקה לבית..." class="flex-1 bg-cream border border-blue-200 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+          <button type="submit" class="bg-blue-700 text-white text-xs font-extrabold px-4 py-2 rounded-2xl cursor-pointer">הוסף</button>
         </form>
         <div id="elroiHouseListContainer" class="space-y-2"></div>
       </div>
     </section>
 
-    <!-- TAB: PARENTS -->
-    <section id="tab-parents" class="tab-panel hidden space-y-4 pop-in">
-      <div class="bg-honey/25 border border-honey/70 rounded-2xl p-3 text-xs font-bold text-navy">
-        🧳 רשימת האריזה כאן היא <strong>קבועה</strong> ונשמרת אוטומטית לכל השבתות הבאות — ב"שבוע חדש" רק הסימונים מתאפסים!
-      </div>
-
-      <!-- Elroi Packing -->
+    <!-- TAB: PARENTS / PACKING -->
+    <section id="tab-parents" class="tab-panel hidden space-y-4">
+      <!-- Reminders for this week -->
       <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-navy">👨‍🍳 הרשימה של אלרואי</h3>
-          <span id="packElroiCount" class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">0/0</span>
+          <h2 class="text-sm font-extrabold text-navy">🎁 תזכורות להביא להורים השבת</h2>
+          <span id="parentRemCounter" class="text-xs font-extrabold text-terra bg-terra/10 px-2.5 py-0.5 rounded-full">0/0</span>
         </div>
-        <form data-pack-form="elroi" class="flex gap-2">
-          <input type="text" placeholder="הוסף פריט לאלרואי..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-3.5 rounded-2xl cursor-pointer">הוסף</button>
-        </form>
-        <div id="packElroiList" class="space-y-2"></div>
-      </div>
-
-      <!-- Ayelet Packing -->
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-navy">👩‍🍳 הרשימה של איילת</h3>
-          <span id="packAyeletCount" class="text-[11px] font-bold bg-rose-50 text-rose-700 px-2.5 py-0.5 rounded-full">0/0</span>
-        </div>
-        <form data-pack-form="ayelet" class="flex gap-2">
-          <input type="text" placeholder="הוסף פריט לאיילת..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-3.5 rounded-2xl cursor-pointer">הוסף</button>
-        </form>
-        <div id="packAyeletList" class="space-y-2"></div>
-      </div>
-
-      <!-- Shared Packing -->
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-navy">💑 רשימה משותפת נוספת</h3>
-          <span id="packSharedCount" class="text-[11px] font-bold bg-sage/20 text-sageDark px-2.5 py-0.5 rounded-full">0/0</span>
-        </div>
-        <form data-pack-form="shared" class="flex gap-2">
-          <input type="text" placeholder="הוסף פריט משותף / להורים..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-navy text-white text-xs font-bold px-3.5 rounded-2xl cursor-pointer">הוסף</button>
-        </form>
-        <div id="packSharedList" class="space-y-2"></div>
-      </div>
-
-      <!-- One-time Reminders for Parents -->
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-        <h3 class="text-sm font-extrabold text-navy">📌 תזכורות מיוחדות לפרשה הזו</h3>
         <form id="addParentReminderForm" class="flex gap-2">
-          <input id="addParentReminderInput" type="text" placeholder="למשל: קופסת פלסטיק לאבא של אלרואי..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-semibold outline-none" />
-          <button type="submit" class="bg-terra text-white text-xs font-bold px-3.5 rounded-2xl cursor-pointer">הוסף</button>
+          <input id="addParentReminderInput" type="text" placeholder="למשל: קופסת פלסטיק לאבא של אלרואי..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+          <button type="submit" class="bg-terra text-white text-xs font-extrabold px-4 py-2 rounded-2xl cursor-pointer">הוסף</button>
         </form>
-        <div id="parentRemindersList" class="space-y-2"></div>
+        <div id="parentRemindersContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- Permanent Packing Lists -->
+      <div class="space-y-3">
+        <div class="bg-white border border-blue-200 rounded-[1.75rem] p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-blue-900">👨‍🍳 הרשימה הקבועה של אלרואי</h3>
+            <span id="packElroiCount" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">0/0</span>
+          </div>
+          <form id="addPackElroiForm" class="flex gap-2">
+            <input id="addPackElroiInput" type="text" placeholder="הוסף פריט לאלרואי..." class="flex-1 bg-cream border border-blue-200 rounded-2xl px-3 py-1.5 text-xs font-bold outline-none" />
+            <button type="submit" class="bg-blue-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-2xl cursor-pointer">+</button>
+          </form>
+          <div id="packElroiList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="bg-white border border-pink-200 rounded-[1.75rem] p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-pink-900">👩‍🍳 הרשימה הקבועה של איילת</h3>
+            <span id="packAyeletCount" class="text-xs font-bold text-pink-700 bg-pink-50 px-2 py-0.5 rounded-full">0/0</span>
+          </div>
+          <form id="addPackAyeletForm" class="flex gap-2">
+            <input id="addPackAyeletInput" type="text" placeholder="הוסף פריט לאיילת..." class="flex-1 bg-cream border border-pink-200 rounded-2xl px-3 py-1.5 text-xs font-bold outline-none" />
+            <button type="submit" class="bg-pink-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-2xl cursor-pointer">+</button>
+          </form>
+          <div id="packAyeletList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="bg-white border border-honey rounded-[1.75rem] p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-navy">🤝 רשימה משותפת נוספת</h3>
+            <span id="packSharedCount" class="text-xs font-bold text-navy bg-honey/35 px-2 py-0.5 rounded-full">0/0</span>
+          </div>
+          <form id="addPackSharedForm" class="flex gap-2">
+            <input id="addPackSharedInput" type="text" placeholder="הוסף פריט משותף..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-1.5 text-xs font-bold outline-none" />
+            <button type="submit" class="bg-navy text-white text-xs font-bold px-3.5 py-1.5 rounded-2xl cursor-pointer">+</button>
+          </form>
+          <div id="packSharedList" class="space-y-1.5"></div>
+        </div>
       </div>
     </section>
 
     <!-- TAB: CALENDAR -->
-    <section id="tab-calendar" class="tab-panel hidden space-y-4 pop-in">
+    <section id="tab-calendar" class="tab-panel hidden space-y-4">
       <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <button id="prevMonthBtn" type="button" class="px-3 py-1.5 rounded-full bg-cream border border-honey/60 text-xs font-bold cursor-pointer">◀ חודש קודם</button>
-          <h2 id="calendarMonthTitle" class="text-sm font-extrabold text-navy"></h2>
-          <button id="nextMonthBtn" type="button" class="px-3 py-1.5 rounded-full bg-cream border border-honey/60 text-xs font-bold cursor-pointer">חודש הבא ▶</button>
+        <div class="flex items-center justify-between gap-2">
+          <button id="calPrevBtn" type="button" class="px-3 py-1.5 rounded-full bg-cream border border-honey/60 text-xs font-bold cursor-pointer">→ שבוע קודם</button>
+          <h2 id="calMonthTitle" class="text-xs sm:text-sm font-black text-navy text-center"></h2>
+          <button id="calNextBtn" type="button" class="px-3 py-1.5 rounded-full bg-cream border border-honey/60 text-xs font-bold cursor-pointer">שבוע הבא ←</button>
         </div>
-        <div id="calendarSaturdaysList" class="space-y-2.5"></div>
+
+        <!-- Weekly Grid Header -->
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-navy/60 pt-1">
+          <div>א'</div><div>ב'</div><div>ג'</div><div>ד'</div><div>ה'</div><div class="text-terra">ו'</div><div class="text-terra">שבת</div>
+        </div>
+        <div id="calendarWeekGrid" class="grid grid-cols-7 gap-1"></div>
+
+        <!-- Selected Week Shabbat Card -->
+        <div id="calendarSaturdaysList" class="space-y-2.5 pt-2 border-t border-blush"></div>
       </div>
     </section>
 
     <!-- TAB: MUSIC -->
-    <section id="tab-music" class="tab-panel hidden space-y-4 pop-in">
-      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-3">
-        <h2 class="text-base font-extrabold text-navy">🎵 מוזיקה ופלייליסטים לשבת (Spotify)</h2>
+    <section id="tab-music" class="tab-panel hidden space-y-4">
+      <div class="bg-white border border-blush rounded-[1.75rem] p-4 shadow-sm space-y-4">
+        <h2 class="text-sm font-extrabold text-navy">🎵 מוזיקה ושיעורי תורה לאווירת שבת</h2>
+
         <div class="space-y-2">
-          <div class="text-xs font-extrabold text-navy/70">לאלרואי</div>
-          <a href="https://open.spotify.com/search/%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%91%D7%AA%D7%99%D7%9E%D7%A0%D7%99%D7%AA" target="_blank" rel="noopener" class="flex items-center justify-between bg-cream hover:bg-honey/30 border border-honey/50 rounded-2xl p-3.5 transition">
-            <span class="font-bold text-sm text-navy">🎶 שירים בתימנית</span>
-            <span class="text-xs font-extrabold text-[#1DB954]">פתח בספוטיפיי ↗</span>
-          </a>
-          <a href="https://open.spotify.com/search/%D7%A9%D7%99%D7%A8%20%D7%94%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%91%D7%AA%D7%99%D7%9E%D7%A0%D7%99%D7%AA" target="_blank" rel="noopener" class="flex items-center justify-between bg-cream hover:bg-honey/30 border border-honey/50 rounded-2xl p-3.5 transition">
-            <span class="font-bold text-sm text-navy">📜 שיר השירים בתימנית</span>
-            <span class="text-xs font-extrabold text-[#1DB954]">פתח בספוטיפיי ↗</span>
-          </a>
+          <div class="text-xs font-extrabold text-blue-800">👨‍🍳 לאלרואי — מוזיקה ושיעורי תורה</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <a href="https://open.spotify.com/search/%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%91%D7%AA%D7%99%D7%9E%D7%A0%D7%99%D7%AA" target="_blank" rel="noopener" class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-blue-900 hover:bg-blue-100 transition">
+              <span>שירים בתימנית</span><span>🎧 פתח</span>
+            </a>
+            <a href="https://open.spotify.com/search/%D7%A9%D7%99%D7%A8%20%D7%94%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%91%D7%AA%D7%99%D7%9E%D7%A0%D7%99%D7%AA" target="_blank" rel="noopener" class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-blue-900 hover:bg-blue-100 transition">
+              <span>שיר השירים בתימנית</span><span>🎧 פתח</span>
+            </a>
+            <a href="https://www.youtube.com/results?search_query=%D7%94%D7%A8%D7%91+%D7%90%D7%95%D7%A8%D7%99+%D7%A9%D7%A8%D7%A7%D7%99+%D7%A9%D7%99%D7%A2%D7%95%D7%A8+%D7%9C%D7%A4%D7%A8%D7%A9%D7%AA+%D7%A9%D7%91%D7%95%D7%A2" target="_blank" rel="noopener" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 transition">
+              <span>📚 שיעורי תורה - הרב שרקי (YouTube)</span><span>▶️ פתח</span>
+            </a>
+            <a href="https://open.spotify.com/search/%D7%94%D7%A8%D7%91%20%D7%90%D7%95%D7%A8%D7%99%20%D7%A9%D7%A8%D7%A7%D7%99" target="_blank" rel="noopener" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 transition">
+              <span>🎙️ הרב שרקי (Spotify)</span><span>🎧 פתח</span>
+            </a>
+          </div>
         </div>
-        <div class="space-y-2 pt-2">
-          <div class="text-xs font-extrabold text-navy/70">לאיילת</div>
-          <a href="https://open.spotify.com/search/%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%91%D7%95" target="_blank" rel="noopener" class="flex items-center justify-between bg-cream hover:bg-honey/30 border border-honey/50 rounded-2xl p-3.5 transition">
-            <span class="font-bold text-sm text-navy">✨ ישי ריבו</span>
-            <span class="text-xs font-extrabold text-[#1DB954]">פתח בספוטיפיי ↗</span>
-          </a>
-          <a href="https://open.spotify.com/search/%D7%A2%D7%A7%D7%99%D7%91%D7%90" target="_blank" rel="noopener" class="flex items-center justify-between bg-cream hover:bg-honey/30 border border-honey/50 rounded-2xl p-3.5 transition">
-            <span class="font-bold text-sm text-navy">💛 עקיבא</span>
-            <span class="text-xs font-extrabold text-[#1DB954]">פתח בספוטיפיי ↗</span>
-          </a>
+
+        <div class="space-y-2 pt-1">
+          <div class="text-xs font-extrabold text-pink-800">👩‍🍳 לאיילת</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <a href="https://open.spotify.com/search/%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%91%D7%95" target="_blank" rel="noopener" class="bg-pink-50 border border-pink-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-pink-900 hover:bg-pink-100 transition">
+              <span>ישי ריבו</span><span>🎧 פתח</span>
+            </a>
+            <a href="https://open.spotify.com/search/%D7%A2%D7%A7%D7%99%D7%91%D7%90" target="_blank" rel="noopener" class="bg-pink-50 border border-pink-200 rounded-2xl p-3 flex items-center justify-between text-xs font-extrabold text-pink-900 hover:bg-pink-100 transition">
+              <span>עקיבא</span><span>🎧 פתח</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Custom Spotify Music Favorites -->
+        <div class="pt-3 border-t border-blush space-y-2.5">
+          <h3 class="text-xs font-extrabold text-navy">➕ מוזיקה נוספת שאנחנו אוהבים (Spotify)</h3>
+          <form id="addCustomMusicForm" class="space-y-2">
+            <div class="flex gap-2">
+              <input id="customMusicTitle" type="text" required placeholder="שם שיר / אמן / פלייליסט..." class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+              <select id="customMusicOwner" class="bg-cream border border-honey/60 rounded-2xl px-2.5 py-2 text-xs font-bold outline-none">
+                <option value="אלרואי">אלרואי</option>
+                <option value="איילת">איילת</option>
+                <option value="משותף">משותף</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <input id="customMusicUrl" type="url" placeholder="קישור מספוטיפיי (אופציונלי — אם ריק נחפש לפי השם)" class="flex-1 bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-semibold outline-none" />
+              <button type="submit" class="bg-sage hover:bg-sageDark text-white text-xs font-extrabold px-4 py-2 rounded-2xl cursor-pointer transition shrink-0">הוסף</button>
+            </div>
+          </form>
+          <div id="customMusicList" class="space-y-2"></div>
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- Floating Timers Button -->
-  <button id="openTimerBtn" type="button" class="fixed bottom-5 left-4 z-40 bg-navy hover:bg-navy/90 text-white px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs font-extrabold cursor-pointer transition">
-    <span id="timerBtnIcon">⏱️</span>
-    <span id="timerBtnText" class="tabular-nums">טיימרים</span>
+  <!-- Floating Timer Button -->
+  <button id="openTimerBtn" type="button" class="fixed bottom-5 left-5 z-40 bg-navy hover:bg-navy/90 text-white px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 font-extrabold text-xs cursor-pointer transition">
+    <span>⏱️</span>
+    <span id="floatingTimerBadge" class="tabular-nums">טיימרים (0)</span>
   </button>
 
-  <!-- Dish Modal -->
-  <div id="dishModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-navy/45 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3">
-      <div class="flex items-center justify-between pb-2 border-b border-blush">
-        <h3 id="dishModalTitle" class="text-base font-extrabold text-navy">➕ הוספת מנה</h3>
+  <!-- Timer Modal -->
+  <div id="timerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white border border-blush rounded-[2rem] p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto pop-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">⏱️ טיימרים לבישול ואפייה</h3>
+        <button id="closeTimerModalBtn" type="button" class="w-8 h-8 rounded-full bg-cream text-navy font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="activeTimersList" class="space-y-2"></div>
+
+      <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2.5">
+        <div class="text-xs font-extrabold text-navy">➕ הוספת טיימר חדש</div>
+        <input id="timerLabelInput" type="text" placeholder="מה מתבשל / נאפה? (למשל: חלות)" class="w-full bg-white border border-blush rounded-xl px-3 py-2 text-xs font-bold outline-none" />
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-preset="10" class="preset-btn px-2.5 py-1 rounded-full bg-white border border-honey text-[11px] font-bold cursor-pointer">10 דק'</button>
+          <button type="button" data-preset="20" class="preset-btn px-2.5 py-1 rounded-full bg-white border border-honey text-[11px] font-bold cursor-pointer">20 דק'</button>
+          <button type="button" data-preset="30" class="preset-btn px-2.5 py-1 rounded-full bg-white border border-honey text-[11px] font-bold cursor-pointer">30 דק'</button>
+          <button type="button" data-preset="45" class="preset-btn px-2.5 py-1 rounded-full bg-white border border-honey text-[11px] font-bold cursor-pointer">45 דק'</button>
+          <button type="button" data-preset="60" class="preset-btn px-2.5 py-1 rounded-full bg-white border border-honey text-[11px] font-bold cursor-pointer">60 דק'</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold text-navy/60">דקות</label>
+            <input id="timerMinInput" type="number" min="0" value="30" class="w-full bg-white border border-blush rounded-xl px-3 py-1.5 text-sm font-extrabold outline-none" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-navy/60">שניות</label>
+            <input id="timerSecInput" type="number" min="0" max="59" value="0" class="w-full bg-white border border-blush rounded-xl px-3 py-1.5 text-sm font-extrabold outline-none" />
+          </div>
+        </div>
+        <button id="startNewTimerBtn" type="button" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-2.5 rounded-full text-xs shadow-sm cursor-pointer">▶️ הפעל טיימר</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Dish Modal -->
+  <div id="dishModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white border border-blush rounded-[2rem] p-5 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto pop-in">
+      <div class="flex items-center justify-between">
+        <h3 id="dishModalTitle" class="text-base font-black text-navy">➕ הוספת מנה</h3>
         <button id="closeDishModalBtn" type="button" class="w-8 h-8 rounded-full bg-cream text-navy font-bold cursor-pointer">✕</button>
       </div>
       <form id="dishForm" class="space-y-3">
-        <input type="hidden" id="dishIdInput" />
-        <div>
-          <label class="block text-[11px] font-bold text-navy/70 mb-1">שם המנה</label>
-          <input id="dishNameInput" type="text" required placeholder="למשל: דג מרוקאי, חלות, עוגת שוקולד..." class="w-full bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-sm font-semibold outline-none" />
+        <input id="dishIdInput" type="hidden" />
+        <input id="dishNameInput" type="text" required placeholder="שם המנה (למשל: דג מרוקאי)" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="dishMealInput" class="bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none">
+            <option value="friday">🌙 שישי בערב</option>
+            <option value="shabbat">☀️ שבת בוקר</option>
+            <option value="dessert">🥖 חלות וקינוחים</option>
+          </select>
+          <select id="dishOwnerInput" class="bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none">
+            <option value="אלרואי">👨‍🍳 אלרואי</option>
+            <option value="איילת">👩‍🍳 איילת</option>
+          </select>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-bold text-navy/70 mb-1">ארוחה</label>
-            <select id="dishMealInput" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none">
-              <option value="friday">שישי בערב</option>
-              <option value="shabbat">שבת בוקר</option>
-              <option value="dessert">חלות וקינוחים</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-navy/70 mb-1">אחראי/ת</label>
-            <select id="dishOwnerInput" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none">
-              <option value="אלרואי">אלרואי</option>
-              <option value="איילת">איילת</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-navy/70 mb-1">הערה קצרה</label>
-          <input id="dishNotesInput" type="text" placeholder="למשל: להשרות ערב קודם..." class="w-full bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-xs font-semibold outline-none" />
-        </div>
+        <input id="dishNotesInput" type="text" placeholder="הערה קצרה (אופציונלי)" class="w-full bg-cream border border-honey/60 rounded-2xl px-3 py-2 text-xs font-bold outline-none" />
 
         <!-- Links -->
-        <div class="bg-cream rounded-2xl p-3 space-y-2 border border-honey/40">
+        <div class="bg-cream/80 rounded-2xl p-2.5 space-y-2 border border-blush">
           <div class="text-[11px] font-extrabold text-navy">🔗 קישורים למתכונים</div>
-          <div id="dishLinksDraft" class="space-y-1.5"></div>
           <div class="flex gap-1.5">
-            <input id="newLinkLabel" type="text" placeholder="שם (מתכון של אמא)" class="w-1/3 bg-white border border-honey/50 rounded-xl px-2 py-1.5 text-[11px] outline-none" />
-            <input id="newLinkUrl" type="url" placeholder="https://..." class="flex-1 bg-white border border-honey/50 rounded-xl px-2 py-1.5 text-[11px] outline-none" dir="ltr" />
-            <button id="addLinkDraftBtn" type="button" class="bg-navy text-white text-[11px] font-bold px-2.5 rounded-xl cursor-pointer">+</button>
+            <input id="draftLinkLabel" type="text" placeholder="תיאור" class="w-24 bg-white border border-blush rounded-xl px-2 py-1 text-[11px] font-bold outline-none" />
+            <input id="draftLinkUrl" type="url" placeholder="https://..." class="flex-1 bg-white border border-blush rounded-xl px-2 py-1 text-[11px] outline-none" />
+            <button id="addDraftLinkBtn" type="button" class="bg-navy text-white text-[11px] font-bold px-2.5 rounded-xl cursor-pointer">+</button>
           </div>
+          <div id="draftLinksContainer" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <!-- Ingredients -->
-        <div class="bg-cream rounded-2xl p-3 space-y-2 border border-honey/40">
-          <div class="text-[11px] font-extrabold text-navy">🥕 מצרכים וכמויות למנה</div>
-          <div id="dishIngDraft" class="space-y-1.5"></div>
+        <div class="bg-cream/80 rounded-2xl p-2.5 space-y-2 border border-blush">
+          <div class="text-[11px] font-extrabold text-navy">🥕 מצרכים וכמויות</div>
           <div class="flex gap-1.5">
-            <input id="newIngName" type="text" placeholder="מצרך (למשל קמח)" class="flex-1 bg-white border border-honey/50 rounded-xl px-2 py-1.5 text-[11px] outline-none" />
-            <input id="newIngQty" type="text" placeholder="כמות" class="w-20 bg-white border border-honey/50 rounded-xl px-2 py-1.5 text-[11px] outline-none text-center" />
-            <button id="addIngDraftBtn" type="button" class="bg-navy text-white text-[11px] font-bold px-2.5 rounded-xl cursor-pointer">+</button>
+            <input id="draftIngName" type="text" placeholder="מצרך" class="flex-1 bg-white border border-blush rounded-xl px-2 py-1 text-[11px] font-bold outline-none" />
+            <input id="draftIngQty" type="text" placeholder="כמות" class="w-20 bg-white border border-blush rounded-xl px-2 py-1 text-[11px] font-bold outline-none" />
+            <button id="addDraftIngBtn" type="button" class="bg-navy text-white text-[11px] font-bold px-2.5 rounded-xl cursor-pointer">+</button>
           </div>
+          <div id="draftIngsContainer" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <button type="submit" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-3 rounded-full text-sm shadow-md cursor-pointer">שמור מנה</button>
+        <button type="submit" class="w-full bg-terra hover:bg-terra/90 text-white font-extrabold py-2.5 rounded-full text-xs shadow-sm cursor-pointer">שמור מנה</button>
       </form>
     </div>
   </div>
 
-  <!-- Sync Modal -->
-  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/45 backdrop-blur-xs p-4">
-    <div class="bg-white w-full max-w-sm rounded-[2rem] p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between pb-2 border-b border-blush">
-        <h3 class="text-base font-extrabold text-navy">🔄 סנכרון בין מכשירים</h3>
-        <button id="closeSyncModalBtn" type="button" class="w-8 h-8 rounded-full bg-cream text-navy font-bold cursor-pointer">✕</button>
-      </div>
-      <p class="text-xs text-navy/70 leading-relaxed">כל השינויים נשמרים אוטומטית על המכשיר. כדי לסנכרן גם בין שני טלפונים עם <strong>קוד משפחה</strong> משותף, הזינו אותו כאן.</p>
-      <div>
-        <label class="block text-[11px] font-bold text-navy/70 mb-1">קוד משפחה</label>
-        <input id="syncRoomInput" type="text" value="elroi-ayelet" class="w-full bg-cream border border-honey/60 rounded-2xl px-3.5 py-2 text-sm font-bold outline-none text-center" dir="ltr" />
-      </div>
-      <button id="saveSyncRoomBtn" type="button" class="w-full bg-navy text-white font-extrabold py-2.5 rounded-full text-sm cursor-pointer">שמור קוד משפחה</button>
-    </div>
-  </div>
-
-  <!-- Cooking & Baking Timer Modal -->
-  <div id="timerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-navy/45 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4 pb-3 border-b border-blush">
-        <h3 class="text-lg font-extrabold text-navy flex items-center gap-2"><span>⏱️</span><span>טיימרים לבישול ואפייה</span></h3>
-        <button id="closeTimerModalBtn" type="button" class="w-8 h-8 rounded-full bg-cream hover:bg-blush text-navy flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
-      </div>
-
-      <div id="activeTimersSection" class="mb-5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-extrabold text-navy/70">טיימרים פעילים (<span id="activeTimersCount">0</span>)</h4>
-          <span class="text-[10px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full">מסונכרן בין הטלפונים</span>
-        </div>
-        <div id="activeTimersList" class="space-y-2"></div>
-      </div>
-
-      <div class="bg-cream border border-honey/60 rounded-3xl p-4 space-y-3">
-        <div class="text-xs font-extrabold text-navy flex items-center gap-1.5"><span>➕</span><span>הוספת טיימר חדש</span></div>
-        <div>
-          <label for="timerLabelInput" class="block text-[11px] font-bold text-navy/70 mb-1">מה מתבשל / נאפה?</label>
-          <input type="text" id="timerLabelInput" placeholder="למשל: חלות בתנור, סיר דגים..." class="w-full bg-white border border-honey/60 outline-none rounded-2xl px-3.5 py-2 text-sm font-medium" />
-        </div>
-        <div class="grid grid-cols-5 gap-1.5">
-          <button type="button" data-preset="10" class="preset-btn bg-white hover:bg-honey/40 border border-honey/40 text-navy rounded-full py-1.5 text-xs font-bold cursor-pointer">10 דק׳</button>
-          <button type="button" data-preset="20" class="preset-btn bg-white hover:bg-honey/40 border border-honey/40 text-navy rounded-full py-1.5 text-xs font-bold cursor-pointer">20 דק׳</button>
-          <button type="button" data-preset="30" class="preset-btn bg-white hover:bg-honey/40 border border-honey/40 text-navy rounded-full py-1.5 text-xs font-bold cursor-pointer">30 דק׳</button>
-          <button type="button" data-preset="45" class="preset-btn bg-white hover:bg-honey/40 border border-honey/40 text-navy rounded-full py-1.5 text-xs font-bold cursor-pointer">45 דק׳</button>
-          <button type="button" data-preset="60" class="preset-btn bg-white hover:bg-honey/40 border border-honey/40 text-navy rounded-full py-1.5 text-xs font-bold cursor-pointer">60 דק׳</button>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="timerMinutesInput" class="block text-[11px] font-bold text-navy/70 mb-1">דקות</label>
-            <input type="number" id="timerMinutesInput" min="0" max="999" value="30" class="w-full bg-white border border-honey/60 rounded-2xl px-3 py-2 text-center text-sm font-bold outline-none" />
-          </div>
-          <div>
-            <label for="timerSecondsInput" class="block text-[11px] font-bold text-navy/70 mb-1">שניות</label>
-            <input type="number" id="timerSecondsInput" min="0" max="59" value="0" class="w-full bg-white border border-honey/60 rounded-2xl px-3 py-2 text-center text-sm font-bold outline-none" />
-          </div>
-        </div>
-        <button id="timerAddAndStartBtn" type="button" class="w-full bg-navy hover:bg-navy/90 text-white font-bold py-3 rounded-full text-sm shadow-md cursor-pointer">▶️ הפעל טיימר</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = 'shabbat_plus_state_v1';
-    const DEFAULT_CLEANING = [
-      'שירותים', 'מקלחת', 'רצפה - לשאוב', 'רצפה - לשטוף',
-      'חדר שינה', 'חדר שני', 'סלון', 'לשטוף כלים',
-      'כביסות - להכניס מכונה', 'כביסות - לתלות', 'כביסות - לקפל', 'להחליף מצעים'
-    ];
-    const DEFAULT_ELROI_HOUSE = [
-      'להדליק דוד', 'לכבות דוד', 'להפעיל מיחם',
-      'להפעיל שעון שבת במזגנים', 'להפעיל שעון שבת במיחם',
-      'לבדוק אורות בבית', 'לבדוק שהאור בשירותים דלוק'
-    ];
-    const DEFAULT_PACKING = {
-      elroi: [
-        { id: 'pe1', text: 'חולצה לבנה', done: false },
-        { id: 'pe2', text: 'מכנס שבת', done: false },
-        { id: 'pe3', text: 'כיפה לבנה', done: false },
-        { id: 'pe4', text: 'מסרק', done: false },
-        { id: 'pe5', text: 'מברשת שיניים', done: false }
-      ],
-      ayelet: [
-        { id: 'pa1', text: 'סבון פנים', done: false },
-        { id: 'pa2', text: 'מברשת שיניים', done: false },
-        { id: 'pa3', text: 'בגדים לשבת', done: false },
-        { id: 'pa4', text: 'מטען לטלפון', done: false }
-      ],
-      shared: [
-        { id: 'ps1', text: 'קופסת פלסטיק לאבא של אלרואי', done: false },
-        { id: 'ps2', text: 'מפתחות ופינוק להורים', done: false }
-      ]
-    };
-
+    const STORAGE_KEY = 'shabbat_plus_state_v2';
     const KIPA_URLS = {
       'ברוכין': 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/',
       'נתניה': 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%A0%D7%AA%D7%A0%D7%99%D7%94/',
       'שעלבים': 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%A9%D7%A2%D7%9C%D7%91%D7%99%D7%9D/'
     };
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
+    const WAZE_URLS = {
+      'נתניה': 'https://waze.com/ul?q=' + encodeURIComponent('הרב טולדנו 1 נתניה') + '&navigate=yes',
+      'שעלבים': 'https://waze.com/ul?q=' + encodeURIComponent('אתרוג 3 שעלבים') + '&navigate=yes'
+    };
 
     function createStarterData() {
       return {
-        updatedAt: Date.now(),
         activeParashaId: 'p_default',
-        permanentPacking: JSON.parse(JSON.stringify(DEFAULT_PACKING)),
         calendarEntries: {},
         activeTimers: [],
+        customMusic: [],
+        permanentPacking: {
+          elroi: [
+            { id: 'pk_e1', text: 'חולצה לבנה', addedBy: 'אלרואי', done: false },
+            { id: 'pk_e2', text: 'מכנס שבת', addedBy: 'אלרואי', done: false },
+            { id: 'pk_e3', text: 'כיפה לבנה', addedBy: 'אלרואי', done: false },
+            { id: 'pk_e4', text: 'מסרק', addedBy: 'אלרואי', done: false },
+            { id: 'pk_e5', text: 'מברשת שיניים', addedBy: 'אלרואי', done: false }
+          ],
+          ayelet: [
+            { id: 'pk_a1', text: 'סבון פנים', addedBy: 'איילת', done: false },
+            { id: 'pk_a2', text: 'מברשת שיניים', addedBy: 'איילת', done: false },
+            { id: 'pk_a3', text: 'בגדים לשבת', addedBy: 'איילת', done: false },
+            { id: 'pk_a4', text: 'איפור / טיפוח', addedBy: 'איילת', done: false },
+            { id: 'pk_a5', text: 'מטען לטלפון', addedBy: 'איילת', done: false }
+          ],
+          shared: [
+            { id: 'pk_s1', text: 'קופסת פלסטיק לאבא של אלרואי', addedBy: 'אלרואי', done: false },
+            { id: 'pk_s2', text: 'מפתחות לבית', addedBy: 'איילת', done: false },
+            { id: 'pk_s3', text: 'פינוק / חטיף להורים', addedBy: 'איילת', done: false }
+          ]
+        },
         parashot: [
           {
             id: 'p_default',
-            name: 'שבת קודש',
+            name: 'שמות',
             location: 'ברוכין',
             customLocation: '',
             hostingStatus: 'alone',
@@ -523,14 +599,36 @@
             candleTime: '16:20',
             havdalahTime: '17:20',
             dishes: [
-              { id: 'd1', name: 'חלות לשבת', meal: 'dessert', owner: 'איילת', done: false, notes: 'לאפות 30 דק׳', links: [], ingredients: [{ name: 'קמח', qty: '1 ק"ג' }] },
-              { id: 'd2', name: 'דג מרוקאי', meal: 'friday', owner: 'אלרואי', done: false, notes: 'חריף עדין', links: [], ingredients: [{ name: 'פילה דג', qty: '6 יח׳' }] },
-              { id: 'd3', name: 'ג׳חנון / חמין לשבת בוקר', meal: 'shabbat', owner: 'אלרואי', done: false, notes: 'על הפלטה', links: [], ingredients: [] }
+              { id: 'd_1', name: 'דג מרוקאי', meal: 'friday', owner: 'אלרואי', addedBy: 'אלרואי', notes: '', links: [], ingredients: [], done: false },
+              { id: 'd_2', name: 'חלות לשבת', meal: 'dessert', owner: 'איילת', addedBy: 'איילת', notes: '', links: [], ingredients: [], done: false }
             ],
             manualShopping: [],
-            cleaning: DEFAULT_CLEANING.map((text, i) => ({ id: 'c' + i, text, done: false })),
-            elroiHouse: DEFAULT_ELROI_HOUSE.map((text, i) => ({ id: 'eh' + i, text, done: false })),
-            parentReminders: [{ id: 'pr1', text: 'קופסת פלסטיק לאבא של אלרואי', done: false }]
+            cleaning: [
+              { id: 'c_1', text: 'שירותים', addedBy: 'איילת', done: false },
+              { id: 'c_2', text: 'מקלחת', addedBy: 'איילת', done: false },
+              { id: 'c_3', text: 'רצפה - לשאוב', addedBy: 'אלרואי', done: false },
+              { id: 'c_4', text: 'רצפה - לשטוף', addedBy: 'אלרואי', done: false },
+              { id: 'c_5', text: 'חדר שינה', addedBy: 'איילת', done: false },
+              { id: 'c_6', text: 'חדר שני', addedBy: 'איילת', done: false },
+              { id: 'c_7', text: 'סלון', addedBy: 'אלרואי', done: false },
+              { id: 'c_8', text: 'לשטוף כלים', addedBy: 'אלרואי', done: false },
+              { id: 'c_9', text: 'כביסות - להכניס מכונה', addedBy: 'איילת', done: false },
+              { id: 'c_10', text: 'כביסות - לתלות', addedBy: 'איילת', done: false },
+              { id: 'c_11', text: 'כביסות - לקפל', addedBy: 'איילת', done: false },
+              { id: 'c_12', text: 'להחליף מצעים', addedBy: 'איילת', done: false }
+            ],
+            elroiHouse: [
+              { id: 'eh_1', text: 'להדליק דוד', addedBy: 'אלרואי', done: false },
+              { id: 'eh_2', text: 'לכבות דוד', addedBy: 'אלרואי', done: false },
+              { id: 'eh_3', text: 'להפעיל מיחם', addedBy: 'אלרואי', done: false },
+              { id: 'eh_4', text: 'להפעיל שעון שבת במזגנים', addedBy: 'אלרואי', done: false },
+              { id: 'eh_5', text: 'להפעיל שעון שבת במיחם', addedBy: 'אלרואי', done: false },
+              { id: 'eh_6', text: 'לבדוק אורות בבית', addedBy: 'אלרואי', done: false },
+              { id: 'eh_7', text: 'לבדוק שהאור בשירותים דלוק', addedBy: 'אלרואי', done: false }
+            ],
+            parentReminders: [
+              { id: 'pr_1', text: 'קופסת פלסטיק לאבא של אלרואי', addedBy: 'אלרואי', done: false }
+            ]
           }
         ]
       };
@@ -544,111 +642,125 @@
       return createStarterData();
     })();
 
+    // --- Cloud Sync Hooks (populated by Firebase module script) ---
+    let cloudPushFn = null;
+    let isApplyingRemote = false;
+
+    let currentUser = (() => { try { return localStorage.getItem('shabbat_plus_user') || ''; } catch (_) { return ''; } })();
+    let onboardDone = (() => { try { return localStorage.getItem('shabbat_plus_onboarded') === '1'; } catch (_) { return false; } })();
+    let onboardLoc = 'ברוכין';
+    let onboardHost = 'alone';
     let ownerFilter = 'all';
-    let currentTab = 'meals';
-    let calDate = new Date();
+    // Start calendar view from Friday 01.01.2027
+    let calWeekStart = new Date(2026, 11, 27); // Sunday of the week containing Friday 01.01.2027
     let draftLinks = [];
     let draftIngs = [];
     let timerDraftDishId = null;
-
-    function saveState() {
-      state.updatedAt = Date.now();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-    }
 
     function getParasha() {
       return state.parashot.find(p => p.id === state.activeParashaId) || state.parashot[0];
     }
 
-    let toastTimeout = null;
-    function showToast(msg, icon = '✨') {
-      document.getElementById('toastMsg').textContent = msg;
-      document.getElementById('toastIcon').textContent = icon;
-      const el = document.getElementById('toast');
-      el.classList.remove('-translate-y-24', 'opacity-0');
-      el.classList.add('translate-y-0', 'opacity-100');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        el.classList.add('-translate-y-24', 'opacity-0');
-        el.classList.remove('translate-y-0', 'opacity-100');
-      }, 2500);
+    function saveState() {
+      state.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      if (!isApplyingRemote && typeof cloudPushFn === 'function') {
+        cloudPushFn(state);
+      }
     }
 
-    function subtractMinutes(hhmm, mins) {
+    function applyRemoteState(remoteData) {
+      if (!remoteData || !Array.isArray(remoteData.parashot) || !remoteData.parashot.length) return;
+      isApplyingRemote = true;
+      state = remoteData;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      renderAll();
+      renderTimers();
+      isApplyingRemote = false;
+    }
+
+    window.__shabbatSyncBridge = {
+      getState: () => state,
+      applyRemoteState,
+      setPushFn: (fn) => { cloudPushFn = fn; },
+      setStatus: (text, ok = true) => {
+        const el = document.getElementById('syncStatusBadge');
+        if (!el) return;
+        el.textContent = text;
+        el.className = ok
+          ? 'text-[9px] font-bold text-sageDark bg-sage/15 px-2 py-0.5 rounded-full'
+          : 'text-[9px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full';
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    let toastTimer;
+    function showToast(msg, icon = '✨') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      t.classList.remove('-translate-y-24', 'opacity-0');
+      t.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('-translate-y-24', 'opacity-0');
+        t.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    function getUserStyle(addedBy) {
+      if (addedBy === 'איילת') {
+        return { border: 'border-r-4 border-r-pink-400', badge: 'bg-pink-50 text-pink-700 border-pink-200' };
+      }
+      return { border: 'border-r-4 border-r-blue-400', badge: 'bg-blue-50 text-blue-700 border-blue-200' };
+    }
+
+    function updateCurrentUserBadge() {
+      const btn = document.getElementById('switchUserBtn');
+      const isAyelet = currentUser === 'איילת';
+      document.getElementById('currentUserIcon').textContent = isAyelet ? '👩‍🍳' : '👨‍🍳';
+      document.getElementById('currentUserLabel').textContent = currentUser || 'אלרואי';
+      btn.className = isAyelet
+        ? 'inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm cursor-pointer border transition bg-pink-50 text-pink-800 border-pink-200'
+        : 'inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm cursor-pointer border transition bg-blue-50 text-blue-800 border-blue-200';
+    }
+
+    function showOnboarding(step = 1) {
+      const ov = document.getElementById('onboardingOverlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      document.getElementById('onboardStep1').classList.toggle('hidden', step !== 1);
+      document.getElementById('onboardStep2').classList.toggle('hidden', step !== 2);
+      document.getElementById('onboardStep3').classList.toggle('hidden', step !== 3);
+      if (step === 2) document.getElementById('onboardParashaInput').value = getParasha().name || '';
+      if (step === 3) document.getElementById('onboardHostingWrap').classList.toggle('hidden', onboardLoc !== 'ברוכין');
+    }
+
+    function calcTimeOffset(hhmm, minutesBefore) {
       const [h, m] = (hhmm || '16:20').split(':').map(Number);
-      let total = (h * 60 + m - mins + 1440) % 1440;
+      let total = h * 60 + m - minutesBefore;
+      if (total < 0) total += 1440;
       return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
     }
 
-    function renderAll() {
-      const p = getParasha();
-
-      // Parasha select
-      const sel = document.getElementById('parashaSelect');
-      sel.innerHTML = state.parashot.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-
-      // Location & hosting
-      document.getElementById('locationSelect').value = p.location || 'ברוכין';
-      const customLoc = document.getElementById('customLocationInput');
-      customLoc.classList.toggle('hidden', p.location !== 'אחר');
-      customLoc.value = p.customLocation || '';
-
-      document.getElementById('hostingStatusSelect').value = p.hostingStatus || 'alone';
-      const hostWith = document.getElementById('hostingWithInput');
-      hostWith.classList.toggle('hidden', p.hostingStatus === 'alone');
-      hostWith.value = p.hostingWith || '';
-
-      const locName = p.location === 'אחר' ? (p.customLocation || 'המיקום שנבחר') : p.location;
-      document.getElementById('shabbatTimesTitle').textContent = `🕯️ זמני שבת ב${locName}`;
-      document.getElementById('kipaLink').href = KIPA_URLS[p.location] || 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/';
-      document.getElementById('candleInput').value = p.candleTime || '16:20';
-      document.getElementById('havdalahInput').value = p.havdalahTime || '17:20';
-
-      const hb = document.getElementById('hostingBadge');
-      if (p.hostingStatus === 'hosting') {
-        hb.classList.remove('hidden');
-        hb.textContent = `🏡 מארחים${p.hostingWith ? ' את ' + p.hostingWith : ''}`;
-      } else if (p.hostingStatus === 'guest') {
-        hb.classList.remove('hidden');
-        hb.textContent = `🤝 מתארחים${p.hostingWith ? ' אצל ' + p.hostingWith : ''}`;
-      } else {
-        hb.classList.add('hidden');
-      }
-
-      // Timeline
+    function renderTimeline(candleTime) {
       const steps = [
         { label: 'אפייה וחלות', mins: 210, icon: '🥖' },
         { label: 'תחילת בישולים', mins: 180, icon: '🍲' },
         { label: 'נקיונות וכלים', mins: 90, icon: '🧹' },
-        { label: 'דוד, מיחם ושעונים', mins: 45, icon: '⚡' },
-        { label: 'בדיקת אורות ונרות', mins: 20, icon: '🕯️' }
+        { label: 'מיחם ושעוני שבת', mins: 45, icon: '🔌' },
+        { label: 'אורות ונרות', mins: 20, icon: '🕯️' }
       ];
-      document.getElementById('timelineGrid').innerHTML = steps.map(s => `
-        <div class="bg-cream border border-honey/40 rounded-2xl p-2 text-center">
+      document.getElementById('timelineContainer').innerHTML = steps.map(s => `
+        <div class="bg-cream border border-honey/50 rounded-2xl p-2.5 text-center">
           <div class="text-sm">${s.icon}</div>
-          <div class="text-sm font-black text-navy tabular-nums">${subtractMinutes(p.candleTime, s.mins)}</div>
+          <div class="text-xs font-black text-navy">${calcTimeOffset(candleTime, s.mins)}</div>
           <div class="text-[10px] font-bold text-navy/65">${s.label}</div>
         </div>
       `).join('');
-
-      // Overall progress
-      const allChecks = [
-        ...p.dishes.map(d => d.done),
-        ...p.cleaning.map(c => c.done),
-        ...p.elroiHouse.map(h => h.done)
-      ];
-      const pct = allChecks.length ? Math.round((allChecks.filter(Boolean).length / allChecks.length) * 100) : 0;
-      document.getElementById('overallProgressText').textContent = `${pct}%`;
-      document.getElementById('overallProgressBar').style.width = `${pct}%`;
-
-      renderDishes(p);
-      renderShopping(p);
-      renderChecklist('cleaningListContainer', 'cleaningCounter', p.cleaning, 'cleaning');
-      renderChecklist('elroiHouseListContainer', 'elroiHouseCounter', p.elroiHouse, 'elroiHouse');
-      renderPacking();
-      renderChecklist('parentRemindersList', null, p.parentReminders, 'parentReminders');
-      renderCalendar();
-      renderActiveTimers();
     }
 
     function renderDishes(p) {
@@ -660,9 +772,7 @@
         { key: 'shabbat', title: '☀️ שבת בוקר' },
         { key: 'dessert', title: '🥖 חלות וקינוחים' }
       ];
-
-      const container = document.getElementById('dishesContainer');
-      container.innerHTML = meals.map(m => {
+      document.getElementById('dishesContainer').innerHTML = meals.map(m => {
         const list = p.dishes.filter(d => d.meal === m.key && (ownerFilter === 'all' || d.owner === ownerFilter));
         if (!list.length) return '';
         return `
@@ -670,150 +780,343 @@
             <h3 class="text-sm font-extrabold text-navy">${m.title}</h3>
             <div class="space-y-2">
               ${list.map(dish => {
-                const ownerBadge = dish.owner === 'אלרואי' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-rose-50 text-rose-700 border-rose-200';
-                const ownerIcon = dish.owner === 'אלרואי' ? '👨‍🍳' : '👩‍🍳';
+                const ownerBadge = dish.owner === 'אלרואי' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-pink-50 text-pink-700 border-pink-200';
+                const uStyle = getUserStyle(dish.addedBy || dish.owner);
                 const linksHtml = (dish.links || []).length ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${dish.links.map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-terra bg-terra/10 px-2.5 py-0.5 rounded-full hover:underline">🔗 ${escapeHtml(l.label || 'מתכון')}</a>`).join('')}</div>` : '';
                 const ingHtml = (dish.ingredients || []).length ? `<div class="text-[11px] text-navy/65 mt-1">מצרכים: ${dish.ingredients.map(i => escapeHtml(i.name + (i.qty ? ' (' + i.qty + ')' : ''))).join(', ')}</div>` : '';
                 return `
-                  <div class="border ${dish.done ? 'border-sage/50 bg-sage/10' : 'border-blush bg-cream/60'} rounded-2xl p-3 flex items-start gap-2.5">
+                  <div class="border ${uStyle.border} ${dish.done ? 'border-sage/50 bg-sage/10' : 'border-blush bg-cream/60'} rounded-2xl p-3 flex items-start gap-2.5">
                     <button type="button" data-dish-action="toggle" data-id="${dish.id}" class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs shrink-0 cursor-pointer ${dish.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${dish.done ? '✓' : ''}</button>
                     <div class="flex-1 min-w-0">
                       <div class="font-bold text-sm ${dish.done ? 'line-through text-navy/50' : 'text-navy'}">${escapeHtml(dish.name)}</div>
                       <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        <button type="button" data-dish-action="toggle-owner" data-id="${dish.id}" class="inline-flex items-center gap-1 text-[11px] font-bold border px-2.5 py-0.5 rounded-full cursor-pointer ${ownerBadge}"><span>${ownerIcon}</span><span>${escapeHtml(dish.owner)}</span></button>
-                        <button type="button" data-dish-action="timer" data-id="${dish.id}" class="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-full cursor-pointer tabular-nums"><span>⏱️</span><span data-dish-timer-text="${dish.id}">טיימר</span></button>
+                        <button type="button" data-dish-action="toggle-owner" data-id="${dish.id}" class="text-[11px] font-bold border px-2.5 py-0.5 rounded-full cursor-pointer ${ownerBadge}">${dish.owner === 'אלרואי' ? '👨‍🍳' : '👩‍🍳'} ${escapeHtml(dish.owner)}</button>
+                        <button type="button" data-dish-action="timer" data-id="${dish.id}" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-full cursor-pointer tabular-nums">⏱️ <span data-dish-timer-text="${dish.id}">טיימר</span></button>
                         ${dish.notes ? `<span class="text-[11px] text-navy/65 bg-white px-2.5 py-0.5 rounded-full">📝 ${escapeHtml(dish.notes)}</span>` : ''}
                       </div>
-                      ${linksHtml}
-                      ${ingHtml}
+                      ${linksHtml}${ingHtml}
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
+                      <button type="button" data-dish-action="copy" data-id="${dish.id}" title="העתק לפרשה אחרת" class="text-xs px-2 py-1 rounded-lg bg-white border border-honey/70 text-navy cursor-pointer">📋</button>
                       <button type="button" data-dish-action="edit" data-id="${dish.id}" class="text-xs px-2 py-1 rounded-lg bg-white border border-blush cursor-pointer">✏️</button>
                       <button type="button" data-dish-action="delete" data-id="${dish.id}" class="text-xs px-2 py-1 rounded-lg bg-white border border-red-100 text-red-500 cursor-pointer">🗑️</button>
                     </div>
-                  </div>
-                `;
+                  </div>`;
               }).join('')}
             </div>
-          </div>
-        `;
-      }).join('') || '<div class="text-center text-xs text-navy/50 py-8 bg-white rounded-3xl border border-dashed border-honey">אין מנות תואמות לסינון — לחצו "➕ הוסף מנה"</div>';
+          </div>`;
+      }).join('') || '<div class="text-center text-xs text-navy/50 py-6">אין מנות עדיין. לחצו על "הוסף מנה" למעלה!</div>';
     }
 
     function renderShopping(p) {
-      const fromDishes = [];
-      p.dishes.forEach(d => (d.ingredients || []).forEach(i => fromDishes.push({ text: `${i.name}${i.qty ? ' - ' + i.qty : ''} (${d.name})`, manual: false })));
       const container = document.getElementById('shoppingListContainer');
-      const itemsHtml = [
-        ...(p.manualShopping || []).map(item => `
-          <div class="flex items-center gap-2 bg-cream rounded-2xl px-3 py-2">
-            <button type="button" data-shop-toggle="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] cursor-pointer ${item.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${item.done ? '✓' : ''}</button>
-            <span class="flex-1 text-xs font-bold ${item.done ? 'line-through text-navy/45' : 'text-navy'}">${escapeHtml(item.text)}${item.qty ? ' (' + escapeHtml(item.qty) + ')' : ''}</span>
-            <button type="button" data-shop-del="${item.id}" class="text-xs text-red-500 cursor-pointer">✕</button>
-          </div>`),
-        ...fromDishes.map(f => `<div class="bg-honey/20 rounded-2xl px-3 py-2 text-xs font-semibold text-navy">• ${escapeHtml(f.text)}</div>`)
-      ].join('');
-      container.innerHTML = itemsHtml || '<div class="text-xs text-navy/50 text-center py-4">הרשימה ריקה כרגע</div>';
-    }
-
-    function renderChecklist(containerId, counterId, list, key) {
-      const el = document.getElementById(containerId);
-      if (counterId) {
-        document.getElementById(counterId).textContent = `${list.filter(x => x.done).length}/${list.length}`;
-      }
-      el.innerHTML = list.map(item => `
-        <div class="flex items-center gap-2.5 bg-cream rounded-2xl px-3 py-2.5">
-          <button type="button" data-list-key="${key}" data-list-toggle="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] shrink-0 cursor-pointer ${item.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${item.done ? '✓' : ''}</button>
-          <span class="flex-1 text-xs font-bold ${item.done ? 'line-through text-navy/45' : 'text-navy'}">${escapeHtml(item.text)}</span>
-          <button type="button" data-list-key="${key}" data-list-del="${item.id}" class="text-xs text-navy/40 hover:text-red-500 cursor-pointer">✕</button>
-        </div>
-      `).join('');
-    }
-
-    function renderPacking() {
-      const map = [
-        { k: 'elroi', listId: 'packElroiList', countId: 'packElroiCount' },
-        { k: 'ayelet', listId: 'packAyeletList', countId: 'packAyeletCount' },
-        { k: 'shared', listId: 'packSharedList', countId: 'packSharedCount' }
+      const items = [
+        ...(p.manualShopping || []).map(x => ({ ...x, manual: true })),
+        ...(p.dishes || []).flatMap(d => (d.ingredients || []).map(i => ({
+          id: `${d.id}_${i.name}`,
+          text: i.name,
+          qty: i.qty,
+          dishName: d.name,
+          addedBy: d.addedBy || d.owner,
+          done: d.done,
+          manual: false
+        })))
       ];
-      map.forEach(({ k, listId, countId }) => {
-        const list = state.permanentPacking[k] || [];
-        document.getElementById(countId).textContent = `${list.filter(x => x.done).length}/${list.length}`;
-        document.getElementById(listId).innerHTML = list.map(item => `
-          <div class="flex items-center gap-2.5 bg-cream rounded-2xl px-3 py-2">
-            <button type="button" data-pack-group="${k}" data-pack-toggle="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] shrink-0 cursor-pointer ${item.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${item.done ? '✓' : ''}</button>
-            <span class="flex-1 text-xs font-bold ${item.done ? 'line-through text-navy/45' : 'text-navy'}">${escapeHtml(item.text)}</span>
-            <button type="button" data-pack-group="${k}" data-pack-del="${item.id}" class="text-xs text-navy/40 hover:text-red-500 cursor-pointer">✕</button>
-          </div>
-        `).join('');
-      });
-    }
 
-    function renderCalendar() {
-      const y = calDate.getFullYear(), m = calDate.getMonth();
-      const monthName = new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(calDate);
-      document.getElementById('calendarMonthTitle').textContent = monthName;
-      const hebFmt = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' });
-      const gregFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short' });
-
-      const saturdays = [];
-      const d = new Date(y, m, 1);
-      while (d.getMonth() === m) {
-        if (d.getDay() === 6) saturdays.push(new Date(d));
-        d.setDate(d.getDate() + 1);
+      if (!items.length) {
+        container.innerHTML = '<div class="text-center text-xs text-navy/50 py-4">רשימת הקניות ריקה. הוסיפו מצרכים למעלה או בתוך המנות!</div>';
+        return;
       }
-      document.getElementById('calendarSaturdaysList').innerHTML = saturdays.map(sat => {
-        const key = `${sat.getFullYear()}-${String(sat.getMonth()+1).padStart(2,'0')}-${String(sat.getDate()).padStart(2,'0')}`;
-        const entry = (state.calendarEntries && state.calendarEntries[key]) || { where: 'בבית (ברוכין)', note: '' };
+
+      container.innerHTML = items.map(it => {
+        const uStyle = getUserStyle(it.addedBy);
+        const toggleAttr = it.manual ? `data-shop-toggle="${it.id}"` : '';
+        const delBtn = it.manual
+          ? `<button type="button" data-shop-del="${it.id}" class="text-xs px-2 py-0.5 rounded-lg bg-white border border-red-100 text-red-500 cursor-pointer">🗑️</button>`
+          : `<span class="text-[10px] font-bold text-navy/50 bg-white px-2 py-0.5 rounded-full">${escapeHtml(it.dishName || '')}</span>`;
         return `
-          <div class="bg-cream border border-honey/50 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-navy">שבת • ${gregFmt.format(sat)}</span>
-              <span class="text-[11px] font-bold text-terra bg-terra/10 px-2.5 py-0.5 rounded-full">${hebFmt.format(sat)}</span>
+          <div class="border ${uStyle.border} ${it.done ? 'border-sage/50 bg-sage/10' : 'border-blush bg-cream/60'} rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <button type="button" ${toggleAttr} class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] shrink-0 ${it.manual ? 'cursor-pointer' : 'opacity-60 cursor-default'} ${it.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${it.done ? '✓' : ''}</button>
+              <div class="text-xs font-bold truncate ${it.done ? 'line-through text-navy/50' : 'text-navy'}">${escapeHtml(it.text)}${it.qty ? ` <span class="text-terra font-extrabold">(${escapeHtml(it.qty)})</span>` : ''}</div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select data-cal-key="${key}" data-cal-field="where" class="bg-white border border-honey/60 rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none">
-                ${['בבית (ברוכין)', 'אצל ההורים בנתניה', 'אצל ההורים בשעלבים', 'מארחים בבית', 'מתארחים אצל אחרים'].map(opt => `<option value="${opt}" ${entry.where === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-              </select>
-              <input data-cal-key="${key}" data-cal-field="note" type="text" value="${escapeHtml(entry.note)}" placeholder="הערה קצרה..." class="bg-white border border-honey/60 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none" />
-            </div>
-          </div>
-        `;
+            ${delBtn}
+          </div>`;
       }).join('');
     }
 
-    // Tabs
+    function renderChecklist(containerId, counterId, list, listKey) {
+      const container = document.getElementById(containerId);
+      const counter = document.getElementById(counterId);
+      const items = list || [];
+      const doneCount = items.filter(x => x.done).length;
+      if (counter) counter.textContent = `${doneCount}/${items.length}`;
+      if (!container) return;
+
+      if (!items.length) {
+        container.innerHTML = '<div class="text-center text-xs text-navy/50 py-3">אין פריטים עדיין.</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(it => {
+        const uStyle = getUserStyle(it.addedBy);
+        return `
+          <div class="border ${uStyle.border} ${it.done ? 'border-sage/50 bg-sage/10' : 'border-blush bg-cream/60'} rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <button type="button" data-list-toggle="${it.id}" data-list-key="${listKey}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] shrink-0 cursor-pointer ${it.done ? 'bg-sage border-sage text-white' : 'border-navy/25 bg-white'}">${it.done ? '✓' : ''}</button>
+              <span class="text-xs font-bold truncate ${it.done ? 'line-through text-navy/50' : 'text-navy'}">${escapeHtml(it.text)}</span>
+            </div>
+            <button type="button" data-list-del="${it.id}" data-list-key="${listKey}" class="text-xs px-2 py-0.5 rounded-lg bg-white border border-red-100 text-red-500 cursor-pointer shrink-0">🗑️</button>
+          </div>`;
+      }).join('');
+    }
+
+    function toShortHebrewDate(dateObj) {
+      const parts = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' }).formatToParts(dateObj);
+      const dayNum = parseInt((parts.find(p => p.type === 'day') || {}).value || '1', 10);
+      const monthName = (parts.find(p => p.type === 'month') || {}).value || '';
+      const hebLetters = {
+        1:"א'", 2:"ב'", 3:"ג'", 4:"ד'", 5:"ה'", 6:"ו'", 7:"ז'", 8:"ח'", 9:"ט'", 10:"י'",
+        11:'י"א', 12:'י"ב', 13:'י"ג', 14:'י"ד', 15:'ט"ו', 16:'ט"ז', 17:'י"ז', 18:'י"ח', 19:'י"ט',
+        20:"כ'", 21:'כ"א', 22:'כ"ב', 23:'כ"ג', 24:'כ"ד', 25:'כ"ה', 26:'כ"ו', 27:'כ"ז', 28:'כ"ח', 29:'כ"ט', 30:"ל'"
+      };
+      return `${hebLetters[dayNum] || dayNum} ${monthName}`;
+    }
+
+    function renderCalendar() {
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(calWeekStart);
+        d.setDate(calWeekStart.getDate() + i);
+        days.push(d);
+      }
+      const startLabel = `${String(days[0].getDate()).padStart(2, '0')}.${String(days[0].getMonth() + 1).padStart(2, '0')}`;
+      const endLabel = `${String(days[6].getDate()).padStart(2, '0')}.${String(days[6].getMonth() + 1).padStart(2, '0')}`;
+      document.getElementById('calMonthTitle').textContent = `שבוע ${startLabel} – ${endLabel}`;
+
+      const targetFri = new Date(2027, 0, 1);
+      document.getElementById('calendarWeekGrid').innerHTML = days.map(d => {
+        const isFri = d.getDay() === 5;
+        const isSat = d.getDay() === 6;
+        const isJan1 = d.getFullYear() === targetFri.getFullYear() && d.getMonth() === targetFri.getMonth() && d.getDate() === targetFri.getDate();
+        const greg = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const heb = toShortHebrewDate(d);
+        return `
+          <div class="rounded-2xl p-1.5 text-center border ${isSat || isFri ? 'bg-terra/10 border-terra/40' : 'bg-cream border-blush'} ${isJan1 ? 'ring-2 ring-honey' : ''}">
+            <div class="text-[10px] font-black text-navy">${greg}</div>
+            <div class="text-[9px] font-bold text-terra leading-tight mt-0.5">${heb}</div>
+            ${isFri ? '<div class="text-[8px] font-bold text-navy/60 mt-0.5">כניסת שבת</div>' : ''}
+            ${isSat ? '<div class="text-[8px] font-bold text-navy/60 mt-0.5">שבת</div>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      const fri = days[5];
+      const key = `${fri.getFullYear()}-${String(fri.getMonth() + 1).padStart(2, '0')}-${String(fri.getDate()).padStart(2, '0')}`;
+      const p = getParasha();
+      const defaultPlace = p.location === 'ברוכין' ? 'ברוכין' : (p.location || '');
+      const entry = state.calendarEntries[key] || { place: defaultPlace, hosting: p.hostingStatus || 'alone', note: p.hostingWith ? `מארחים את ${p.hostingWith}` : '' };
+      const hebFri = toShortHebrewDate(fri);
+      const gregFri = `${String(fri.getDate()).padStart(2, '0')}.${String(fri.getMonth() + 1).padStart(2, '0')}`;
+
+      document.getElementById('calendarSaturdaysList').innerHTML = `
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-navy">🕯️ שבת ${gregFri} (${hebFri})</span>
+            <span class="text-[10px] font-bold text-terra bg-terra/10 px-2 py-0.5 rounded-full">פרשת ${escapeHtml(p.name)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select data-cal-place="${key}" class="bg-white border border-blush rounded-xl px-2.5 py-1.5 text-xs font-bold text-navy outline-none">
+              <option value="ברוכין" ${entry.place === 'ברוכין' ? 'selected' : ''}>🏡 בבית (ברוכין)</option>
+              <option value="נתניה" ${entry.place === 'נתניה' ? 'selected' : ''}>👨‍👩‍👧 הורים - נתניה</option>
+              <option value="שעלבים" ${entry.place === 'שעלבים' ? 'selected' : ''}>👨‍👩‍👧 הורים - שעלבים</option>
+              <option value="אחר" ${entry.place === 'אחר' ? 'selected' : ''}>📍 מקום אחר</option>
+            </select>
+            ${entry.place === 'ברוכין' ? `
+              <select data-cal-hosting="${key}" class="bg-white border border-blush rounded-xl px-2.5 py-1.5 text-xs font-bold text-navy outline-none">
+                <option value="alone" ${entry.hosting === 'alone' ? 'selected' : ''}>לא מארחים (לבד)</option>
+                <option value="hosting" ${entry.hosting === 'hosting' ? 'selected' : ''}>מארחים אצלנו</option>
+              </select>
+            ` : ''}
+          </div>
+          <input type="text" data-cal-note="${key}" value="${escapeHtml(entry.note || '')}" placeholder="הערה לשבת (למשל: אצל מי מתארחים / את מי מארחים)..." class="w-full bg-white border border-blush rounded-xl px-3 py-1.5 text-xs font-semibold outline-none" />
+        </div>
+      `;
+    }
+
+    function renderCustomMusic() {
+      const container = document.getElementById('customMusicList');
+      if (!container) return;
+      const list = state.customMusic || [];
+      if (!list.length) {
+        container.innerHTML = '<div class="text-center text-xs text-navy/50 py-2">עדיין לא נוספו שירים. הוסיפו למעלה מוזיקה שאתם אוהבים מספוטיפיי!</div>';
+        return;
+      }
+      container.innerHTML = list.map(m => {
+        const badgeClass = m.owner === 'איילת'
+          ? 'bg-pink-50 border-pink-200 text-pink-900'
+          : m.owner === 'אלרואי'
+            ? 'bg-blue-50 border-blue-200 text-blue-900'
+            : 'bg-cream border-honey/70 text-navy';
+        const icon = m.owner === 'איילת' ? '👩‍🍳' : m.owner === 'אלרואי' ? '👨‍🍳' : '🤝';
+        const targetUrl = m.url || `https://open.spotify.com/search/${encodeURIComponent(m.title)}`;
+        return `
+          <div class="border rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 ${badgeClass}">
+            <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-xs font-extrabold hover:underline">
+              <span class="truncate">${icon} ${escapeHtml(m.title)}</span>
+              <span class="shrink-0 text-[11px] opacity-80">🎧 פתח</span>
+            </a>
+            <button type="button" data-music-del="${m.id}" class="text-xs px-2 py-0.5 rounded-lg bg-white border border-red-100 text-red-500 cursor-pointer shrink-0">🗑️</button>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      const p = getParasha();
+      updateCurrentUserBadge();
+
+      document.getElementById('parashaSelect').innerHTML = state.parashot.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+      const isAtHome = (p.location || 'ברוכין').trim() === 'ברוכין';
+
+      // Show/hide tabs based on location (both class and inline style for reliability)
+      const tabParentsBtn = document.getElementById('tabBtnParents');
+      const tabElroiBtn = document.getElementById('tabBtnElroiHouse');
+      if (tabParentsBtn) {
+        tabParentsBtn.classList.toggle('hidden', isAtHome);
+        tabParentsBtn.style.display = isAtHome ? 'none' : '';
+      }
+      if (tabElroiBtn) {
+        tabElroiBtn.classList.toggle('hidden', !isAtHome);
+        tabElroiBtn.style.display = !isAtHome ? 'none' : '';
+      }
+      if (isAtHome && !document.getElementById('tab-parents').classList.contains('hidden')) {
+        document.querySelector('[data-tab="meals"]').click();
+      } else if (!isAtHome && !document.getElementById('tab-elroiHouse').classList.contains('hidden')) {
+        document.querySelector('[data-tab="meals"]').click();
+      }
+
+      document.getElementById('locationSelect').value = p.location || 'ברוכין';
+      const customLoc = document.getElementById('customLocationInput');
+      customLoc.classList.toggle('hidden', p.location !== 'אחר');
+      customLoc.value = p.customLocation || '';
+      document.getElementById('hostingFieldWrap').classList.toggle('hidden', !isAtHome);
+      document.getElementById('hostingStatusSelect').value = p.hostingStatus === 'hosting' ? 'hosting' : 'alone';
+      const hostWith = document.getElementById('hostingWithInput');
+      hostWith.classList.toggle('hidden', !isAtHome || p.hostingStatus !== 'hosting');
+      hostWith.value = p.hostingWith || '';
+
+      const locName = p.location === 'אחר' ? (p.customLocation || 'המיקום שנבחר') : p.location;
+      const wazeBtn = document.getElementById('headerWazeLink');
+      if (wazeBtn) {
+        const wazeUrl = WAZE_URLS[p.location];
+        if (wazeUrl) {
+          wazeBtn.href = wazeUrl;
+          wazeBtn.title = p.location === 'נתניה' ? 'וויז: הרב טולדנו 1, נתניה' : 'וויז: אתרוג 3, שעלבים';
+          wazeBtn.classList.remove('hidden');
+        } else {
+          wazeBtn.classList.add('hidden');
+        }
+      }
+      document.getElementById('summaryParashaBadge').textContent = `📖 פרשת ${p.name}`;
+      document.getElementById('summaryLocationBadge').textContent = isAtHome ? `🏡 בבית (${locName})` : `📍 ${locName}`;
+      document.getElementById('summaryContextHint').textContent = isAtHome ? 'הכנות מלאות בבית • נקיונות לפני שבת' : 'שבת מחוץ לבית • אל תשכחו את לשונית "להורים" ונקיונות';
+      document.getElementById('compactTimesBadge').textContent = `🕯️ ${p.candleTime || '16:20'} | ✨ ${p.havdalahTime || '17:20'}`;
+      document.getElementById('shabbatTimesTitle').textContent = `🕯️ זמני שבת ב${locName}`;
+      document.getElementById('kipaLink').href = KIPA_URLS[p.location] || 'https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/';
+      document.getElementById('candleInput').value = p.candleTime || '16:20';
+      document.getElementById('havdalahInput').value = p.havdalahTime || '17:20';
+
+      const hb = document.getElementById('hostingBadge');
+      if (isAtHome && p.hostingStatus === 'hosting') {
+        hb.classList.remove('hidden');
+        hb.textContent = `🏡 מארחים${p.hostingWith ? ' את ' + p.hostingWith : ''}`;
+      } else hb.classList.add('hidden');
+
+      renderTimeline(p.candleTime);
+      renderDishes(p);
+      renderShopping(p);
+      renderChecklist('cleaningListContainer', 'cleaningCounter', p.cleaning, 'cleaning');
+      renderChecklist('elroiHouseListContainer', 'elroiHouseCounter', p.elroiHouse, 'elroiHouse');
+      renderChecklist('parentRemindersContainer', 'parentRemCounter', p.parentReminders, 'parentReminders');
+      renderChecklist('packElroiList', 'packElroiCount', state.permanentPacking.elroi, 'pack_elroi');
+      renderChecklist('packAyeletList', 'packAyeletCount', state.permanentPacking.ayelet, 'pack_ayelet');
+      renderChecklist('packSharedList', 'packSharedCount', state.permanentPacking.shared, 'pack_shared');
+      renderCustomMusic();
+      renderCalendar();
+
+      // Overall progress
+      const allTasks = [...p.dishes, ...p.cleaning, ...p.elroiHouse];
+      const pct = allTasks.length ? Math.round((allTasks.filter(x => x.done).length / allTasks.length) * 100) : 0;
+      document.getElementById('overallProgressText').textContent = `${pct}%`;
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+    }
+
+    // --- Timers ---
+    const formatMMSS = s => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+    function getRem(t) { return t.running ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) : Math.max(0, Math.ceil(t.remainingSec || 0)); }
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.2;
+        o.start(); o.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+      if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (_) {}
+    }
+    function renderTimers() {
+      const list = state.activeTimers || [];
+      document.getElementById('floatingTimerBadge').textContent = list.length ? `${list.length} פעילים • ${formatMMSS(getRem(list[0]))}` : 'טיימרים (0)';
+      document.getElementById('activeTimersList').innerHTML = list.map(t => `
+        <div class="bg-cream border border-honey/60 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold text-navy">${escapeHtml(t.label)}</div>
+            <div class="text-lg font-black text-terra tabular-nums">${formatMMSS(getRem(t))}</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-timer-toggle="${t.id}" class="px-2.5 py-1 rounded-xl bg-white border border-blush text-xs font-bold cursor-pointer">${t.running ? '⏸️' : '▶️'}</button>
+            <button type="button" data-timer-del="${t.id}" class="px-2.5 py-1 rounded-xl bg-white border border-red-100 text-red-500 text-xs font-bold cursor-pointer">🗑️</button>
+          </div>
+        </div>`).join('') || '<div class="text-center text-xs text-navy/50 py-2">אין טיימרים פעילים</div>';
+
+      document.querySelectorAll('[data-dish-timer-text]').forEach(el => {
+        const match = list.find(t => t.dishId === el.dataset.dishTimerText);
+        el.textContent = match ? formatMMSS(getRem(match)) : 'טיימר';
+      });
+    }
+    setInterval(() => {
+      let changed = false;
+      (state.activeTimers || []).forEach(t => {
+        if (t.running && getRem(t) === 0) {
+          t.running = false; t.remainingSec = 0; changed = true;
+          beep(); showToast(`הטיימר הסתיים: ${t.label}!`, '⏰');
+        }
+      });
+      if (changed) saveState();
+      renderTimers();
+    }, 1000);
+
+    // --- Event Listeners ---
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-      currentTab = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        const active = b.dataset.tab === currentTab;
-        b.className = active
-          ? 'tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-navy text-white shadow-sm'
-          : 'tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition cursor-pointer bg-white text-navy/75 border border-blush';
-      });
-      document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.toggle('hidden', panel.id !== 'tab-' + currentTab);
-      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-white border border-blush text-navy');
+      btn.className = 'tab-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition bg-navy text-white';
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
     }));
 
-    // Controls
+    document.querySelectorAll('.owner-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+      ownerFilter = btn.dataset.ownerFilter;
+      renderDishes(getParasha());
+    }));
+
+    document.getElementById('editSetupBtn').addEventListener('click', () => document.getElementById('setupEditDrawer').classList.toggle('hidden'));
+    document.getElementById('switchUserBtn').addEventListener('click', () => showOnboarding(1));
     document.getElementById('parashaSelect').addEventListener('change', e => { state.activeParashaId = e.target.value; saveState(); renderAll(); });
     document.getElementById('addParashaBtn').addEventListener('click', () => {
-      const name = prompt('שם הפרשה החדשה:');
+      const name = prompt('שם פרשת השבוע החדשה:');
       if (!name || !name.trim()) return;
-      const cur = getParasha();
-      const id = 'p_' + Date.now();
-      state.parashot.unshift({
-        id, name: name.trim(), location: cur.location, customLocation: cur.customLocation,
-        hostingStatus: 'alone', hostingWith: '', candleTime: cur.candleTime, havdalahTime: cur.havdalahTime,
-        dishes: [], manualShopping: [],
-        cleaning: DEFAULT_CLEANING.map((t, i) => ({ id: 'c' + i + Date.now(), text: t, done: false })),
-        elroiHouse: DEFAULT_ELROI_HOUSE.map((t, i) => ({ id: 'e' + i + Date.now(), text: t, done: false })),
-        parentReminders: []
-      });
-      state.activeParashaId = id; saveState(); renderAll(); showToast('פרשה חדשה נוצרה', '📖');
+      const np = { ...createStarterData().parashot[0], id: 'p_' + Date.now(), name: name.trim(), dishes: [], manualShopping: [] };
+      state.parashot.push(np); state.activeParashaId = np.id; saveState(); renderAll();
     });
-
     document.getElementById('locationSelect').addEventListener('change', e => { getParasha().location = e.target.value; saveState(); renderAll(); });
     document.getElementById('customLocationInput').addEventListener('input', e => { getParasha().customLocation = e.target.value; saveState(); renderAll(); });
     document.getElementById('hostingStatusSelect').addEventListener('change', e => { getParasha().hostingStatus = e.target.value; saveState(); renderAll(); });
@@ -821,315 +1124,423 @@
     document.getElementById('candleInput').addEventListener('change', e => { getParasha().candleTime = e.target.value; saveState(); renderAll(); });
     document.getElementById('havdalahInput').addEventListener('change', e => { getParasha().havdalahTime = e.target.value; saveState(); renderAll(); });
 
-    document.getElementById('newWeekBtn').addEventListener('click', () => {
-      const p = getParasha();
-      p.dishes.forEach(d => d.done = false);
-      p.cleaning.forEach(c => c.done = false);
-      p.elroiHouse.forEach(h => h.done = false);
-      p.manualShopping.forEach(s => s.done = false);
-      p.parentReminders.forEach(r => r.done = false);
-      Object.values(state.permanentPacking).forEach(arr => arr.forEach(x => x.done = false));
-      saveState(); renderAll(); showToast('הסימונים אופסו לשבוע חדש', '🔄');
+    document.getElementById('backToSetupBtn').addEventListener('click', () => {
+      showOnboarding(2);
     });
 
-    document.querySelectorAll('.owner-filter-btn').forEach(btn => btn.addEventListener('click', () => {
-      ownerFilter = btn.dataset.ownerFilter;
-      document.querySelectorAll('.owner-filter-btn').forEach(b => {
-        b.className = b.dataset.ownerFilter === ownerFilter
-          ? 'owner-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-navy text-white cursor-pointer'
-          : 'owner-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-blush text-navy cursor-pointer';
-      });
-      renderAll();
-    }));
-
     // Dish modal
-    const dishModal = document.getElementById('dishModal');
-    function renderDrafts() {
-      document.getElementById('dishLinksDraft').innerHTML = draftLinks.map((l, i) => `<div class="flex justify-between text-[11px] bg-white px-2 py-1 rounded-lg"><span>${escapeHtml(l.label || l.url)}</span><button type="button" onclick="draftLinks.splice(${i},1);renderDrafts();" class="text-red-500">✕</button></div>`).join('');
-      document.getElementById('dishIngDraft').innerHTML = draftIngs.map((ig, i) => `<div class="flex justify-between text-[11px] bg-white px-2 py-1 rounded-lg"><span>${escapeHtml(ig.name)} ${ig.qty ? '(' + escapeHtml(ig.qty) + ')' : ''}</span><button type="button" onclick="draftIngs.splice(${i},1);renderDrafts();" class="text-red-500">✕</button></div>`).join('');
-    }
-    window.renderDrafts = renderDrafts;
-
     function openDishModal(dish = null) {
-      document.getElementById('dishModalTitle').textContent = dish ? '✏️ עריכת מנה' : '➕ הוספת מנה';
       document.getElementById('dishIdInput').value = dish ? dish.id : '';
       document.getElementById('dishNameInput').value = dish ? dish.name : '';
       document.getElementById('dishMealInput').value = dish ? dish.meal : 'friday';
-      document.getElementById('dishOwnerInput').value = dish ? dish.owner : 'אלרואי';
+      document.getElementById('dishOwnerInput').value = dish ? dish.owner : (currentUser || 'אלרואי');
       document.getElementById('dishNotesInput').value = dish ? (dish.notes || '') : '';
-      draftLinks = dish ? JSON.parse(JSON.stringify(dish.links || [])) : [];
-      draftIngs = dish ? JSON.parse(JSON.stringify(dish.ingredients || [])) : [];
+      draftLinks = dish ? [...(dish.links || [])] : [];
+      draftIngs = dish ? [...(dish.ingredients || [])] : [];
       renderDrafts();
-      dishModal.classList.remove('hidden'); dishModal.classList.add('flex');
+      document.getElementById('dishModal').classList.remove('hidden');
+      document.getElementById('dishModal').classList.add('flex');
     }
-
-    document.getElementById('openAddDishBtn').addEventListener('click', () => openDishModal(null));
-    document.getElementById('closeDishModalBtn').addEventListener('click', () => { dishModal.classList.add('hidden'); dishModal.classList.remove('flex'); });
-    document.getElementById('addLinkDraftBtn').addEventListener('click', () => {
-      const url = document.getElementById('newLinkUrl').value.trim();
-      if (!url) return;
-      draftLinks.push({ label: document.getElementById('newLinkLabel').value.trim() || 'מתכון', url });
-      document.getElementById('newLinkLabel').value = ''; document.getElementById('newLinkUrl').value = '';
-      renderDrafts();
+    function renderDrafts() {
+      document.getElementById('draftLinksContainer').innerHTML = draftLinks.map((l, i) => `<span class="bg-white border border-blush px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(l.label || 'קישור')} <button type="button" onclick="draftLinks.splice(${i},1);renderDrafts()">✕</button></span>`).join('');
+      document.getElementById('draftIngsContainer').innerHTML = draftIngs.map((x, i) => `<span class="bg-white border border-blush px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(x.name)} ${escapeHtml(x.qty)} <button type="button" onclick="draftIngs.splice(${i},1);renderDrafts()">✕</button></span>`).join('');
+    }
+    document.getElementById('openAddDishBtn').addEventListener('click', () => openDishModal());
+    document.getElementById('closeDishModalBtn').addEventListener('click', () => { document.getElementById('dishModal').classList.add('hidden'); document.getElementById('dishModal').classList.remove('flex'); });
+    document.getElementById('addDraftLinkBtn').addEventListener('click', () => {
+      const url = document.getElementById('draftLinkUrl').value.trim(); if (!url) return;
+      draftLinks.push({ label: document.getElementById('draftLinkLabel').value.trim(), url });
+      document.getElementById('draftLinkLabel').value = ''; document.getElementById('draftLinkUrl').value = ''; renderDrafts();
     });
-    document.getElementById('addIngDraftBtn').addEventListener('click', () => {
-      const name = document.getElementById('newIngName').value.trim();
-      if (!name) return;
-      draftIngs.push({ name, qty: document.getElementById('newIngQty').value.trim() });
-      document.getElementById('newIngName').value = ''; document.getElementById('newIngQty').value = '';
-      renderDrafts();
+    document.getElementById('addDraftIngBtn').addEventListener('click', () => {
+      const name = document.getElementById('draftIngName').value.trim(); if (!name) return;
+      draftIngs.push({ name, qty: document.getElementById('draftIngQty').value.trim() });
+      document.getElementById('draftIngName').value = ''; document.getElementById('draftIngQty').value = ''; renderDrafts();
     });
     document.getElementById('dishForm').addEventListener('submit', e => {
       e.preventDefault();
-      const p = getParasha();
-      const id = document.getElementById('dishIdInput').value;
+      const p = getParasha(), id = document.getElementById('dishIdInput').value;
       const obj = {
         id: id || 'd_' + Date.now(),
         name: document.getElementById('dishNameInput').value.trim(),
         meal: document.getElementById('dishMealInput').value,
         owner: document.getElementById('dishOwnerInput').value,
+        addedBy: currentUser || 'אלרואי',
         notes: document.getElementById('dishNotesInput').value.trim(),
-        links: draftLinks,
-        ingredients: draftIngs,
-        done: false
+        links: draftLinks, ingredients: draftIngs, done: false
       };
       if (id) {
         const idx = p.dishes.findIndex(d => d.id === id);
-        if (idx > -1) { obj.done = p.dishes[idx].done; p.dishes[idx] = obj; }
-      } else {
-        p.dishes.push(obj);
-      }
-      dishModal.classList.add('hidden'); dishModal.classList.remove('flex');
-      saveState(); renderAll(); showToast('המנה נשמרה!', '🍽️');
-    });
-
-    document.getElementById('dishesContainer').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-dish-action]');
-      if (!btn) return;
-      const p = getParasha();
-      const dish = p.dishes.find(d => d.id === btn.dataset.id);
-      if (!dish) return;
-      const dishAction = btn.dataset.dishAction;
-      if (dishAction === 'toggle') { dish.done = !dish.done; saveState(); renderAll(); }
-      else if (dishAction === 'toggle-owner') { dish.owner = dish.owner === 'אלרואי' ? 'איילת' : 'אלרואי'; saveState(); renderAll(); }
-      else if (dishAction === 'timer') { openTimerModalForDish(dish); }
-      else if (dishAction === 'edit') { openDishModal(dish); }
-      else if (dishAction === 'delete') { p.dishes = p.dishes.filter(d => d.id !== dish.id); saveState(); renderAll(); }
-    });
-
-    // Shopping
-    document.getElementById('addManualShoppingForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const text = document.getElementById('manualShoppingInput').value.trim();
-      if (!text) return;
-      getParasha().manualShopping.push({ id: 's_' + Date.now(), text, qty: document.getElementById('manualShoppingQty').value.trim(), done: false });
-      document.getElementById('manualShoppingInput').value = ''; document.getElementById('manualShoppingQty').value = '';
+        if (idx > -1) { obj.done = p.dishes[idx].done; obj.addedBy = p.dishes[idx].addedBy || obj.addedBy; p.dishes[idx] = obj; }
+      } else p.dishes.push(obj);
       saveState(); renderAll();
+      document.getElementById('dishModal').classList.add('hidden'); document.getElementById('dishModal').classList.remove('flex');
     });
-    document.getElementById('shoppingListContainer').addEventListener('click', e => {
-      const t = e.target.closest('[data-shop-toggle]');
-      const d = e.target.closest('[data-shop-del]');
-      const p = getParasha();
-      if (t) { const item = p.manualShopping.find(x => x.id === t.dataset.shopToggle); if (item) item.done = !item.done; saveState(); renderAll(); }
-      if (d) { p.manualShopping = p.manualShopping.filter(x => x.id !== d.dataset.shopDel); saveState(); renderAll(); }
+
+    // Global delegated clicks
+    document.addEventListener('click', e => {
+      const da = e.target.closest('[data-dish-action]');
+      if (da) {
+        const p = getParasha(), dish = p.dishes.find(d => d.id === da.dataset.id); if (!dish) return;
+        const act = da.dataset.dishAction;
+        if (act === 'toggle') dish.done = !dish.done;
+        else if (act === 'toggle-owner') dish.owner = dish.owner === 'אלרואי' ? 'איילת' : 'אלרואי';
+        else if (act === 'edit') return openDishModal(dish);
+        else if (act === 'delete') p.dishes = p.dishes.filter(d => d.id !== dish.id);
+        else if (act === 'copy') {
+          const others = state.parashot.filter(x => x.id !== p.id);
+          let targetParasha;
+          if (others.length) {
+            const names = others.map((x, i) => `${i + 1}. ${x.name}`).join('\n');
+            const choice = prompt(`לאיזו פרשה להעתיק את "${dish.name}"?\n${names}\nאו הקלידו שם של פרשה חדשה:`);
+            if (!choice || !choice.trim()) return;
+            const idx = parseInt(choice.trim(), 10) - 1;
+            if (!Number.isNaN(idx) && others[idx]) targetParasha = others[idx];
+            else {
+              targetParasha = { ...createStarterData().parashot[0], id: 'p_' + Date.now(), name: choice.trim(), dishes: [], manualShopping: [] };
+              state.parashot.push(targetParasha);
+            }
+          } else {
+            const newName = prompt(`לאיזו פרשה חדשה להעתיק את "${dish.name}"?`);
+            if (!newName || !newName.trim()) return;
+            targetParasha = { ...createStarterData().parashot[0], id: 'p_' + Date.now(), name: newName.trim(), dishes: [], manualShopping: [] };
+            state.parashot.push(targetParasha);
+          }
+          targetParasha.dishes.push({
+            ...JSON.parse(JSON.stringify(dish)),
+            id: 'd_' + Date.now(),
+            done: false
+          });
+          saveState(); renderAll();
+          showToast(`"${dish.name}" הועתק לפרשת ${targetParasha.name}!`, '📋');
+          return;
+        }
+        else if (act === 'timer') {
+          timerDraftDishId = dish.id;
+          document.getElementById('timerLabelInput').value = dish.name;
+          document.getElementById('timerModal').classList.remove('hidden');
+          document.getElementById('timerModal').classList.add('flex');
+          renderTimers(); return;
+        }
+        saveState(); renderAll(); return;
+      }
+
+      const st = e.target.closest('[data-shop-toggle]');
+      if (st) { const it = getParasha().manualShopping.find(x => x.id === st.dataset.shopToggle); if (it) { it.done = !it.done; saveState(); renderAll(); } return; }
+      const sd = e.target.closest('[data-shop-del]');
+      if (sd) { getParasha().manualShopping = getParasha().manualShopping.filter(x => x.id !== sd.dataset.shopDel); saveState(); renderAll(); return; }
+
+      const lt = e.target.closest('[data-list-toggle]');
+      if (lt) {
+        const key = lt.dataset.listKey, p = getParasha();
+        const arr = key.startsWith('pack_') ? state.permanentPacking[key.replace('pack_', '')] : p[key];
+        const it = arr.find(x => x.id === lt.dataset.listToggle);
+        if (it) { it.done = !it.done; saveState(); renderAll(); }
+        return;
+      }
+      const ld = e.target.closest('[data-list-del]');
+      if (ld) {
+        const key = ld.dataset.listKey, p = getParasha();
+        if (key.startsWith('pack_')) state.permanentPacking[key.replace('pack_', '')] = state.permanentPacking[key.replace('pack_', '')].filter(x => x.id !== ld.dataset.listDel);
+        else p[key] = p[key].filter(x => x.id !== ld.dataset.listDel);
+        saveState(); renderAll(); return;
+      }
+
+      const tt = e.target.closest('[data-timer-toggle]');
+      if (tt) {
+        const t = state.activeTimers.find(x => x.id === tt.dataset.timerToggle);
+        if (t) {
+          if (t.running) { t.remainingSec = getRem(t); t.running = false; }
+          else { t.endAt = Date.now() + (t.remainingSec || 60) * 1000; t.running = true; }
+          saveState(); renderTimers();
+        }
+        return;
+      }
+      const td = e.target.closest('[data-timer-del]');
+      if (td) { state.activeTimers = state.activeTimers.filter(x => x.id !== td.dataset.timerDel); saveState(); renderTimers(); return; }
+
+      const md = e.target.closest('[data-music-del]');
+      if (md) { state.customMusic = (state.customMusic || []).filter(x => x.id !== md.dataset.musicDel); saveState(); renderCustomMusic(); return; }
+    });
+
+    // Forms
+    document.getElementById('addManualShoppingForm').addEventListener('submit', e => {
+      e.preventDefault(); const t = document.getElementById('manualShoppingInput').value.trim(); if (!t) return;
+      getParasha().manualShopping.push({ id: 's_' + Date.now(), text: t, qty: document.getElementById('manualShoppingQty').value.trim(), addedBy: currentUser || 'אלרואי', done: false });
+      document.getElementById('manualShoppingInput').value = ''; document.getElementById('manualShoppingQty').value = ''; saveState(); renderAll();
     });
     document.getElementById('copyShoppingBtn').addEventListener('click', () => {
       const p = getParasha();
-      const lines = [`🛒 רשימת קניות - ${p.name}:`];
-      p.manualShopping.forEach(s => lines.push(`• ${s.text}${s.qty ? ' (' + s.qty + ')' : ''}`));
-      p.dishes.forEach(d => (d.ingredients || []).forEach(i => lines.push(`• ${i.name}${i.qty ? ' - ' + i.qty : ''} (${d.name})`)));
-      const ta = document.createElement('textarea');
-      ta.value = lines.join('\n');
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-      showToast('הרשימה הועתקה לוואטסאפ!', '📋');
+      const lines = [`🛒 רשימת קניות לשבת (${p.name}):`];
+      p.manualShopping.forEach(x => lines.push(`• ${x.text}${x.qty ? ' (' + x.qty + ')' : ''}`));
+      p.dishes.forEach(d => (d.ingredients || []).forEach(i => lines.push(`• ${i.name}${i.qty ? ' (' + i.qty + ')' : ''} [${d.name}]`)));
+      const ta = document.createElement('textarea'); ta.value = lines.join('\n'); document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('הרשימה הועתקה לוואטסאפ!', '📋'); } catch (_) {}
+      ta.remove();
     });
-
-    // Checklists
     document.getElementById('addCleaningForm').addEventListener('submit', e => {
       e.preventDefault(); const t = document.getElementById('addCleaningInput').value.trim(); if (!t) return;
-      getParasha().cleaning.push({ id: 'c_' + Date.now(), text: t, done: false });
+      getParasha().cleaning.push({ id: 'c_' + Date.now(), text: t, addedBy: currentUser || 'אלרואי', done: false });
       document.getElementById('addCleaningInput').value = ''; saveState(); renderAll();
     });
     document.getElementById('addElroiHouseForm').addEventListener('submit', e => {
       e.preventDefault(); const t = document.getElementById('addElroiHouseInput').value.trim(); if (!t) return;
-      getParasha().elroiHouse.push({ id: 'eh_' + Date.now(), text: t, done: false });
+      getParasha().elroiHouse.push({ id: 'eh_' + Date.now(), text: t, addedBy: currentUser || 'אלרואי', done: false });
       document.getElementById('addElroiHouseInput').value = ''; saveState(); renderAll();
     });
     document.getElementById('addParentReminderForm').addEventListener('submit', e => {
       e.preventDefault(); const t = document.getElementById('addParentReminderInput').value.trim(); if (!t) return;
-      getParasha().parentReminders.push({ id: 'pr_' + Date.now(), text: t, done: false });
+      getParasha().parentReminders.push({ id: 'pr_' + Date.now(), text: t, addedBy: currentUser || 'אלרואי', done: false });
       document.getElementById('addParentReminderInput').value = ''; saveState(); renderAll();
     });
-    document.addEventListener('click', e => {
-      const t = e.target.closest('[data-list-toggle]');
-      const d = e.target.closest('[data-list-del]');
-      if (t) { const arr = getParasha()[t.dataset.listKey]; const item = arr.find(x => x.id === t.dataset.listToggle); if (item) item.done = !item.done; saveState(); renderAll(); }
-      if (d) { const p = getParasha(); p[d.dataset.listKey] = p[d.dataset.listKey].filter(x => x.id !== d.dataset.listDel); saveState(); renderAll(); }
-
-      const pt = e.target.closest('[data-pack-toggle]');
-      const pd = e.target.closest('[data-pack-del]');
-      if (pt) { const item = state.permanentPacking[pt.dataset.packGroup].find(x => x.id === pt.dataset.packToggle); if (item) item.done = !item.done; saveState(); renderAll(); }
-      if (pd) { state.permanentPacking[pd.dataset.packGroup] = state.permanentPacking[pd.dataset.packGroup].filter(x => x.id !== pd.dataset.packDel); saveState(); renderAll(); }
-    });
-    document.querySelectorAll('[data-pack-form]').forEach(f => f.addEventListener('submit', e => {
+    document.getElementById('addCustomMusicForm').addEventListener('submit', e => {
       e.preventDefault();
-      const input = f.querySelector('input'); const t = input.value.trim(); if (!t) return;
-      state.permanentPacking[f.dataset.packForm].push({ id: 'pk_' + Date.now(), text: t, done: false });
-      input.value = ''; saveState(); renderAll();
-    }));
-
-    // Calendar
-    document.getElementById('prevMonthBtn').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
-    document.getElementById('nextMonthBtn').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
-    document.getElementById('calendarSaturdaysList').addEventListener('input', e => {
-      const k = e.target.dataset.calKey, f = e.target.dataset.calField;
-      if (!k || !f) return;
-      if (!state.calendarEntries[k]) state.calendarEntries[k] = { where: 'בבית (ברוכין)', note: '' };
-      state.calendarEntries[k][f] = e.target.value;
+      const title = document.getElementById('customMusicTitle').value.trim();
+      if (!title) return;
+      const url = document.getElementById('customMusicUrl').value.trim();
+      const owner = document.getElementById('customMusicOwner').value;
+      state.customMusic = state.customMusic || [];
+      state.customMusic.push({ id: 'm_' + Date.now(), title, url, owner });
+      document.getElementById('customMusicTitle').value = '';
+      document.getElementById('customMusicUrl').value = '';
       saveState();
+      renderCustomMusic();
+      showToast(`"${title}" נוסף לרשימת המוזיקה!`, '🎵');
+    });
+    ['Elroi', 'Ayelet', 'Shared'].forEach(who => {
+      document.getElementById(`addPack${who}Form`).addEventListener('submit', e => {
+        e.preventDefault(); const inp = document.getElementById(`addPack${who}Input`); const t = inp.value.trim(); if (!t) return;
+        state.permanentPacking[who.toLowerCase()].push({ id: 'pk_' + Date.now(), text: t, addedBy: currentUser || (who === 'Ayelet' ? 'איילת' : 'אלרואי'), done: false });
+        inp.value = ''; saveState(); renderAll();
+      });
     });
 
-    // Sync modal
-    const syncModal = document.getElementById('syncModal');
-    document.getElementById('syncBadgeBtn').addEventListener('click', () => { syncModal.classList.remove('hidden'); syncModal.classList.add('flex'); });
-    document.getElementById('closeSyncModalBtn').addEventListener('click', () => { syncModal.classList.add('hidden'); syncModal.classList.remove('flex'); });
-    document.getElementById('saveSyncRoomBtn').addEventListener('click', () => {
-      document.getElementById('syncLabel').textContent = document.getElementById('syncRoomInput').value.trim() || 'מקומי';
-      syncModal.classList.add('hidden'); syncModal.classList.remove('flex');
-      showToast('קוד המשפחה נשמר', '🔄');
-    });
-
-    // Synced Multi-Timer System
-    const timerModal = document.getElementById('timerModal');
-    const formatMMSS = s => {
-      const safe = Math.max(0, Math.floor(s));
-      return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
-    };
-
-    function playTimerBeep() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        [0, 0.35, 0.7].forEach(offset => {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + offset);
-          gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + offset + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.28);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.3);
-        });
-      } catch (_) {}
-      if (navigator.vibrate) try { navigator.vibrate([250, 120, 250]); } catch (_) {}
-    }
-
-    function getTimerRemainingSec(t) {
-      if (!t.running) return Math.max(0, Math.ceil(t.remainingSec || 0));
-      return Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
-    }
-
-    function openTimerModalForDish(dish) {
-      timerDraftDishId = dish ? dish.id : null;
-      document.getElementById('timerLabelInput').value = dish ? dish.name : '';
-      timerModal.classList.remove('hidden'); timerModal.classList.add('flex');
-      renderActiveTimers();
-    }
-
-    function renderActiveTimers() {
-      const timers = state.activeTimers || [];
-      document.getElementById('activeTimersCount').textContent = String(timers.length);
-      const listEl = document.getElementById('activeTimersList');
-      if (!timers.length) {
-        listEl.innerHTML = '<div class="text-xs text-navy/45 text-center py-3 bg-cream rounded-2xl border border-dashed border-honey">אין טיימרים פעילים כרגע — הוסיפו למטה או לחצו ⏱️ ליד מנה</div>';
-      } else {
-        listEl.innerHTML = timers.map(t => {
-          const rem = getTimerRemainingSec(t);
-          const finished = t.finished || (t.running && rem === 0);
-          const pct = t.totalSec > 0 ? Math.min(100, Math.round(((t.totalSec - rem) / t.totalSec) * 100)) : 0;
-          return `
-            <div class="bg-cream border ${finished ? 'border-terra bg-terra/5' : 'border-honey/60'} rounded-2xl p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="font-bold text-xs text-navy truncate">📌 ${escapeHtml(t.label || 'טיימר')}</div>
-                <div class="font-extrabold text-lg tabular-nums ${finished ? 'text-terra animate-pulse' : 'text-navy'}" dir="ltr">${finished ? 'נגמר!' : formatMMSS(rem)}</div>
-              </div>
-              <div class="w-full h-1.5 bg-blush rounded-full overflow-hidden"><div class="h-full bg-gradient-to-l from-sage via-honey to-terra rounded-full transition-all duration-300" style="width:${finished ? 100 : pct}%;"></div></div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-timer-action="toggle" data-id="${t.id}" class="flex-1 bg-white hover:bg-blush border border-honey/60 text-navy text-[11px] font-bold py-1.5 rounded-full cursor-pointer">${finished ? '🔄 הפעל שוב' : (t.running ? '⏸️ השהה' : '▶️ המשך')}</button>
-                <button type="button" data-timer-action="reset" data-id="${t.id}" class="px-3 bg-white hover:bg-blush border border-honey/60 text-navy text-[11px] font-bold py-1.5 rounded-full cursor-pointer">אפס</button>
-                <button type="button" data-timer-action="delete" data-id="${t.id}" class="px-3 bg-white hover:bg-red-50 border border-red-200 text-red-600 text-[11px] font-bold py-1.5 rounded-full cursor-pointer">🗑️</button>
-              </div>
-            </div>`;
-        }).join('');
+    // Calendar events
+    document.getElementById('calPrevBtn').addEventListener('click', () => { calWeekStart.setDate(calWeekStart.getDate() - 7); renderCalendar(); });
+    document.getElementById('calNextBtn').addEventListener('click', () => { calWeekStart.setDate(calWeekStart.getDate() + 7); renderCalendar(); });
+    document.getElementById('calendarSaturdaysList').addEventListener('change', e => {
+      if (e.target.dataset.calPlace) {
+        const k = e.target.dataset.calPlace;
+        state.calendarEntries[k] = { ...(state.calendarEntries[k] || {}), place: e.target.value };
+        saveState(); renderCalendar();
+      } else if (e.target.dataset.calHosting) {
+        const k = e.target.dataset.calHosting;
+        state.calendarEntries[k] = { ...(state.calendarEntries[k] || {}), hosting: e.target.value };
+        saveState();
       }
+    });
+    document.getElementById('calendarSaturdaysList').addEventListener('input', e => {
+      if (e.target.dataset.calNote) {
+        const k = e.target.dataset.calNote;
+        state.calendarEntries[k] = { ...(state.calendarEntries[k] || {}), note: e.target.value };
+        saveState();
+      }
+    });
 
-      const runningCount = timers.filter(t => t.running && !t.finished).length;
-      const finishedCount = timers.filter(t => t.finished).length;
-      const btnText = document.getElementById('timerBtnText');
-      const btnIcon = document.getElementById('timerBtnIcon');
-      if (finishedCount > 0) { btnText.textContent = `נגמר! (${finishedCount})`; btnIcon.textContent = '🔔'; }
-      else if (runningCount > 0) {
-        const soonest = timers.filter(t => t.running).sort((a, b) => a.endAt - b.endAt)[0];
-        btnText.textContent = runningCount === 1 ? formatMMSS(getTimerRemainingSec(soonest)) : `${runningCount} טיימרים`;
-        btnIcon.textContent = '⏳';
-      } else { btnText.textContent = 'טיימרים'; btnIcon.textContent = '⏱️'; }
-
-      document.querySelectorAll('[data-dish-timer-text]').forEach(el => {
-        const dt = timers.find(t => t.dishId === el.dataset.dishTimerText);
-        if (!dt) el.textContent = 'טיימר';
-        else if (dt.finished) el.textContent = 'נגמר!';
-        else if (dt.running) el.textContent = formatMMSS(getTimerRemainingSec(dt));
-        else el.textContent = `${formatMMSS(dt.remainingSec)} (מושהה)`;
-      });
-    }
-
-    function tickTimers() {
-      const timers = state.activeTimers || [];
-      let changed = false;
-      timers.forEach(t => {
-        if (t.running && !t.finished && getTimerRemainingSec(t) === 0) {
-          t.running = false; t.remainingSec = 0; t.finished = true; changed = true;
-          playTimerBeep(); showToast(`הטיימר הסתיים: ${t.label}`, '🔔');
-        }
-      });
-      if (changed) saveState();
-      renderActiveTimers();
-    }
-
-    document.getElementById('openTimerBtn').addEventListener('click', () => openTimerModalForDish(null));
-    document.getElementById('closeTimerModalBtn').addEventListener('click', () => { timerModal.classList.add('hidden'); timerModal.classList.remove('flex'); });
-    document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
-      document.getElementById('timerMinutesInput').value = b.dataset.preset;
-      document.getElementById('timerSecondsInput').value = '0';
+    // Timer modal events
+    document.getElementById('openTimerBtn').addEventListener('click', () => {
+      timerDraftDishId = null;
+      document.getElementById('timerModal').classList.remove('hidden');
+      document.getElementById('timerModal').classList.add('flex');
+      renderTimers();
+    });
+    document.getElementById('closeTimerModalBtn').addEventListener('click', () => {
+      document.getElementById('timerModal').classList.add('hidden');
+      document.getElementById('timerModal').classList.remove('flex');
+    });
+    document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.getElementById('timerMinInput').value = btn.dataset.preset;
+      document.getElementById('timerSecInput').value = 0;
     }));
-    document.getElementById('timerAddAndStartBtn').addEventListener('click', () => {
-      const m = Math.max(0, parseInt(document.getElementById('timerMinutesInput').value || '0', 10));
-      const s = Math.max(0, Math.min(59, parseInt(document.getElementById('timerSecondsInput').value || '0', 10)));
-      const totalSec = m * 60 + s;
-      if (totalSec <= 0) { showToast('הזינו זמן גדול מ-0', '⚠️'); return; }
+    document.getElementById('startNewTimerBtn').addEventListener('click', () => {
       const label = document.getElementById('timerLabelInput').value.trim() || 'טיימר לבישול';
-      if (!Array.isArray(state.activeTimers)) state.activeTimers = [];
-      state.activeTimers.unshift({ id: 'tm_' + Date.now(), dishId: timerDraftDishId, label, totalSec, remainingSec: totalSec, endAt: Date.now() + totalSec * 1000, running: true, finished: false });
-      timerDraftDishId = null; document.getElementById('timerLabelInput').value = '';
-      saveState(); renderActiveTimers(); showToast(`טיימר הופעל: ${label}`, '⏱️');
-    });
-    document.getElementById('activeTimersList').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-timer-action]');
-      if (!btn) return;
-      const t = (state.activeTimers || []).find(x => x.id === btn.dataset.id);
-      if (!t) return;
-      if (btn.dataset.timerAction === 'delete') state.activeTimers = state.activeTimers.filter(x => x.id !== btn.dataset.id);
-      else if (btn.dataset.timerAction === 'reset') { t.running = false; t.finished = false; t.remainingSec = t.totalSec; t.endAt = null; }
-      else if (btn.dataset.timerAction === 'toggle') {
-        if (t.finished) { t.finished = false; t.remainingSec = t.totalSec; t.endAt = Date.now() + t.totalSec * 1000; t.running = true; }
-        else if (t.running) { t.remainingSec = getTimerRemainingSec(t); t.running = false; t.endAt = null; }
-        else { t.endAt = Date.now() + t.remainingSec * 1000; t.running = true; }
-      }
-      saveState(); renderActiveTimers();
+      const mins = Math.max(0, parseInt(document.getElementById('timerMinInput').value, 10) || 0);
+      const secs = Math.max(0, parseInt(document.getElementById('timerSecInput').value, 10) || 0);
+      const totalSec = mins * 60 + secs;
+      if (totalSec <= 0) return;
+      state.activeTimers = state.activeTimers || [];
+      state.activeTimers.push({
+        id: 't_' + Date.now(),
+        dishId: timerDraftDishId || null,
+        label,
+        totalSec,
+        remainingSec: totalSec,
+        endAt: Date.now() + totalSec * 1000,
+        running: true
+      });
+      document.getElementById('timerLabelInput').value = '';
+      timerDraftDishId = null;
+      saveState();
+      renderTimers();
+      showToast(`טיימר "${label}" הופעל!`, '⏱️');
     });
 
-    setInterval(tickTimers, 1000);
+    // Onboarding auto-parasha map by Shabbat Friday date (2026–2027)
+    const PARASHA_BY_FRIDAY = {
+      '2026-12-25': 'ויחי',
+      '2027-01-01': 'שמות',
+      '2027-01-08': 'וארא',
+      '2027-01-15': 'בא',
+      '2027-01-22': 'בשלח',
+      '2027-01-29': 'יתרו',
+      '2027-02-05': 'משפטים',
+      '2027-02-12': 'תרומה',
+      '2027-02-19': 'תצוה',
+      '2027-02-26': 'כי תשא'
+    };
+    const onboardDateInp = document.getElementById('onboardDateInput');
+    if (onboardDateInp) {
+      const syncOnboardDate = () => {
+        const val = onboardDateInp.value;
+        if (!val) return;
+        const [yy, mm, dd] = val.split('-').map(Number);
+        const dt = new Date(yy, mm - 1, dd);
+        const heb = toShortHebrewDate(dt);
+        const autoName = PARASHA_BY_FRIDAY[val] || '';
+        document.getElementById('onboardHebDatePreview').textContent = autoName ? `${heb} • פרשת ${autoName}` : `${heb} • ניתן לבדוק בקישור 2net`;
+        if (autoName) document.getElementById('onboardParashaInput').value = autoName;
+      };
+      onboardDateInp.addEventListener('change', syncOnboardDate);
+      syncOnboardDate();
+    }
+    // Onboarding events
+    document.querySelectorAll('[data-select-user]').forEach(btn => btn.addEventListener('click', () => {
+      currentUser = btn.dataset.selectUser;
+      try { localStorage.setItem('shabbat_plus_user', currentUser); } catch (_) {}
+      updateCurrentUserBadge(); showOnboarding(2);
+    }));
+    document.getElementById('onboardBackTo1').addEventListener('click', () => showOnboarding(1));
+    document.getElementById('onboardBackTo2').addEventListener('click', () => showOnboarding(2));
+    document.getElementById('onboardToStep3Btn').addEventListener('click', () => {
+      const name = document.getElementById('onboardParashaInput').value.trim();
+      if (name) { getParasha().name = name; saveState(); }
+      showOnboarding(3);
+    });
+    document.querySelectorAll('.onboard-loc-btn').forEach(btn => btn.addEventListener('click', () => {
+      onboardLoc = btn.dataset.onboardLoc;
+      document.querySelectorAll('.onboard-loc-btn').forEach(b => {
+        b.className = b.dataset.onboardLoc === onboardLoc
+          ? 'onboard-loc-btn bg-terra/15 border-2 border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition'
+          : 'onboard-loc-btn bg-cream border-2 border-honey/50 hover:border-terra rounded-2xl p-3 text-xs font-extrabold text-navy cursor-pointer transition';
+      });
+      document.getElementById('onboardCustomLocInput').classList.toggle('hidden', onboardLoc !== 'אחר');
+      document.getElementById('onboardHostingWrap').classList.toggle('hidden', onboardLoc !== 'ברוכין');
+    }));
+    document.querySelectorAll('.onboard-host-btn').forEach(btn => btn.addEventListener('click', () => {
+      onboardHost = btn.dataset.onboardHost;
+      document.querySelectorAll('.onboard-host-btn').forEach(b => {
+        b.className = b.dataset.onboardHost === onboardHost
+          ? 'onboard-host-btn bg-white border-2 border-terra text-navy rounded-xl py-2 text-xs font-bold cursor-pointer'
+          : 'onboard-host-btn bg-white border-2 border-blush text-navy rounded-xl py-2 text-xs font-bold cursor-pointer';
+      });
+      document.getElementById('onboardHostingWithInput').classList.toggle('hidden', onboardHost !== 'hosting');
+    }));
+    document.getElementById('onboardFinishBtn').addEventListener('click', () => {
+      const p = getParasha();
+      p.location = onboardLoc;
+      if (onboardLoc === 'אחר') p.customLocation = document.getElementById('onboardCustomLocInput').value.trim();
+      p.hostingStatus = onboardLoc === 'ברוכין' ? onboardHost : 'alone';
+      p.hostingWith = (onboardLoc === 'ברוכין' && onboardHost === 'hosting') ? document.getElementById('onboardHostingWithInput').value.trim() : '';
+      const selDate = document.getElementById('onboardDateInput')?.value;
+      if (selDate) {
+        state.calendarEntries[selDate] = {
+          ...(state.calendarEntries[selDate] || {}),
+          place: onboardLoc === 'ברוכין' ? 'ברוכין' : onboardLoc,
+          hosting: p.hostingStatus,
+          note: p.hostingWith ? `מארחים את ${p.hostingWith}` : (state.calendarEntries[selDate]?.note || '')
+        };
+      }
+      try { localStorage.setItem('shabbat_plus_onboarded', '1'); } catch (_) {}
+      onboardDone = true;
+      document.getElementById('onboardingOverlay').classList.add('hidden');
+      document.getElementById('onboardingOverlay').classList.remove('flex');
+      saveState(); renderAll();
+      showToast(`ברוכים הבאים ${currentUser}! שבת שלום`, currentUser === 'איילת' ? '👩‍🍳' : '👨‍🍳');
+    });
+
     renderAll();
+    renderTimers();
+    if (!onboardDone || !currentUser) showOnboarding(1);
+    else document.getElementById('onboardingOverlay').classList.add('hidden');
+  </script>
+
+  <!-- Firebase Cloud Sync (Real-time cross-device saving under each Shabbat) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const bridge = window.__shabbatSyncBridge;
+
+    async function initCloudSync() {
+      if (typeof __firebase_config === 'undefined') return;
+      try {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) return;
+
+        // Shared family document under strict public artifacts path
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_plus_shared', 'elroi_ayelet_state');
+        let lastSentAt = 0;
+
+        bridge.setPushFn(async (localState) => {
+          if (!auth.currentUser) return;
+          try {
+            lastSentAt = localState.updatedAt || Date.now();
+            await setDoc(docRef, {
+              payload: JSON.stringify(localState),
+              updatedAt: lastSentAt
+            });
+            bridge.setStatus('☁️ מסונכרן בענן', true);
+          } catch (err) {
+            console.warn('Cloud save failed:', err);
+            bridge.setStatus('⚠️ נשמר מקומית', false);
+          }
+        });
+
+        onSnapshot(
+          docRef,
+          (snap) => {
+            if (!snap.exists()) {
+              bridge.setStatus('☁️ מסונכרן בענן', true);
+              return;
+            }
+            const data = snap.data();
+            if (!data || !data.payload) return;
+            if ((data.updatedAt || 0) <= lastSentAt) return;
+            try {
+              const parsed = JSON.parse(data.payload);
+              lastSentAt = data.updatedAt || Date.now();
+              bridge.applyRemoteState(parsed);
+              bridge.setStatus('☁️ עודכן ממכשיר אחר', true);
+            } catch (err) {
+              console.warn('Failed to parse remote state:', err);
+            }
+          },
+          (err) => {
+            console.warn('Cloud listen error:', err);
+            bridge.setStatus('💾 נשמר מקומית', false);
+          }
+        );
+
+        bridge.setStatus('☁️ מסונכרן בענן', true);
+      } catch (err) {
+        console.warn('Cloud sync init skipped:', err);
+      }
+    }
+
+    initCloudSync();
   </script>
 </body>
 </html>
