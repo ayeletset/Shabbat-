@@ -248,8 +248,8 @@
               <span id="currentUserBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-cream border border-honey/60"></span>
             </div>
             <div class="flex items-center gap-2 mt-1">
-              <span id="headerLocationBadge" class="text-[11px] font-bold text-navy/70"></span>
-              <a id="headerWazeBtn" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-extrabold bg-[#33CCFF]/20 text-[#005f87] border border-[#33CCFF]/60 px-2 py-0.5 rounded-lg hover:bg-[#33CCFF]/30">🚗 Waze</a>
+              <span id="headerLocationBadge" class="text-[0.6875rem] font-bold text-navy/70"></span>
+              <a id="headerWazeBtn" href="#" target="_blank" rel="noopener" class="hidden text-[0.6875rem] font-extrabold bg-[#33CCFF]/20 text-[#005f87] border border-[#33CCFF]/60 px-2 py-0.5 rounded-lg hover:bg-[#33CCFF]/30">🚗 Waze</a>
             </div>
           </div>
         </div>
@@ -258,7 +258,7 @@
           <!-- Font Size Control -->
           <div class="flex items-center bg-cream border border-honey/60 rounded-xl overflow-hidden" title="הגדלה והקטנה של הכתב">
             <button id="fontSizeDecBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א-</button>
-            <span id="fontSizeLabel" class="text-[11px] font-bold text-navy/60 px-1 select-none">100%</span>
+            <span id="fontSizeLabel" class="text-[0.6875rem] font-bold text-navy/60 px-1 select-none">100%</span>
             <button id="fontSizeIncBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א+</button>
           </div>
           <button id="editProfileBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">⚙️ הגדרות</button>
@@ -292,23 +292,33 @@
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
       getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
       doc,
       getDoc,
-      setDoc
+      setDoc,
+      onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
     const firebaseConfig = {
-      apiKey: "AIzaSyA-PLACEHOLDER-FOR-LOCAL-PREVIEW",
+      apiKey: "AIzaSyCh_YWsPS2gIqowbe--U_377E5owYm2gnQ",
       authDomain: "shabbat-a37fd.firebaseapp.com",
       projectId: "shabbat-a37fd",
       storageBucket: "shabbat-a37fd.firebasestorage.app",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:placeholder"
+      messagingSenderId: "81102388299",
+      appId: "1:81102388299:web:953c14c0e284ac8b0ea1ce"
     };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    let db;
+    try {
+      // מטמון מקומי: שינויים שנעשו בלי אינטרנט נשלחים כשהחיבור חוזר
+      db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    } catch (e) {
+      db = getFirestore(app);
+    }
 
     const $ = (id) => document.getElementById(id);
     const USER_COLORS = ['#1D4ED8', '#BE185D', '#047857', '#B45309', '#6D28D9', '#0F766E', '#B91C1C', '#4338CA'];
@@ -347,8 +357,20 @@
       return `https://waze.com/ul?q=${encodeURIComponent(address.trim())}&navigate=yes`;
     }
 
-    function getKipaUrl(locationName) {
-      const clean = (locationName || 'ברוכין').trim();
+    // קישור בטוח: משלים https:// אם חסר, ומאפשר רק http/https
+    function safeUrl(raw) {
+      const v = String(raw || '').trim();
+      if (!v) return '';
+      try {
+        const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`);
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function getKipaUrl() {
+      const clean = getTimesPlace().label.trim();
       return `https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/${encodeURIComponent(clean)}/`;
     }
 
@@ -368,9 +390,11 @@
           otherAddress: '',
           hasGuests: false,
           guestsNote: '',
-          candleTime: '17:20',
-          havdalahTime: '18:22',
-          parasha: 'טוען פרשה...'
+          candleTime: '',
+          havdalahTime: '',
+          parasha: 'פרשת השבוע',
+          timesKey: '',
+          manualKey: ''
         },
         lists: {
           meals: [],
@@ -393,41 +417,221 @@
     let clothesFilter = 'all';
     let timerInterval = null;
 
+    // --- סנכרון ענן ---
+    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
+    let cloudReady = false;      // לא כותבים לענן לפני שקראנו ממנו, כדי לא לדרוס נתונים
+    let lastSynced = {};
+    let unsubscribeCloud = null;
+    let accountOpened = false;
+    let pendingFamilyName = '';
+    let setupBackup = null;      // קיים רק בזמן שמסך ההגדרות פתוח
+
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+
+    // JSON עם סדר מפתחות קבוע, כי Firestore מחזיר מפתחות בסדר אחר
+    function stable(v) {
+      if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+      if (v && typeof v === 'object') return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
+      return JSON.stringify(v) ?? 'null';
+    }
+
+    function isLegacyData(d) {
+      return Boolean(d && !d.lists && !d.shabbatInfo && d.familyProfile);
+    }
+
+    // המרת נתונים שנשמרו בגרסה הקודמת של האפליקציה למבנה הנוכחי
+    function migrateLegacyData(d) {
+      const fp = d.familyProfile || {};
+      const everyone = 'כולם';
+      const parents = (fp.parentsList || []).filter(Boolean).map((name, i) => ({ id: `p_old_${i}`, name, address: fp.parentAddresses?.[name] || '' }));
+      const item = (x, i, prefix) => ({
+        id: `${prefix}_${x.id ?? 'x'}_${i}`,
+        title: x.title || '',
+        done: Boolean(x.done),
+        addedBy: x.addedBy || (x.who && x.who !== everyone ? x.who : '')
+      });
+      const parent = parents.find(p => p.name === d.location);
+      return {
+        familyProfile: {
+          name: d.profileName || 'המשפחה שלנו',
+          homeLocation: d.homeLocation || 'ברוכין',
+          members: fp.members || [],
+          parents,
+          roles: {
+            cook: fp.roles?.cook || '',
+            clean: fp.roles?.cleaner || '',
+            bake: fp.roles?.baker || '',
+            dishes: fp.roles?.dishes || '',
+            hasRobotVac: Boolean(fp.hasWetDryVac),
+            custom: (fp.customRoles || []).map(x => ({ label: x.label || '', person: x.who || everyone }))
+          },
+          customTabs: (fp.customTabs || []).map(t => ({ id: String(t.id), emoji: t.emoji || '📌', label: t.label || '' }))
+        },
+        shabbatInfo: {
+          locationType: parent ? parent.id : (d.location === 'אחר' ? 'other' : 'home'),
+          otherName: d.customLocation || '',
+          otherAddress: d.customLocation || '',
+          hasGuests: d.hostingStatus === 'guests',
+          guestsNote: d.hostingWith || ''
+        },
+        lists: {
+          meals: (d.meals || []).map((x, i) => ({ ...item(x, i, 'm'), recipeUrl: x.recipeUrl || '', ingredients: x.ingredients || '' })),
+          shopping: (d.shopping || []).map((x, i) => item(x, i, 's')),
+          cleaning: (d.cleaning || []).map((x, i) => item(x, i, 'i')),
+          clothes: (d.packingList || []).map((x, i) => ({ ...item(x, i, 'c'), forMember: x.who || everyone }))
+        },
+        customLists: Object.fromEntries(Object.entries(d.customTabData || {}).map(([k, list]) => [k, (Array.isArray(list) ? list : []).map((x, i) => item(x, i, 'i'))])),
+        archiveWeeks: (d.mealHistory || []).map(w => ({ label: w.label || 'שבוע', meals: w.meals || [] })),
+        musicByUser: Object.fromEntries(Object.entries(d.musicByUser || {}).map(([k, songs]) => [k, (Array.isArray(songs) ? songs : []).map(x => ({ title: x.title || '', url: x.url || '' }))])),
+        timers: (d.meals || []).flatMap((x, i) => x.timer?.endsAt > Date.now() ? [{ id: `t_old_${i}`, mealId: `m_${x.id ?? 'x'}_${i}`, title: x.title || '', endTime: x.timer.endsAt }] : [])
+      };
+    }
+
+    function normalizeState(raw) {
+      const base = defaultState();
+      const d = isLegacyData(raw) ? migrateLegacyData(raw) : (raw || {});
+      return clone({
+        familyProfile: {
+          ...base.familyProfile,
+          ...(d.familyProfile || {}),
+          roles: { ...base.familyProfile.roles, ...(d.familyProfile?.roles || {}) }
+        },
+        shabbatInfo: { ...base.shabbatInfo, ...(d.shabbatInfo || {}) },
+        lists: { ...base.lists, ...(d.lists || {}) },
+        customLists: d.customLists || {},
+        archiveWeeks: d.archiveWeeks || [],
+        musicByUser: d.musicByUser || {},
+        timers: d.timers || []
+      });
+    }
+
     function getStorageKey() {
-      return currentUid ? `shabbat_plus_${currentUid}` : 'shabbat_plus_local';
+      return `shabbat_plus_${currentUid}`;
     }
 
-    async function saveState() {
+    // שומר מיד במכשיר ושולח לענן ברקע, רק את החלקים שהשתנו
+    function saveState() {
+      if (!currentUid) return;
+      const data = clone(state);
+      if (setupBackup) data.familyProfile = clone(setupBackup);
       try {
-        localStorage.setItem(getStorageKey(), JSON.stringify(state));
-        if (currentUid) {
-          await setDoc(doc(db, 'families', currentUid), state, { merge: true });
-        }
+        localStorage.setItem(getStorageKey(), JSON.stringify(data));
       } catch (e) {
-        console.warn('Cloud save skipped/failed:', e.message);
+        console.warn('Local save failed:', e);
+      }
+      if (!cloudReady) return;
+      const changed = SYNC_PATHS.filter(p => stable(getPath(data, p)) !== lastSynced[p]);
+      if (!changed.length) return;
+      changed.forEach(p => { lastSynced[p] = stable(getPath(data, p)); });
+      setDoc(doc(db, 'families', currentUid), { ...data, schemaVersion: 2 }, { mergeFields: [...changed, 'schemaVersion'] })
+        .catch((e) => {
+          changed.forEach(p => { delete lastSynced[p]; });
+          console.warn('Cloud save failed:', e);
+          showToast(cloudErrorText(e, 'השינוי נשמר רק במכשיר הזה'), '⚠️');
+        });
+    }
+
+    function cloudErrorText(e, prefix) {
+      if (e?.code === 'permission-denied') return `${prefix} — אין הרשאה לענן. בדקו את ה-Rules של Firestore.`;
+      return `${prefix} — אין חיבור לענן כרגע.`;
+    }
+
+    function loadLocalState(email) {
+      for (const key of [getStorageKey(), `shabbat_plus_${String(email || '').trim().toLowerCase()}`]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) return normalizeState(JSON.parse(raw));
+        } catch (e) {
+          console.warn('Local load error:', e);
+        }
+      }
+      return defaultState();
+    }
+
+    function applyCloudData(data) {
+      const next = normalizeState(data);
+      lastSynced = {};
+      if (!isLegacyData(data)) {
+        SYNC_PATHS.forEach(p => {
+          const v = getPath(data, p);
+          if (v !== undefined) lastSynced[p] = stable(v);
+        });
+      }
+      if (setupBackup) {
+        // ההגדרות פתוחות לעריכה: לא דורסים את הטיוטה
+        setupBackup = next.familyProfile;
+        next.familyProfile = state.familyProfile;
+      }
+      state = next;
+      cloudReady = true;
+    }
+
+    function stopCloudSync() {
+      unsubscribeCloud?.();
+      unsubscribeCloud = null;
+      cloudReady = false;
+      lastSynced = {};
+      accountOpened = false;
+      setupBackup = null;
+    }
+
+    // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
+    function activeTabData() {
+      const fp = state.familyProfile;
+      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp]);
+      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members]);
+      if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
+      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp.members]);
+    }
+
+    // ציור מחדש ביוזמת המערכת, בלי למחוק את מה שמקלידים כרגע
+    function refreshTabKeepingInputs() {
+      const box = $('tabContent');
+      const focused = document.activeElement;
+      const focusId = box.contains(focused) ? focused.id : '';
+      let range = null;
+      try { if (focusId) range = [focused.selectionStart, focused.selectionEnd]; } catch (e) {}
+      const typed = [...box.querySelectorAll('input[id], select[id]')]
+        .filter(el => el.tagName === 'SELECT' || el.value !== el.defaultValue)
+        .map(el => [el.id, el.value]);
+      renderTabContent();
+      typed.forEach(([id, value]) => { const el = $(id); if (el) el.value = value; });
+      if (focusId && $(focusId)) {
+        $(focusId).focus({ preventScroll: true });
+        try { if (range && range[0] !== null) $(focusId).setSelectionRange(range[0], range[1]); } catch (e) {}
       }
     }
 
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(getStorageKey());
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...defaultState(),
-            ...parsed,
-            familyProfile: { ...defaultState().familyProfile, ...(parsed.familyProfile || {}) },
-            shabbatInfo: { ...defaultState().shabbatInfo, ...(parsed.shabbatInfo || {}) },
-            lists: { ...defaultState().lists, ...(parsed.lists || {}) },
-            customLists: parsed.customLists || {},
-            archiveWeeks: parsed.archiveWeeks || [],
-            musicByUser: parsed.musicByUser || {},
-            timers: parsed.timers || []
-          };
-        }
-      } catch (e) {
-        console.warn('Local load error:', e);
+    function onCloudSnapshot(snap) {
+      if (!snap.exists()) {
+        if (snap.metadata.fromCache) return;
+        cloudReady = true;
+        if (!accountOpened) routeAfterLoad();
+        saveState();
+        return;
       }
+      const before = activeTabData();
+      const legacy = isLegacyData(snap.data());
+      applyCloudData(snap.data());
+      if (legacy) saveState();
+      if (!accountOpened) {
+        routeAfterLoad();
+        return;
+      }
+      if (!$('step1').classList.contains('hidden')) renderStep1();
+      if ($('step2').classList.contains('hidden')) return;
+      if (!state.familyProfile.members.some(m => m.name === currentUser)) {
+        currentUser = null;
+        renderStep1();
+        showStep('step1');
+        return;
+      }
+      const tabBefore = activeTab;
+      renderHeaderLocation();
+      renderTabsBar();
+      if (activeTab !== tabBefore) renderTabContent();
+      else if (activeTabData() !== before) refreshTabKeepingInputs();
     }
 
     function showStep(stepId) {
@@ -437,28 +641,99 @@
       });
     }
 
-    async function fetchCurrentParasha() {
+    // קואורדינטות לחישוב זמני שבת לפי יישוב
+    const PLACES = {
+      'ירושלים': [31.778, 35.235], 'תל אביב': [32.08, 34.78], 'חיפה': [32.815, 34.989], 'באר שבע': [31.252, 34.791],
+      'ברוכין': [32.07, 35.04], 'אריאל': [32.104, 35.174], 'פתח תקווה': [32.087, 34.887], 'פתח תקוה': [32.087, 34.887],
+      'ראשון לציון': [31.964, 34.804], 'רחובות': [31.894, 34.812], 'נתניה': [32.333, 34.857], 'אשדוד': [31.804, 34.655],
+      'אשקלון': [31.669, 34.571], 'בני ברק': [32.081, 34.834], 'רמת גן': [32.082, 34.811], 'גבעתיים': [32.072, 34.81],
+      'חולון': [32.011, 34.775], 'בת ים': [32.024, 34.75], 'הרצליה': [32.166, 34.843], 'רעננה': [32.185, 34.871],
+      'כפר סבא': [32.175, 34.907], 'הוד השרון': [32.156, 34.888], 'ראש העין': [32.096, 34.957], 'אלעד': [32.052, 34.951],
+      'שוהם': [31.999, 34.946], 'מודיעין': [31.898, 35.01], 'מודיעין עילית': [31.932, 35.041], 'לוד': [31.951, 34.888],
+      'רמלה': [31.93, 34.867], 'יבנה': [31.878, 34.739], 'בית שמש': [31.747, 34.988], 'אפרת': [31.654, 35.153],
+      'ביתר עילית': [31.698, 35.12], 'מעלה אדומים': [31.777, 35.299], 'קרית ארבע': [31.531, 35.118], 'קריית ארבע': [31.531, 35.118],
+      'בית אל': [31.944, 35.224], 'עפרה': [31.955, 35.263], 'שילה': [32.053, 35.297], 'עלי': [32.074, 35.267],
+      'קדומים': [32.212, 35.158], 'קרני שומרון': [32.171, 35.096], 'אלקנה': [32.11, 35.034], 'פדואל': [32.061, 35.055],
+      'עלי זהב': [32.069, 35.061], 'חדרה': [32.434, 34.919], 'עפולה': [32.608, 35.289], 'נצרת עילית': [32.71, 35.32], 'נוף הגליל': [32.71, 35.32],
+      'טבריה': [32.794, 35.531], 'צפת': [32.965, 35.496], 'כרמיאל': [32.914, 35.296], 'נהריה': [33.006, 35.095], 'עכו': [32.928, 35.076],
+      'בית שאן': [32.497, 35.497], 'קרית שמונה': [33.207, 35.57], 'קריית שמונה': [33.207, 35.57], 'קרית גת': [31.61, 34.764], 'קריית גת': [31.61, 34.764],
+      'שדרות': [31.525, 34.596], 'נתיבות': [31.422, 34.589], 'אופקים': [31.314, 34.62], 'דימונה': [31.07, 35.033], 'ערד': [31.259, 35.213],
+      'אילת': [29.558, 34.948]
+    };
+
+    // מחפש שם יישוב בתוך טקסט או כתובת. היישוב נכתב בדרך כלל בסוף הכתובת
+    function findPlace(text) {
+      const t = ` ${String(text || '').replace(/[-–־,.]/g, ' ').replace(/\s+/g, ' ')} `;
+      let best = null;
+      Object.keys(PLACES).forEach(name => {
+        const m = [...t.matchAll(new RegExp(`(?<![א-ת])ב?${name}(?![א-ת])`, 'g'))].pop();
+        if (!m) return;
+        const end = m.index + m[0].length;
+        if (!best || end > best.end || (end === best.end && name.length > best.name.length) || (best.name.length < name.length && name.startsWith(best.name))) best = { name, end };
+      });
+      return best?.name || '';
+    }
+
+    // לאיזה יישוב מחשבים זמנים: מקום האירוח אם זוהה בכתובת, אחרת הבית
+    function getTimesPlace() {
+      const loc = getActiveLocationDetails();
+      const home = state.familyProfile.homeLocation || 'ברוכין';
+      let found = '';
+      if (!loc.isHome) {
+        found = findPlace(loc.address) || (state.shabbatInfo.locationType === 'other' ? findPlace(loc.name) : '');
+      }
+      if (found) return { label: found, calc: found };
+      return { label: home, calc: findPlace(home) || 'תל אביב' };
+    }
+
+    function getWeekDate(dayIndex) {
+      const d = new Date();
+      d.setDate(d.getDate() - d.getDay() + dayIndex);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const getTimesKey = () => `${getWeekDate(5)}|${getTimesPlace().calc}`;
+
+    async function refreshShabbatTimes() {
+      const key = getTimesKey();
+      const uid = currentUid;
+      const info = state.shabbatInfo;
+      const isManual = info.manualKey === key;
+      if (info.timesKey === key) return;
+      if (!isManual) {
+        // עדיף שדה ריק מאשר זמן של שבוע או מקום אחר
+        info.candleTime = '';
+        info.havdalahTime = '';
+        info.parasha = 'פרשת השבוע';
+        info.timesKey = '';
+      }
+      const redraw = () => {
+        if ((activeTab === 'info' || activeTab === 'calendar') && !$('step2').classList.contains('hidden')) refreshTabKeepingInputs();
+      };
+      redraw();
       try {
-        const res = await fetch('https://www.hebcal.com/shabbat?cfg=json&geonameid=295432&M=on&lg=he');
-        if (!res.ok) return;
-        const data = await res.json();
-        const parashaItem = (data.items || []).find(i => i.category === 'parashat');
-        const candles = (data.items || []).find(i => i.category === 'candles');
-        const havdalah = (data.items || []).find(i => i.category === 'havdalah');
-        if (parashaItem?.hebrew) state.shabbatInfo.parasha = parashaItem.hebrew;
-        if (candles?.date) {
-          const d = new Date(candles.date);
-          state.shabbatInfo.candleTime = d.toTimeString().slice(0, 5);
+        const { calc } = getTimesPlace();
+        const [lat, lon] = PLACES[calc];
+        const candleMins = calc === 'ירושלים' ? 40 : 18;
+        const res = await fetch(`https://www.hebcal.com/shabbat?cfg=json&geo=pos&latitude=${lat}&longitude=${lon}&tzid=Asia/Jerusalem&i=on&b=${candleMins}&M=on&lg=he`);
+        if (!res.ok) throw new Error(`hebcal ${res.status}`);
+        const items = (await res.json()).items || [];
+        if (uid !== currentUid || key !== getTimesKey()) return;
+        const on = (cat, day) => items.find(i => i.category === cat && String(i.date).startsWith(getWeekDate(day)));
+        const hhmm = (i) => (String(i?.date || '').match(/T(\d\d:\d\d)/) || [])[1] || '';
+        const target = state.shabbatInfo;
+        const reading = items.find(i => i.category === 'parashat') || on('holiday', 6);
+        if (reading?.hebrew) target.parasha = reading.hebrew;
+        if (target.manualKey !== key) {
+          target.candleTime = hhmm(on('candles', 5));
+          target.havdalahTime = hhmm(on('havdalah', 6) || on('candles', 6));
         }
-        if (havdalah?.date) {
-          const d = new Date(havdalah.date);
-          state.shabbatInfo.havdalahTime = d.toTimeString().slice(0, 5);
-        }
-        if (activeTab === 'info' || activeTab === 'calendar') renderTabContent();
+        target.timesKey = key;
+        saveState();
+        redraw();
       } catch (e) {
-        if (!state.shabbatInfo.parasha || state.shabbatInfo.parasha === 'טוען פרשה...') {
-          state.shabbatInfo.parasha = 'פרשת השבוע';
-        }
+        console.warn('Shabbat times failed:', e);
+        if (!isManual) showToast('לא הצלחנו לטעון את זמני השבת. אפשר למלא ידנית או לבדוק בכיפה', '⚠️');
       }
     }
 
@@ -517,34 +792,50 @@
       e.preventDefault();
       const email = $('authEmailInput').value.trim();
       const password = $('authPasswordInput').value;
-      const typedName = $('familyNameInput').value.trim();
       const errBox = $('authErrorMsg');
+      const submitBtn = $('authSubmitBtn');
       errBox.classList.add('hidden');
+      submitBtn.disabled = true;
 
       try {
+        // הטעינה עצמה מתבצעת במקום אחד בלבד: onAuthStateChanged
         if (authMode === 'signup') {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          currentUid = cred.user.uid;
-          state = defaultState();
-          state.familyProfile.name = typedName || 'המשפחה שלנו';
-          await saveState();
-          renderFamilySetupUI();
-          showStep('stepSetup');
+          pendingFamilyName = $('familyNameInput').value.trim() || 'המשפחה שלנו';
+          await createUserWithEmailAndPassword(auth, email, password);
           showToast('החשבון נוצר בהצלחה! 🎉');
         } else {
-          const cred = await signInWithEmailAndPassword(auth, email, password);
-          currentUid = cred.user.uid;
-          await loadCloudAndOpen();
+          await signInWithEmailAndPassword(auth, email, password);
         }
+        $('authPasswordInput').value = '';
       } catch (err) {
-        let msg = err.message || 'שגיאה בהתחברות';
-        if (err.code === 'auth/operation-not-allowed') msg = 'יש להפעיל Email/Password ב-Firebase Console תחת Authentication → Sign-in method.';
-        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') msg = 'המייל או הסיסמה שגויים.';
-        if (err.code === 'auth/email-already-in-use') msg = 'המייל כבר רשום. עברי ל"משתמש קיים".';
-        errBox.textContent = msg;
-        errBox.classList.remove('hidden');
+        pendingFamilyName = '';
+        showAuthError(authErrorText(err));
+      } finally {
+        submitBtn.disabled = false;
       }
     });
+
+    function showAuthError(msg) {
+      $('authErrorMsg').textContent = msg;
+      $('authErrorMsg').classList.remove('hidden');
+    }
+
+    function authErrorText(err) {
+      const code = String(err?.code || '');
+      if (code.startsWith('auth/api-key-not-valid') || code === 'auth/invalid-api-key') return 'מפתח ה-API של Firebase שגוי. יש לעדכן את firebaseConfig בקובץ index.html.';
+      const messages = {
+        'auth/operation-not-allowed': 'יש להפעיל Email/Password ב-Firebase Console תחת Authentication → Sign-in method.',
+        'auth/invalid-credential': 'המייל או הסיסמה שגויים. אם אין לכם עדיין חשבון, עברו ל"משתמש חדש".',
+        'auth/wrong-password': 'המייל או הסיסמה שגויים.',
+        'auth/user-not-found': 'לא נמצא חשבון עם המייל הזה. עברו ל"משתמש חדש".',
+        'auth/email-already-in-use': 'המייל כבר רשום. עברו ל"משתמש קיים".',
+        'auth/invalid-email': 'כתובת המייל אינה תקינה.',
+        'auth/weak-password': 'הסיסמה חלשה מדי. בחרו לפחות 6 תווים.',
+        'auth/too-many-requests': 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
+        'auth/network-request-failed': 'אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.'
+      };
+      return messages[code] || `הפעולה נכשלה (${code || err?.message || 'שגיאה לא ידועה'})`;
+    }
 
     $('forgotPasswordBtn')?.addEventListener('click', async () => {
       const email = $('authEmailInput').value.trim();
@@ -556,63 +847,103 @@
         await sendPasswordResetEmail(auth, email);
         showToast('נשלח קישור לאיפוס סיסמה למייל שלך', '📧');
       } catch (err) {
-        showToast('לא ניתן היה לשלוח איפוס סיסמה', '⚠️');
+        showToast(authErrorText(err), '⚠️');
       }
     });
 
-    async function loadCloudAndOpen() {
-      loadLocalState();
-      if (currentUid) {
-        try {
-          const snap = await getDoc(doc(db, 'families', currentUid));
-          if (snap.exists()) {
-            const data = snap.data();
-            state = {
-              ...defaultState(),
-              ...data,
-              familyProfile: { ...defaultState().familyProfile, ...(data.familyProfile || {}) },
-              shabbatInfo: { ...defaultState().shabbatInfo, ...(data.shabbatInfo || {}) },
-              lists: { ...defaultState().lists, ...(data.lists || {}) },
-              customLists: data.customLists || {},
-              archiveWeeks: data.archiveWeeks || [],
-              musicByUser: data.musicByUser || {},
-              timers: data.timers || []
-            };
-          }
-        } catch (e) {
-          console.warn('Firestore read failed, using local state:', e.message);
+    async function openAccount(user) {
+      stopCloudSync();
+      const uid = user.uid;
+      currentUid = uid;
+      currentUser = null;
+      activeTab = 'info';
+      clothesFilter = 'all';
+      state = loadLocalState(user.email);
+      const ref = doc(db, 'families', uid);
+
+      try {
+        const snap = await getDoc(ref);
+        if (uid !== currentUid) return;
+        if (snap.exists()) {
+          applyCloudData(snap.data());
+          if (isLegacyData(snap.data())) saveState();
+        } else if (!snap.metadata.fromCache) {
+          cloudReady = true;
+          if (pendingFamilyName) state.familyProfile.name = pendingFamilyName;
+          saveState();
         }
+        pendingFamilyName = '';
+      } catch (e) {
+        if (uid !== currentUid) return;
+        console.warn('Firestore read failed:', e);
+        const text = cloudErrorText(e, 'לא הצלחנו לטעון את הנתונים');
+        showToast(text, '⚠️');
+        showAuthError(text);
       }
 
-      fetchCurrentParasha();
-      const savedUser = localStorage.getItem('shabbat_plus_last_user');
-      const hasMembers = (state.familyProfile.members || []).length > 0;
-      if (!hasMembers) {
-        renderFamilySetupUI();
-        showStep('stepSetup');
+      // בלי ענן ובלי עותק מקומי לא פותחים מסך הקמה ריק: הנתונים קיימים, רק לא נטענו
+      if (cloudReady || state.familyProfile.members.length) routeAfterLoad();
+
+      unsubscribeCloud = onSnapshot(ref, onCloudSnapshot, (e) => {
+        console.warn('Cloud listener stopped:', e);
+        cloudReady = false;
+        showToast(cloudErrorText(e, 'הסנכרון נעצר'), '⚠️');
+      });
+    }
+
+    function routeAfterLoad() {
+      accountOpened = true;
+      $('authErrorMsg').classList.add('hidden');
+      const members = state.familyProfile.members;
+      if (!members.length) {
+        openSetup();
         return;
       }
-
-      if (savedUser && state.familyProfile.members.some(m => m.name === savedUser)) {
+      const savedUser = localStorage.getItem('shabbat_plus_last_user');
+      if (savedUser && members.some(m => m.name === savedUser)) {
         currentUser = savedUser;
         openMainApp();
         showToast(`נכנסת אוטומטית למשתמש: ${savedUser} 👋`, '✨');
       } else {
         renderStep1();
         showStep('step1');
-        showToast('נכנסת אוטומטית לפרופיל המשפחתי 👋', '✨');
       }
     }
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        currentUid = user.uid;
-        loadCloudAndOpen();
-      } else {
-        currentUid = null;
-        showStep('step0');
+        openAccount(user);
+        return;
       }
+      stopCloudSync();
+      clearInterval(timerInterval);
+      timerInterval = null;
+      currentUid = null;
+      currentUser = null;
+      state = defaultState();
+      showStep('step0');
     });
+
+    function openSetup() {
+      if (!setupBackup) setupBackup = clone(state.familyProfile);
+      renderFamilySetupUI();
+      showStep('stepSetup');
+    }
+
+    function readSetupInputs() {
+      const fp = state.familyProfile;
+      fp.homeLocation = $('homeLocationInput').value.trim();
+      fp.roles.cook = $('roleCookInput').value.trim();
+      fp.roles.clean = $('roleCleanInput').value.trim();
+      fp.roles.bake = $('roleBakeInput').value.trim();
+      fp.roles.dishes = $('roleDishesInput').value.trim();
+    }
+
+    // ציור מחדש תוך כדי עריכה, בלי לאבד שדות שכבר מולאו
+    function refreshSetupUI() {
+      readSetupInputs();
+      renderFamilySetupUI();
+    }
 
     function renderFamilySetupUI() {
       const fp = state.familyProfile;
@@ -671,9 +1002,13 @@
       const name = $('newMemberNameInput').value.trim();
       const emoji = $('newMemberRoleInput').value;
       if (!name) return;
+      if (state.familyProfile.members.some(m => m.name === name)) {
+        showToast('כבר יש בן בית בשם הזה. הוסיפו כינוי כדי להבדיל', '⚠️');
+        return;
+      }
       state.familyProfile.members.push({ name, emoji });
       $('newMemberNameInput').value = '';
-      renderFamilySetupUI();
+      refreshSetupUI();
     });
 
     $('addParentBtn')?.addEventListener('click', () => {
@@ -683,7 +1018,7 @@
       state.familyProfile.parents.push({ id: `p_${Date.now()}`, name, address });
       $('newParentNameInput').value = '';
       $('newParentAddressInput').value = '';
-      renderFamilySetupUI();
+      refreshSetupUI();
     });
 
     $('addCustomRoleBtn')?.addEventListener('click', () => {
@@ -694,7 +1029,7 @@
       state.familyProfile.roles.custom.push({ label, person: person || 'כולם' });
       $('customRoleLabelInput').value = '';
       $('customRolePersonInput').value = '';
-      renderFamilySetupUI();
+      refreshSetupUI();
     });
 
     $('addCustomTabBtn')?.addEventListener('click', () => {
@@ -703,22 +1038,23 @@
       if (!label) return;
       const id = `tab_${Date.now()}`;
       state.familyProfile.customTabs.push({ id, emoji, label });
-      state.customLists[id] = [];
       $('newTabLabelInput').value = '';
-      renderFamilySetupUI();
+      refreshSetupUI();
     });
 
     $('saveSetupBtn')?.addEventListener('click', async () => {
-      state.familyProfile.homeLocation = $('homeLocationInput').value.trim() || 'ברוכין';
-      state.familyProfile.roles.cook = $('roleCookInput').value.trim();
-      state.familyProfile.roles.clean = $('roleCleanInput').value.trim();
-      state.familyProfile.roles.bake = $('roleBakeInput').value.trim();
-      state.familyProfile.roles.dishes = $('roleDishesInput').value.trim();
+      readSetupInputs();
+      if (!state.familyProfile.homeLocation) state.familyProfile.homeLocation = 'ברוכין';
       if ((state.familyProfile.members || []).length === 0) {
         showToast('הוסיפו לפחות בן בית אחד כדי להמשיך', '⚠️');
         return;
       }
-      await saveState();
+      setupBackup = null;
+      const tabIds = state.familyProfile.customTabs.map(t => t.id);
+      Object.keys(state.customLists).forEach(id => { if (!tabIds.includes(id)) delete state.customLists[id]; });
+      const where = state.shabbatInfo.locationType;
+      if (where !== 'home' && where !== 'other' && !state.familyProfile.parents.some(p => p.id === where)) state.shabbatInfo.locationType = 'home';
+      saveState();
       showToast('הגדרות המשפחה נשמרו! ✅');
       if (currentUser && state.familyProfile.members.some(m => m.name === currentUser)) {
         openMainApp();
@@ -728,7 +1064,11 @@
       }
     });
 
-    $('cancelSetupBtn')?.addEventListener('click', () => openMainApp());
+    $('cancelSetupBtn')?.addEventListener('click', () => {
+      if (setupBackup) state.familyProfile = setupBackup;
+      setupBackup = null;
+      openMainApp();
+    });
 
     function renderStep1() {
       $('step1FamilyName').textContent = state.familyProfile.name || 'המשפחה שלנו';
@@ -741,22 +1081,22 @@
     }
 
     $('openSetupFromStep1Btn')?.addEventListener('click', () => {
-      renderFamilySetupUI();
-      showStep('stepSetup');
+      openSetup();
     });
 
     const handleLogout = async () => {
       localStorage.removeItem('shabbat_plus_last_user');
-      currentUser = null;
-      await signOut(auth);
-      showStep('step0');
+      try {
+        await signOut(auth); // הניקוי והמעבר למסך הכניסה נעשים ב-onAuthStateChanged
+      } catch (e) {
+        showToast('היציאה נכשלה, נסו שוב', '⚠️');
+      }
     };
     $('logoutFromStep1Btn')?.addEventListener('click', handleLogout);
     $('logoutBtn')?.addEventListener('click', handleLogout);
 
     $('editProfileBtn')?.addEventListener('click', () => {
-      renderFamilySetupUI();
-      showStep('stepSetup');
+      openSetup();
     });
 
     $('switchUserBtn')?.addEventListener('click', () => {
@@ -776,6 +1116,7 @@
       renderTabContent();
       showStep('step2');
       startTimerLoop();
+      refreshShabbatTimes();
     }
 
     function getActiveLocationDetails() {
@@ -829,18 +1170,18 @@
           <button type="button" data-tab="${escapeHtml(t.id)}" class="tab-btn px-3.5 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${activeTab === t.id ? 'tab-btn-active' : 'bg-cream border-honey/60 text-navy hover:bg-honey/20'}">
             ${escapeHtml(t.emoji)} ${escapeHtml(t.label)}
           </button>
-          ${!t.builtin ? `<button type="button" data-remove-tab="${escapeHtml(t.id)}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-burgundy text-white text-[10px] font-black leading-none flex items-center justify-center shadow cursor-pointer">×</button>` : ''}
+          ${!t.builtin ? `<button type="button" data-remove-tab="${escapeHtml(t.id)}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-burgundy text-white text-[0.625rem] font-black leading-none flex items-center justify-center shadow cursor-pointer">×</button>` : ''}
         </div>
       `).join('');
     }
 
     function getSpotifyEmbedUrl(url) {
-      const m = String(url || '').match(/open\.spotify\.com\/(track|playlist|album)\/([a-zA-Z0-9]+)/);
+      const m = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|playlist|album|artist|episode|show)\/([a-zA-Z0-9]+)/i);
       return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : '';
     }
 
     function getYouTubeEmbedUrl(url) {
-      const m = String(url || '').match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
       return m ? `https://www.youtube.com/embed/${m[1]}` : '';
     }
 
@@ -850,7 +1191,8 @@
 
       if (activeTab === 'info') {
         const info = state.shabbatInfo;
-        const kipaUrl = getKipaUrl(loc.isHome ? state.familyProfile.homeLocation : loc.name);
+        const place = getTimesPlace();
+        const kipaUrl = getKipaUrl();
         container.innerHTML = `
           <div class="grid md:grid-cols-2 gap-4">
             <div class="glass-card rounded-3xl p-5">
@@ -858,15 +1200,16 @@
                 <h2 class="font-title text-2xl font-black text-navy">🕯️ זמני שבת ופרשה</h2>
                 <span class="bg-honey/25 text-navy text-xs font-extrabold px-3 py-1 rounded-full">${escapeHtml(info.parasha || 'פרשת השבוע')}</span>
               </div>
-              <p class="text-xs text-navy/70 mb-4">מיקום נוכחי: <strong>${escapeHtml(loc.name)}</strong></p>
+              <p class="text-xs text-navy/70 mb-1">מיקום נוכחי: <strong>${escapeHtml(loc.name)}</strong></p>
+              <p class="text-xs text-navy/70 mb-4">הזמנים מחושבים לפי: <strong>${escapeHtml(place.calc)}</strong>${place.calc !== place.label && !findPlace(place.label) ? ' (היישוב שלכם לא ברשימה, כדאי לוודא בכיפה)' : ''}</p>
               <div class="grid grid-cols-2 gap-3 mb-4">
                 <label class="bg-cream border border-honey/50 rounded-2xl p-3 text-xs font-bold">
                   כניסת שבת
-                  <input id="candleTimeInput" type="time" value="${escapeHtml(info.candleTime || '17:20')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
+                  <input id="candleTimeInput" type="time" value="${escapeHtml(info.candleTime || '')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
                 </label>
                 <label class="bg-cream border border-honey/50 rounded-2xl p-3 text-xs font-bold">
                   יציאת שבת
-                  <input id="havdalahTimeInput" type="time" value="${escapeHtml(info.havdalahTime || '18:22')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
+                  <input id="havdalahTimeInput" type="time" value="${escapeHtml(info.havdalahTime || '')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
                 </label>
               </div>
               <a href="${kipaUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl hover:bg-burgundy transition">
@@ -936,7 +1279,7 @@
                     <div class="bg-cream border border-honey/50 rounded-2xl p-3">
                       <div class="flex items-center justify-between gap-2 mb-2">
                         <span class="text-xs font-extrabold text-navy">${escapeHtml(wk.label)} (${wk.meals.length} מנות)</span>
-                        <button type="button" data-pull-week="${wi}" class="bg-navy text-ivory text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">+ משוך כל השבוע</button>
+                        <button type="button" data-pull-week="${wi}" class="bg-navy text-ivory text-[0.6875rem] font-bold px-2.5 py-1 rounded-lg cursor-pointer">+ משוך כל השבוע</button>
                       </div>
                       <div class="flex flex-wrap gap-1.5">
                         ${wk.meals.map((m, mi) => `
@@ -968,10 +1311,10 @@
                         <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                           <input type="checkbox" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                           <span class="font-extrabold text-sm ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
-                          ${m.addedBy ? `<span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(m.addedBy)}</span>` : ''}
+                          ${m.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(m.addedBy)}</span>` : ''}
                         </label>
                         <div class="flex items-center gap-2">
-                          ${m.recipeUrl ? `<a href="${escapeHtml(m.recipeUrl)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">מתכון ↗</a>` : ''}
+                          ${safeUrl(m.recipeUrl) ? `<a href="${escapeHtml(safeUrl(m.recipeUrl))}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">מתכון ↗</a>` : ''}
                           <button type="button" data-del-item="meals:${idx}" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
                         </div>
                       </div>
@@ -999,7 +1342,7 @@
                 <div class="mt-4 bg-cream border border-honey/50 rounded-2xl p-4">
                   <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-extrabold text-navy">🧺 מה צריך למתכונים שלכם (${neededItems.length})</span>
-                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">סנכרן למצרים 🛒</button>
+                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">סנכרן למצרכים 🛒</button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
@@ -1048,7 +1391,7 @@
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                       <input type="checkbox" data-toggle-item="clothes:${realIdx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                       <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                      <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.forMember || item.addedBy || 'כולם')}</span>
+                      <span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.forMember || item.addedBy || 'כולם')}</span>
                     </label>
                     <button type="button" data-del-item="clothes:${realIdx}" class="text-burgundy font-bold text-xs cursor-pointer">✕</button>
                   </div>
@@ -1076,7 +1419,7 @@
               </div>
               <div class="flex gap-2">
                 <a href="https://calendar.2net.co.il/" target="_blank" rel="noopener" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-3 py-2 rounded-xl">לוח עברי 2net ↗</a>
-                <a href="${getKipaUrl(loc.isHome ? state.familyProfile.homeLocation : loc.name)}" target="_blank" rel="noopener" class="bg-navy text-ivory text-xs font-extrabold px-3 py-2 rounded-xl">זמני שבת בכיפה ↗</a>
+                <a href="${getKipaUrl()}" target="_blank" rel="noopener" class="bg-navy text-ivory text-xs font-extrabold px-3 py-2 rounded-xl">זמני שבת בכיפה ↗</a>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
@@ -1089,9 +1432,9 @@
                   <div class="rounded-2xl p-3 border text-center ${isShabbat ? 'bg-navy text-ivory border-navy' : isToday ? 'bg-honey/25 border-honey border-2' : 'bg-white border-honey/40'}">
                     <div class="text-xs font-extrabold ${isShabbat ? 'text-honey' : 'text-navy/70'}">${dn}</div>
                     <div class="text-xl font-black my-1">${d.getDate()}/${d.getMonth() + 1}</div>
-                    <div class="text-[11px] font-bold ${isShabbat ? 'text-ivory/85' : 'text-navy/70'}">${heFmt.format(d)}</div>
-                    ${isToday ? '<span class="inline-block mt-1 text-[10px] font-black bg-navy text-white px-2 py-0.5 rounded-full">היום</span>' : ''}
-                    ${isShabbat ? '<span class="inline-block mt-1 text-[10px] font-black bg-honey text-navy px-2 py-0.5 rounded-full">🕯️ שבת</span>' : ''}
+                    <div class="text-[0.6875rem] font-bold ${isShabbat ? 'text-ivory/85' : 'text-navy/70'}">${heFmt.format(d)}</div>
+                    ${isToday ? '<span class="inline-block mt-1 text-[0.625rem] font-black bg-navy text-white px-2 py-0.5 rounded-full">היום</span>' : ''}
+                    ${isShabbat ? '<span class="inline-block mt-1 text-[0.625rem] font-black bg-honey text-navy px-2 py-0.5 rounded-full">🕯️ שבת</span>' : ''}
                   </div>
                 `;
               }).join('')}
@@ -1127,7 +1470,7 @@
                     <div class="flex items-center justify-between gap-2 mb-2">
                       <span class="font-extrabold text-sm text-navy">⭐ ${escapeHtml(s.title)}</span>
                       <div class="flex gap-2">
-                        ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2.5 py-1 rounded-lg">פתח ↗</a>` : ''}
+                        ${safeUrl(s.url) ? `<a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2.5 py-1 rounded-lg">פתח ↗</a>` : ''}
                         <button type="button" data-del-music="${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
                       </div>
                     </div>
@@ -1161,7 +1504,7 @@
                   <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                     <input type="checkbox" data-toggle-item="${escapeHtml(activeTab)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                     <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                    ${item.addedBy ? `<span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : ''}
+                    ${item.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : ''}
                   </label>
                   <button type="button" data-del-item="${escapeHtml(activeTab)}:${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
                 </div>
@@ -1197,9 +1540,9 @@
           if (el) el.textContent = `⏱️ ${formatRemaining(t.endTime)}`;
           return true;
         });
-        if (changed && activeTab === 'meals') {
+        if (changed) {
           saveState();
-          renderTabContent();
+          if (activeTab === 'meals') refreshTabKeepingInputs();
         }
       }, 1000);
     }
@@ -1210,27 +1553,27 @@
 
       if (t.dataset.robotVac !== undefined) {
         state.familyProfile.roles.hasRobotVac = t.dataset.robotVac === 'true';
-        renderFamilySetupUI();
+        refreshSetupUI();
         return;
       }
       if (t.dataset.delMember !== undefined) {
         state.familyProfile.members.splice(Number(t.dataset.delMember), 1);
-        renderFamilySetupUI();
+        refreshSetupUI();
         return;
       }
       if (t.dataset.delParent !== undefined) {
         state.familyProfile.parents.splice(Number(t.dataset.delParent), 1);
-        renderFamilySetupUI();
+        refreshSetupUI();
         return;
       }
       if (t.dataset.delRole !== undefined) {
         state.familyProfile.roles.custom.splice(Number(t.dataset.delRole), 1);
-        renderFamilySetupUI();
+        refreshSetupUI();
         return;
       }
       if (t.dataset.delSetupTab !== undefined) {
         state.familyProfile.customTabs.splice(Number(t.dataset.delSetupTab), 1);
-        renderFamilySetupUI();
+        refreshSetupUI();
         return;
       }
       if (t.dataset.pickUser) {
@@ -1250,7 +1593,7 @@
         state.familyProfile.customTabs = state.familyProfile.customTabs.filter(x => x.id !== id);
         delete state.customLists[id];
         if (activeTab === id) activeTab = 'info';
-        await saveState();
+        saveState();
         renderTabsBar();
         renderTabContent();
         showToast('הלשונית הוסרה', '🗑️');
@@ -1258,15 +1601,16 @@
       }
       if (t.dataset.setLoc) {
         state.shabbatInfo.locationType = t.dataset.setLoc;
-        await saveState();
+        saveState();
         renderHeaderLocation();
         renderTabsBar();
         renderTabContent();
+        refreshShabbatTimes();
         return;
       }
       if (t.dataset.setGuests !== undefined) {
         state.shabbatInfo.hasGuests = t.dataset.setGuests === 'true';
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
@@ -1281,13 +1625,13 @@
           done: false,
           addedBy: currentUser
         });
-        await saveState();
+        saveState();
         renderTabContent();
         showToast('המנה נוספה! 🍽️');
         return;
       }
       if (t.id === 'syncIngredientsBtn') {
-        const existing = new Set((state.lists.shopping || []).map(x => x.title.toLowerCase()));
+        const existing = new Set((state.lists.shopping || []).map(x => String(x.title || '').toLowerCase()));
         let added = 0;
         (state.lists.meals || []).forEach(m => {
           String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
@@ -1298,7 +1642,7 @@
             }
           });
         });
-        await saveState();
+        saveState();
         showToast(added ? `סונכרנו ${added} מצרכים לרשימת הקניות! 🛒` : 'כל המצרכים כבר מופיעים ברשימה', '✅');
         return;
       }
@@ -1311,7 +1655,7 @@
           label: `${state.shabbatInfo.parasha || 'שבוע'} (${new Date().toLocaleDateString('he-IL')})`,
           meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '' }))
         });
-        await saveState();
+        saveState();
         renderTabContent();
         showToast('השבוע נשמר בארכיון! 📚');
         return;
@@ -1320,7 +1664,7 @@
         const wk = state.archiveWeeks[Number(t.dataset.pullWeek)];
         if (wk) {
           wk.meals.forEach((m, i) => state.lists.meals.push({ id: `m_${Date.now()}_${i}`, ...m, done: false, addedBy: currentUser }));
-          await saveState();
+          saveState();
           renderTabContent();
           showToast('כל מנות השבוע נמשכו בהצלחה! ✨');
         }
@@ -1331,7 +1675,7 @@
         const m = state.archiveWeeks[wi]?.meals[mi];
         if (m) {
           state.lists.meals.push({ id: `m_${Date.now()}`, ...m, done: false, addedBy: currentUser });
-          await saveState();
+          saveState();
           renderTabContent();
           showToast(`המנה "${m.title}" נוספה! 🍽️`);
         }
@@ -1347,20 +1691,20 @@
           return;
         }
         state.timers.push({ id: `t_${Date.now()}`, mealId: id, title: t.dataset.timerTitle, endTime: Date.now() + totalMins * 60000 });
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
       if (t.dataset.quickTimer) {
         const mins = Number(t.dataset.mins || 10);
         state.timers.push({ id: `t_${Date.now()}`, mealId: t.dataset.quickTimer, title: t.dataset.timerTitle, endTime: Date.now() + mins * 60000 });
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
       if (t.dataset.stopTimer) {
         state.timers = state.timers.filter(x => x.id !== t.dataset.stopTimer);
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
@@ -1373,7 +1717,7 @@
         const title = $('clothesItemInput').value.trim();
         if (!title) return;
         state.lists.clothes.push({ id: `c_${Date.now()}`, title, forMember: $('clothesForInput').value, done: false, addedBy: currentUser });
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
@@ -1383,13 +1727,13 @@
         if (!title) return;
         if (!state.musicByUser[currentUser]) state.musicByUser[currentUser] = [];
         state.musicByUser[currentUser].push({ title, url });
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
       if (t.dataset.delMusic !== undefined) {
         state.musicByUser[currentUser].splice(Number(t.dataset.delMusic), 1);
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
@@ -1398,7 +1742,7 @@
         if (!title) return;
         const target = (activeTab in state.lists) ? state.lists[activeTab] : (state.customLists[activeTab] = state.customLists[activeTab] || []);
         target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser });
-        await saveState();
+        saveState();
         renderTabContent();
         return;
       }
@@ -1407,7 +1751,7 @@
         const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
         if (target) {
           target.splice(Number(idx), 1);
-          await saveState();
+          saveState();
           renderTabContent();
         }
       }
@@ -1420,15 +1764,15 @@
         const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
         if (target?.[Number(idx)]) {
           target[Number(idx)].done = el.checked;
-          await saveState();
+          saveState();
           renderTabContent();
         }
         return;
       }
-      if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; await saveState(); }
-      if (el.id === 'havdalahTimeInput') { state.shabbatInfo.havdalahTime = el.value; await saveState(); }
-      if (el.id === 'guestsNoteInput') { state.shabbatInfo.guestsNote = el.value; await saveState(); }
-      if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; await saveState(); renderHeaderLocation(); }
+      if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); }
+      if (el.id === 'havdalahTimeInput') { state.shabbatInfo.havdalahTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); }
+      if (el.id === 'guestsNoteInput') { state.shabbatInfo.guestsNote = el.value; saveState(); }
+      if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; saveState(); renderHeaderLocation(); refreshShabbatTimes(); }
       if (el.id === 'activeLocAddressInput') {
         if (state.shabbatInfo.locationType === 'other') {
           state.shabbatInfo.otherAddress = el.value.trim();
@@ -1436,9 +1780,10 @@
           const p = (state.familyProfile.parents || []).find(x => x.id === state.shabbatInfo.locationType);
           if (p) p.address = el.value.trim();
         }
-        await saveState();
+        saveState();
         renderHeaderLocation();
         renderTabContent();
+        refreshShabbatTimes();
       }
     });
   </script>
