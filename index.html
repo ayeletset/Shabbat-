@@ -94,6 +94,12 @@
         <button type="button" id="authModeSignupBtn" class="py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer">משתמש חדש</button>
       </div>
 
+      <!-- הסבר: חשבון אחד לכל המשפחה -->
+      <div class="bg-honey/20 border-2 border-honey rounded-2xl p-3.5 mb-4 text-sm text-navy leading-relaxed">
+        <p class="font-extrabold mb-1">👨‍👩‍👧‍👦 חשבון אחד לכל המשפחה</p>
+        <p id="sharedAccountNote"></p>
+      </div>
+
       <form id="authForm" class="space-y-3.5">
         <div id="familyNameWrap" class="hidden">
           <label class="block text-xs font-extrabold text-navy mb-1">שם המשפחה / פרופיל</label>
@@ -228,6 +234,10 @@
       <h2 class="font-title text-3xl font-black text-navy mb-1">מי נכנס עכשיו?</h2>
       <p id="step1FamilyName" class="text-sm text-navy/65 mb-6 font-medium"></p>
       <div id="pickUserGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6"></div>
+      <p class="bg-honey/20 border border-honey rounded-2xl p-3 mb-5 text-xs text-navy leading-relaxed">
+        📱 רוצים לצרף עוד מכשיר? היכנסו בו דרך "משתמש קיים" עם אותו מייל ואותה סיסמה:
+        <strong id="step1Email" dir="ltr" class="inline-block break-all"></strong>
+      </p>
       <div class="flex items-center justify-center gap-3 text-xs">
         <button type="button" id="openSetupFromStep1Btn" class="bg-cream border border-honey/60 text-navy font-extrabold px-4 py-2 rounded-xl cursor-pointer">⚙️ הגדרות משפחה</button>
         <button type="button" id="logoutFromStep1Btn" class="text-burgundy font-extrabold px-4 py-2 rounded-xl hover:bg-burgundy/10 cursor-pointer">יציאה</button>
@@ -770,7 +780,14 @@
       applyScale();
     })();
 
+    const SHARED_NOTES = {
+      login: 'כל בני הבית נכנסים עם <strong>אותו מייל ואותה סיסמה</strong>, ואז כל אחד בוחר את השם שלו. כך הרשימות מסונכרנות לכולם.',
+      signup: 'רק <strong>אחד מבני הבית</strong> נרשם כאן. מישהו במשפחה כבר נרשם? עברו ל"משתמש קיים" והיכנסו עם <strong>המייל והסיסמה שלו</strong>. הרשמה נוספת תפתח משפחה נפרדת וריקה.'
+    };
+    $('sharedAccountNote').innerHTML = SHARED_NOTES.login;
+
     $('authModeLoginBtn')?.addEventListener('click', () => {
+      $('sharedAccountNote').innerHTML = SHARED_NOTES.login;
       authMode = 'login';
       $('authModeLoginBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer';
       $('authModeSignupBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer';
@@ -780,6 +797,7 @@
     });
 
     $('authModeSignupBtn')?.addEventListener('click', () => {
+      $('sharedAccountNote').innerHTML = SHARED_NOTES.signup;
       authMode = 'signup';
       $('authModeSignupBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer';
       $('authModeLoginBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer';
@@ -1071,6 +1089,7 @@
     });
 
     function renderStep1() {
+      $('step1Email').textContent = auth.currentUser?.email || '';
       $('step1FamilyName').textContent = state.familyProfile.name || 'המשפחה שלנו';
       $('pickUserGrid').innerHTML = (state.familyProfile.members || []).map((m, i) => `
         <button type="button" data-pick-user="${escapeHtml(m.name)}" class="glass-card rounded-2xl p-4 flex flex-col items-center gap-2 hover:scale-[1.03] transition cursor-pointer border-2" style="border-color:${USER_COLORS[i % USER_COLORS.length]}">
