@@ -206,6 +206,9 @@
       <span id="canEditBadge" class="text-[11px] font-extrabold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
         ✏️ מצב עריכה מלא
       </span>
+      <span id="cloudSyncBadge" class="text-[11px] font-extrabold bg-sky-100 text-sky-700 px-2.5 py-1 rounded-full">
+        🔄 מסנכרן ענן...
+      </span>
     </div>
 
     <!-- Navigation Tabs -->
@@ -228,6 +231,7 @@
     function createStarterData() {
       return {
         profileName: '',
+        profilePass: '',
         email: '',
         currentUser: null,
         location: 'ברוכין',
@@ -286,6 +290,9 @@
         localStorage.setItem(getStorageKey(state.email), JSON.stringify(state));
         if (state.email) {
           localStorage.setItem('shabbat_plus_last_email', state.email.trim().toLowerCase());
+        }
+        if (window.__cloudSync && typeof window.__cloudSync.push === 'function' && state.email) {
+          window.__cloudSync.push(state.email, state);
         }
       } catch (e) {
         console.warn('Storage save error:', e);
@@ -478,97 +485,128 @@
     }
 
     // Event Listeners
-    document.getElementById('profileLoginBtn').addEventListener('click', () => {
+    document.getElementById('profileLoginBtn').addEventListener('click', async () => {
       const name = document.getElementById('profileNameInput').value.trim();
+      const pass = document.getElementById('profilePassInput').value.trim();
       const email = document.getElementById('profileEmailInput').value.trim().toLowerCase();
-      if (!name || !email) {
-        showToast('יש למלא שם משפחה ומייל', '⚠️');
+      if (!name || !pass || !email) {
+        showToast('יש למלא שם משפחה, סיסמה ומייל', '⚠️');
         return;
       }
+
+      // Check cloud first for shared profile across devices
+      let cloudData = null;
+      if (window.__cloudSync && typeof window.__cloudSync.fetch === 'function') {
+        cloudData = await window.__cloudSync.fetch(email);
+      }
+
+      if (cloudData) {
+        if (cloudData.profileName && cloudData.profileName !== name) {
+          showToast('שם המשפחה אינו תואם לפרופיל הקיים במייל זה', '⚠️');
+          return;
+        }
+        if (cloudData.profilePass && cloudData.profilePass !== pass) {
+          showToast('הסיסמה אינה תואמת לפרופיל הקיים במייל זה', '⚠️');
+          return;
+        }
+        state = Object.assign(createStarterData(), cloudData);
+        state.email = email;
+        saveState();
+        if (window.__cloudSync) window.__cloudSync.listen(email);
+        showToast('מחובר לפרופיל המשותף בענן! ☁️');
+        showStep(state.familyProfile?.members?.length ? 'step1' : 'stepSetup');
+        return;
+      }
+
       const existed = loadStateByEmail(email);
-      state.profileName = name;
-      state.email = email;
+      if (existed) {
+        if ((state.profileName && state.profileName !== name) || (state.profilePass && state.profilePass !== pass)) {
+          showToast('השם או הסיסמה אינם תואמים לנתונים השמורים במכשיר', '⚠️');
+          return;
+        }
+      } else {
+        state.profileName = name;
+        state.profilePass = pass;
+        state.email = email;
+      }
       saveState();
-      showToast(existed ? 'הנתונים שלך נטענו בהצלחה!' : 'פרופיל חדש נוצר!');
+      if (window.__cloudSync) window.__cloudSync.listen(email);
+      showToast(existed ? 'הנתונים שלך נטענו בהצלחה!' : 'פרופיל חדש נוצר ומחובר לענן!');
       showStep(existed ? 'step1' : 'stepSetup');
     });
 
     document.getElementById('setupAddMemberBtn').addEventListener('click', () => {
       const inp = document.getElementById('setupNewMemberName');
-      const val = inp.value.trim();
-      if (!val) return;
-      state.familyProfile.members.push({ name: val, emoji: '👤' });
+      const name = inp.value.trim();
+      if (!name) return;
+      state.familyProfile.members.push({ name, emoji: '👤' });
       inp.value = '';
       renderFamilySetupUI();
     });
 
     document.getElementById('setupAddParentBtn').addEventListener('click', () => {
       const inp = document.getElementById('setupNewParentName');
-      const val = inp.value.trim();
-      if (!val) return;
-      state.familyProfile.parentsList.push(val);
+      const name = inp.value.trim();
+      if (!name) return;
+      state.familyProfile.parentsList.push(name);
       inp.value = '';
       renderFamilySetupUI();
     });
 
     document.getElementById('setupAddTabBtn').addEventListener('click', () => {
       const inp = document.getElementById('setupNewTabName');
-      const val = inp.value.trim();
-      if (!val) return;
+      const label = inp.value.trim();
+      if (!label) return;
       if (!Array.isArray(state.familyProfile.customTabs)) state.familyProfile.customTabs = [];
-      const id = 'custom_' + Date.now();
-      state.familyProfile.customTabs.push({ id, label: val, emoji: '📌' });
-      if (!state.customTabData) state.customTabData = {};
-      state.customTabData[id] = [];
+      state.familyProfile.customTabs.push({ id: 'tab_' + Date.now(), label, emoji: '📌' });
       inp.value = '';
       renderFamilySetupUI();
     });
 
-    document.getElementById('backTo0Btn').addEventListener('click', () => showStep('step0'));
+    document.getElementById('backTo0Btn')?.addEventListener('click', () => showStep('step0'));
 
-    document.getElementById('saveFamilySetupBtn').addEventListener('click', () => {
+    document.getElementById('saveFamilySetupBtn')?.addEventListener('click', () => {
+      state.familyProfile.roles = {
+        cleaner: document.getElementById('roleCleanerSelect')?.value || 'כולם',
+        cook: document.getElementById('roleCookSelect')?.value || 'כולם',
+        dishes: document.getElementById('roleDishesSelect')?.value || 'כולם'
+      };
+      document.querySelectorAll('[data-feat]').forEach(cb => {
+        state.familyProfile.features[cb.dataset.feat] = cb.checked;
+      });
+      document.querySelectorAll('[data-parent-idx]').forEach(inp => {
+        const idx = parseInt(inp.dataset.parentIdx, 10);
+        if (!Number.isNaN(idx)) state.familyProfile.parentsList[idx] = inp.value.trim();
+      });
+      state.familyProfile.parentsList = state.familyProfile.parentsList.filter(Boolean);
+      saveState();
       if (!state.familyProfile.members.length) {
         showToast('הוסיפו לפחות בן/בת בית אחד', '⚠️');
         return;
       }
-      state.familyProfile.roles = {
-        cleaner: document.getElementById('roleCleanerSelect').value,
-        cook: document.getElementById('roleCookSelect').value,
-        dishes: document.getElementById('roleDishesSelect').value
-      };
-      const parents = [];
-      document.querySelectorAll('[data-parent-idx]').forEach(inp => {
-        if (inp.value.trim()) parents.push(inp.value.trim());
-      });
-      state.familyProfile.parentsList = parents;
-      document.querySelectorAll('[data-feat]').forEach(cb => {
-        state.familyProfile.features[cb.dataset.feat] = cb.checked;
-      });
-      saveState();
-      showToast('הגדרות המשפחה נשמרו!');
       showStep('step1');
     });
 
-    document.getElementById('openSetupBtn').addEventListener('click', () => showStep('stepSetup'));
-    document.getElementById('editProfileBtn').addEventListener('click', () => {
+    document.getElementById('openSetupBtn')?.addEventListener('click', () => showStep('stepSetup'));
+    document.getElementById('editProfileBtn')?.addEventListener('click', () => {
       document.getElementById('onboardingOverlay').classList.remove('hidden');
       showStep('stepSetup');
     });
-    document.getElementById('logoutBtn').addEventListener('click', () => {
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
       document.getElementById('onboardingOverlay').classList.remove('hidden');
       showStep('step1');
     });
-
-    document.getElementById('enterAppBtn').addEventListener('click', () => {
+    document.getElementById('enterAppBtn')?.addEventListener('click', () => {
       state.location = onboardLoc;
+      if (onboardLoc === 'אחר') {
+        state.customLocation = document.getElementById('onboardCustomLocInput').value.trim();
+      }
       saveState();
       renderApp();
     });
-
-    document.getElementById('locationSelect').addEventListener('change', (e) => {
+    document.getElementById('locationSelect')?.addEventListener('change', (e) => {
       state.location = e.target.value;
       saveState();
-      showToast('מיקום השבת עודכן');
     });
 
     document.addEventListener('click', (e) => {
@@ -657,6 +695,7 @@
       try {
         const lastEmail = localStorage.getItem('shabbat_plus_last_email');
         if (lastEmail && loadStateByEmail(lastEmail)) {
+          if (window.__cloudSync) window.__cloudSync.listen(lastEmail);
           if (state.currentUser && state.familyProfile && state.familyProfile.members.length > 0) {
             renderApp();
           } else if (state.familyProfile && state.familyProfile.members.length > 0) {
@@ -669,6 +708,123 @@
         console.warn('Auto-restore failed:', e);
       }
     })();
+
+    // Bridge for cloud real-time updates
+    window.__applyCloudState = function(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return;
+      const keepUser = state.currentUser;
+      state = Object.assign(createStarterData(), remoteData);
+      if (keepUser) state.currentUser = keepUser;
+      try {
+        localStorage.setItem(getStorageKey(state.email), JSON.stringify(state));
+      } catch (e) {}
+      if (!document.getElementById('mainApp').classList.contains('hidden')) {
+        renderApp();
+      }
+    };
+  </script>
+
+  <!-- Firebase Realtime Cloud Sync across multiple devices -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const badge = () => document.getElementById('cloudSyncBadge');
+    let db = null;
+    let auth = null;
+    let userReady = false;
+    let unsub = null;
+    let isApplyingRemote = false;
+
+    function safeKey(email) {
+      return (email || 'default').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+
+    async function initCloud() {
+      try {
+        const defaultCfg = {
+          apiKey: "AIzaSyCh_YWsPS2gIqowbe--U_377E5owYm2gnQ",
+          authDomain: "shabbat-a37fd.firebaseapp.com",
+          projectId: "shabbat-a37fd",
+          storageBucket: "shabbat-a37fd.firebasestorage.app",
+          messagingSenderId: "81102388299",
+          appId: "1:81102388299:web:953c14c0e284ac8b0ea1ce",
+          measurementId: "G-63KR7CWVC5"
+        };
+        const cfg = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultCfg;
+        if (!cfg) {
+          if (badge()) badge().textContent = '💾 מצב מקומי';
+          return;
+        }
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        userReady = Boolean(auth.currentUser);
+        if (badge()) badge().textContent = userReady ? '☁️ מסונכרן בזמן אמת' : '💾 מצב מקומי';
+
+        // Start listening if email is already loaded
+        const lastEmail = localStorage.getItem('shabbat_plus_last_email');
+        if (userReady && lastEmail) {
+          window.__cloudSync.listen(lastEmail);
+        }
+      } catch (e) {
+        console.warn('Cloud sync init skipped:', e);
+        if (badge()) badge().textContent = '💾 מצב מקומי';
+      }
+    }
+
+    window.__cloudSync = {
+      async fetch(email) {
+        if (!userReady || !db || !email) return null;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+          const snap = await getDoc(ref);
+          return snap.exists() ? snap.data() : null;
+        } catch (e) {
+          console.warn('Cloud fetch error:', e);
+          return null;
+        }
+      },
+      async push(email, data) {
+        if (!userReady || !db || !email || isApplyingRemote) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+          await setDoc(ref, { ...data, updatedAt: Date.now() }, { merge: true });
+          if (badge()) badge().textContent = '☁️ נשמר בענן';
+        } catch (e) {
+          console.warn('Cloud push error:', e);
+        }
+      },
+      listen(email) {
+        if (!userReady || !db || !email) return;
+        if (unsub) { unsub(); unsub = null; }
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shabbat_profiles', safeKey(email));
+        unsub = onSnapshot(ref, (snap) => {
+          if (!snap.exists()) return;
+          isApplyingRemote = true;
+          try {
+            if (typeof window.__applyCloudState === 'function') {
+              window.__applyCloudState(snap.data());
+            }
+            if (badge()) badge().textContent = '☁️ מסונכרן בזמן אמת';
+          } finally {
+            setTimeout(() => { isApplyingRemote = false; }, 150);
+          }
+        }, (err) => {
+          console.warn('Cloud listen error:', err);
+          if (badge()) badge().textContent = '⚠️ שגיאת סנכרון ענן';
+        });
+      }
+    };
+
+    initCloud();
   </script>
 </body>
 </html>
