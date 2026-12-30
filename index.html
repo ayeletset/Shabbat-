@@ -194,6 +194,9 @@
         <button id="logoutBtn" class="bg-blush hover:bg-red-100 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
           החלף משתמש
         </button>
+        <button id="signOutAccountBtn" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+          יציאה
+        </button>
       </div>
     </header>
 
@@ -596,6 +599,23 @@
       document.getElementById('onboardingOverlay').classList.remove('hidden');
       showStep('step1');
     });
+    document.getElementById('signOutAccountBtn')?.addEventListener('click', () => {
+      // Save current state before signing out
+      saveState();
+      if (window.__cloudSync && typeof window.__cloudSync.stop === 'function') {
+        window.__cloudSync.stop();
+      }
+      // Clear active session so the login screen appears, while keeping stored data intact
+      localStorage.removeItem('shabbat_plus_last_email');
+      state = createStarterData();
+      document.getElementById('profileNameInput').value = '';
+      document.getElementById('profilePassInput').value = '';
+      document.getElementById('profileEmailInput').value = '';
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('onboardingOverlay').classList.remove('hidden');
+      showStep('step0');
+      showToast('יצאת מהחשבון — הנתונים שמורים ומגובים! 👋', '👋');
+    });
     document.getElementById('enterAppBtn')?.addEventListener('click', () => {
       state.location = onboardLoc;
       if (onboardLoc === 'אחר') {
@@ -821,6 +841,9 @@
           console.warn('Cloud listen error:', err);
           if (badge()) badge().textContent = '⚠️ שגיאת סנכרון ענן';
         });
+      },
+      stop() {
+        if (unsub) { unsub(); unsub = null; }
       }
     };
 
