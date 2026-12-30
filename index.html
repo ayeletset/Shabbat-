@@ -1,25 +1,467 @@
-<!-- ... existing code ... -->
-      <div class="flex items-center gap-2">
-        <div class="flex items-center bg-cream border border-honey/60 rounded-xl overflow-hidden" title="הגדלה והקטנה של הכתב">
-          <button id="fontSizeDecBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א-</button>
-          <span id="fontSizeLabel" class="text-[11px] font-bold text-navy/60 px-1 select-none">100%</span>
-          <button id="fontSizeIncBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א+</button>
-        </div>
-        <button id="editProfileBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
-          ⚙️ הגדרות
-        </button>
-<!-- ... existing code ... -->
-        if (!typedName && hasMembers) {
-          showToast('נכנסת אוטומטית לפרופיל המשפחתי 👋', '✨');
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>שבת פלוס Shabbat+</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#14213D',
+            burgundy: '#6B2737',
+            honey: '#D4A373',
+            cream: '#FAF6F0',
+            ivory: '#FFFDF9'
+          },
+          fontFamily: {
+            serifHe: ['"Frank Ruhl Libre"', 'serif'],
+            sansHe: ['"Heebo"', 'sans-serif']
+          }
         }
-<!-- ... existing code ... -->
+      }
+    };
+  </script>
+  <style>
+    html { font-size: 16px; }
+    body {
+      font-family: 'Heebo', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(212, 163, 115, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(107, 39, 55, 0.12) 0%, transparent 45%),
+        linear-gradient(160deg, #fffaf2 0%, #f5ece0 52%, #ebe0cf 100%);
+      color: #14213D;
+      min-height: 100vh;
+    }
+    .font-title { font-family: 'Frank Ruhl Libre', serif; }
+    .glass-card {
+      background: rgba(255, 253, 249, 0.96);
+      border: 1.5px solid rgba(212, 163, 115, 0.55);
+      box-shadow: 0 12px 34px rgba(20, 33, 61, 0.09);
+    }
+    .tab-btn-active {
+      background: linear-gradient(135deg, #14213D 0%, #1f335c 100%);
+      color: #FFFDF9;
+      border-color: #14213D;
+      box-shadow: 0 5px 14px rgba(20, 33, 61, 0.26);
+    }
+    .hidden { display: none !important; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.25s ease-out; }
+  </style>
+</head>
+<body class="antialiased">
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-navy text-ivory px-5 py-3 rounded-2xl shadow-xl border border-honey/70 text-sm font-bold flex items-center gap-2 max-w-[92vw]">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- STEP 0: Login / Sign up -->
+  <section id="step0" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-7 w-full max-w-md animate-pop">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-navy to-burgundy text-honey text-3xl shadow-lg mb-3">🕯️</div>
+        <h1 class="font-title text-3xl sm:text-4xl font-black text-navy tracking-tight">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></h1>
+        <p class="text-sm text-navy/75 mt-1 font-medium">הסדר המשפחתי המושלם לשבת — מסונכרן לכולם</p>
+      </div>
+
+      <!-- About / Purpose Box -->
+      <div class="bg-cream/90 border border-honey/55 rounded-2xl p-3.5 mb-5 text-xs text-navy/85 leading-relaxed">
+        <p class="font-extrabold text-navy mb-1">למה האפליקציה טובה ולמי היא מיועדת? ✨</p>
+        <p>
+          <strong>שבת פלוס Shabbat+</strong> מיועדת למשפחות, זוגות ושותפים שרוצים להתכונן לשבת בנחת ובלי לשכוח כלום. במקום רשימות מפוזרות בוואטסאפ ובפתקים, הכל מרוכז ומסונכרן במקום אחד:
+        </p>
+        <ul class="mt-1.5 space-y-0.5 pr-1 font-medium">
+          <li>• תפריט ארוחות, קישורי מתכונים, מצרכים מסונכרנים וטיימרים לבישול</li>
+          <li>• זמני כניסת/יציאת שבת, פרשת השבוע ותזכורות אירוח</li>
+          <li>• ניווט מהיר ב-Waze ורשימת בגדים אישית כשמתארחים אצל ההורים</li>
+          <li>• צבע אישי לכל בן בית ומוזיקה מועדפת מ-Spotify ו-YouTube</li>
+        </ul>
+      </div>
+
+      <!-- Existing vs New User toggle -->
+      <div class="grid grid-cols-2 gap-2 p-1 bg-cream rounded-2xl border border-honey/45 mb-5">
+        <button type="button" id="authModeLoginBtn" class="py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer">משתמש קיים</button>
+        <button type="button" id="authModeSignupBtn" class="py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer">משתמש חדש</button>
+      </div>
+
+      <form id="authForm" class="space-y-3.5">
+        <div id="familyNameWrap" class="hidden">
+          <label class="block text-xs font-extrabold text-navy mb-1">שם המשפחה / פרופיל</label>
+          <input id="familyNameInput" type="text" placeholder="למשל: משפחת כהן" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">אימייל</label>
+          <input id="authEmailInput" type="email" required placeholder="name@example.com" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">סיסמה (לפחות 6 תווים)</label>
+          <input id="authPasswordInput" type="password" required minlength="6" placeholder="••••••••" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
+        </div>
+        <p id="authErrorMsg" class="hidden text-xs font-bold text-burgundy bg-burgundy/10 border border-burgundy/30 rounded-xl px-3 py-2"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full bg-gradient-to-l from-navy to-burgundy hover:opacity-95 transition text-ivory font-extrabold py-3.5 rounded-2xl shadow-md cursor-pointer">
+          כניסה למשפחה
+        </button>
+      </form>
+
+      <div class="flex items-center justify-between mt-4 text-xs">
+        <button type="button" id="forgotPasswordBtn" class="text-burgundy hover:underline font-bold cursor-pointer">שכחתי סיסמה</button>
+        <span class="text-navy/50">מאובטח עם Firebase</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP SETUP: Family profile & roles -->
+  <section id="stepSetup" class="hidden min-h-screen p-4 py-8">
+    <div class="max-w-2xl mx-auto glass-card rounded-3xl p-6 sm:p-8 animate-pop">
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div>
+          <h2 class="font-title text-3xl font-black text-navy">הגדרות המשפחה ⚙️</h2>
+          <p class="text-sm text-navy/70">הגדירו את בני הבית, ההורים, התפקידים והלשוניות שלכם</p>
+        </div>
+        <button type="button" id="cancelSetupBtn" class="hidden bg-cream border border-honey/60 text-navy text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">חזרה</button>
+      </div>
+
+      <div class="space-y-6">
+        <!-- Home location -->
+        <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
+          <label class="block text-sm font-extrabold text-navy mb-2">🏡 איפה הבית שלי? (עיר / יישוב לזמני שבת)</label>
+          <input id="homeLocationInput" type="text" placeholder="למשל: ברוכין, ירושלים, תל אביב..." class="w-full rounded-xl border border-honey/60 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+        </div>
+
+        <!-- Members -->
+        <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-navy mb-2">👨‍👩‍👧‍👦 בני הבית (לכל אחד צבע ואייקון משלו)</h3>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <input id="newMemberNameInput" type="text" placeholder="שם בן/בת המשפחה" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+            <select id="newMemberRoleInput" class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-bold">
+              <option value="👨">👨 אבא</option>
+              <option value="👩">👩 אמא</option>
+              <option value="👦">👦 בן</option>
+              <option value="👧">👧 בת</option>
+            </select>
+            <button type="button" id="addMemberBtn" class="bg-navy text-ivory text-sm font-extrabold px-4 py-2 rounded-xl cursor-pointer">+ הוסף</button>
+          </div>
+          <div id="setupMembersList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Parents / hosting locations -->
+        <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-navy mb-2">👨‍👩‍👧 שמות ומיקומי הורים / אירוח + כתובת ל-Waze</h3>
+          <div class="grid sm:grid-cols-2 gap-2 mb-3">
+            <input id="newParentNameInput" type="text" placeholder="למשל: הורים של אמא" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+            <input id="newParentAddressInput" type="text" placeholder="כתובת ל-Waze (מומלץ!)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+          </div>
+          <button type="button" id="addParentBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer mb-3">+ הוסף הורים / מיקום</button>
+          <div id="setupParentsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Household roles -->
+        <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-navy">🏠 חלוקת תפקידים בבית</h3>
+          <div class="grid sm:grid-cols-2 gap-3 text-sm">
+            <label class="flex flex-col gap-1 font-bold">
+              <span>מי יותר מבשל/ת?</span>
+              <input id="roleCookInput" type="text" placeholder="שם..." class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-normal" />
+            </label>
+            <label class="flex flex-col gap-1 font-bold">
+              <span>מי יותר מנקה?</span>
+              <input id="roleCleanInput" type="text" placeholder="שם..." class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-normal" />
+            </label>
+            <label class="flex flex-col gap-1 font-bold">
+              <span>מי יותר אופה? 🍰</span>
+              <input id="roleBakeInput" type="text" placeholder="שם..." class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-normal" />
+            </label>
+            <label class="flex flex-col gap-1 font-bold">
+              <span>מי שוטף כלים?</span>
+              <input id="roleDishesInput" type="text" placeholder="שם..." class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-normal" />
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-honey/30">
+            <span class="text-sm font-bold text-navy">יש שואב שוטף בבית? 🤖</span>
+            <div class="flex gap-2">
+              <button type="button" data-robot-vac="true" class="robot-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-honey/60 cursor-pointer">כן</button>
+              <button type="button" data-robot-vac="false" class="robot-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-honey/60 cursor-pointer">לא</button>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-honey/30">
+            <span class="block text-xs font-extrabold text-navy mb-2">הוספת תפקיד מותאם אישית (מי ... יותר?)</span>
+            <div class="flex flex-wrap gap-2 mb-2">
+              <input id="customRoleLabelInput" type="text" placeholder="למשל: מקפל כביסה" class="flex-1 min-w-[140px] rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm" />
+              <input id="customRolePersonInput" type="text" placeholder="מי?" class="w-28 rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm" />
+              <button type="button" id="addCustomRoleBtn" class="bg-navy text-ivory text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">+ הוסף</button>
+            </div>
+            <div id="customRolesList" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Custom Tabs -->
+        <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-navy mb-2">➕ לשוניות מותאמות אישית</h3>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <input id="newTabEmojiInput" type="text" value="📌" class="w-14 text-center rounded-xl border border-honey/60 bg-white py-2 text-sm" />
+            <input id="newTabLabelInput" type="text" placeholder="שם הלשונית (למשל: משחקים לשבת)" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
+            <button type="button" id="addCustomTabBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">+ הוסף לשונית</button>
+          </div>
+          <div id="setupCustomTabsList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button type="button" id="saveSetupBtn" class="w-full bg-gradient-to-l from-navy to-burgundy hover:opacity-95 transition text-ivory font-extrabold py-3.5 rounded-2xl shadow-md text-base cursor-pointer">
+          שמור והמשך לשבת פלוס ✨
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 1: Who is logging in now? -->
+  <section id="step1" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-7 w-full max-w-lg text-center animate-pop">
+      <h2 class="font-title text-3xl font-black text-navy mb-1">מי נכנס עכשיו?</h2>
+      <p id="step1FamilyName" class="text-sm text-navy/65 mb-6 font-medium"></p>
+      <div id="pickUserGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6"></div>
+      <div class="flex items-center justify-center gap-3 text-xs">
+        <button type="button" id="openSetupFromStep1Btn" class="bg-cream border border-honey/60 text-navy font-extrabold px-4 py-2 rounded-xl cursor-pointer">⚙️ הגדרות משפחה</button>
+        <button type="button" id="logoutFromStep1Btn" class="text-burgundy font-extrabold px-4 py-2 rounded-xl hover:bg-burgundy/10 cursor-pointer">יציאה</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: Main App -->
+  <div id="step2" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b-2 border-honey/45 shadow-sm">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy to-burgundy text-honey flex items-center justify-center text-xl shadow-sm">🕯️</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-title text-xl font-black text-navy leading-none">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></h1>
+              <span id="currentUserBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-cream border border-honey/60"></span>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <span id="headerLocationBadge" class="text-[11px] font-bold text-navy/70"></span>
+              <a id="headerWazeBtn" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-extrabold bg-[#33CCFF]/20 text-[#005f87] border border-[#33CCFF]/60 px-2 py-0.5 rounded-lg hover:bg-[#33CCFF]/30">🚗 Waze</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Font Size Control -->
+          <div class="flex items-center bg-cream border border-honey/60 rounded-xl overflow-hidden" title="הגדלה והקטנה של הכתב">
+            <button id="fontSizeDecBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א-</button>
+            <span id="fontSizeLabel" class="text-[11px] font-bold text-navy/60 px-1 select-none">100%</span>
+            <button id="fontSizeIncBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א+</button>
+          </div>
+          <button id="editProfileBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">⚙️ הגדרות</button>
+          <button id="switchUserBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">החלף משתמש</button>
+          <button id="logoutBtn" class="bg-burgundy/10 hover:bg-burgundy/20 text-burgundy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">יציאה</button>
+        </div>
+      </div>
+
+      <!-- Tabs Bar -->
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 pb-2.5 overflow-x-auto">
+        <div id="tabsBar" class="flex items-center gap-2 min-w-max"></div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-5">
+      <div id="tabContent" class="animate-pop"></div>
+    </main>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-PLACEHOLDER-FOR-LOCAL-PREVIEW",
+      authDomain: "shabbat-a37fd.firebaseapp.com",
+      projectId: "shabbat-a37fd",
+      storageBucket: "shabbat-a37fd.firebasestorage.app",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:placeholder"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const USER_COLORS = ['#1D4ED8', '#BE185D', '#047857', '#B45309', '#6D28D9', '#0F766E', '#B91C1C', '#4338CA'];
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const el = $('toast');
+      if (!el) return;
+      $('toastMsg').textContent = msg;
+      $('toastIcon').textContent = icon;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function getUserColor(name) {
+      const members = state.familyProfile.members || [];
+      const idx = members.findIndex(m => m.name === name);
+      if (idx >= 0) return USER_COLORS[idx % USER_COLORS.length];
+      let hash = 0;
+      const s = String(name || '');
+      for (let i = 0; i < s.length; i++) hash = s.charCodeAt(i) + ((hash << 5) - hash);
+      return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+    }
+
+    function getWazeUrl(address) {
+      return `https://waze.com/ul?q=${encodeURIComponent(address.trim())}&navigate=yes`;
+    }
+
+    function getKipaUrl(locationName) {
+      const clean = (locationName || 'ברוכין').trim();
+      return `https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/${encodeURIComponent(clean)}/`;
+    }
+
+    function defaultState() {
+      return {
+        familyProfile: {
+          name: 'המשפחה שלנו',
+          homeLocation: 'ברוכין',
+          members: [],
+          parents: [],
+          roles: { cook: '', clean: '', bake: '', dishes: '', hasRobotVac: false, custom: [] },
+          customTabs: []
+        },
+        shabbatInfo: {
+          locationType: 'home',
+          otherName: '',
+          otherAddress: '',
+          hasGuests: false,
+          guestsNote: '',
+          candleTime: '17:20',
+          havdalahTime: '18:22',
+          parasha: 'טוען פרשה...'
+        },
+        lists: {
+          meals: [],
+          shopping: [],
+          cleaning: [],
+          clothes: []
+        },
+        customLists: {},
+        archiveWeeks: [],
+        musicByUser: {},
+        timers: []
+      };
+    }
+
+    let state = defaultState();
+    let currentUid = null;
+    let currentUser = null;
+    let activeTab = 'info';
+    let authMode = 'login';
+    let clothesFilter = 'all';
+    let timerInterval = null;
+
+    function getStorageKey() {
+      return currentUid ? `shabbat_plus_${currentUid}` : 'shabbat_plus_local';
+    }
+
+    async function saveState() {
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
+        if (currentUid) {
+          await setDoc(doc(db, 'families', currentUid), state, { merge: true });
         }
       } catch (e) {
-        console.warn('Auto-restore failed:', e);
+        console.warn('Cloud save skipped/failed:', e.message);
       }
-    })();
+    }
 
-    // Font Size Control (A- / A+) saved locally per device
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...defaultState(),
+            ...parsed,
+            familyProfile: { ...defaultState().familyProfile, ...(parsed.familyProfile || {}) },
+            shabbatInfo: { ...defaultState().shabbatInfo, ...(parsed.shabbatInfo || {}) },
+            lists: { ...defaultState().lists, ...(parsed.lists || {}) },
+            customLists: parsed.customLists || {},
+            archiveWeeks: parsed.archiveWeeks || [],
+            musicByUser: parsed.musicByUser || {},
+            timers: parsed.timers || []
+          };
+        }
+      } catch (e) {
+        console.warn('Local load error:', e);
+      }
+    }
+
+    function showStep(stepId) {
+      ['step0', 'stepSetup', 'step1', 'step2'].forEach(id => {
+        const el = $(id);
+        if (el) el.classList.toggle('hidden', id !== stepId);
+      });
+    }
+
+    async function fetchCurrentParasha() {
+      try {
+        const res = await fetch('https://www.hebcal.com/shabbat?cfg=json&geonameid=295432&M=on&lg=he');
+        if (!res.ok) return;
+        const data = await res.json();
+        const parashaItem = (data.items || []).find(i => i.category === 'parashat');
+        const candles = (data.items || []).find(i => i.category === 'candles');
+        const havdalah = (data.items || []).find(i => i.category === 'havdalah');
+        if (parashaItem?.hebrew) state.shabbatInfo.parasha = parashaItem.hebrew;
+        if (candles?.date) {
+          const d = new Date(candles.date);
+          state.shabbatInfo.candleTime = d.toTimeString().slice(0, 5);
+        }
+        if (havdalah?.date) {
+          const d = new Date(havdalah.date);
+          state.shabbatInfo.havdalahTime = d.toTimeString().slice(0, 5);
+        }
+        if (activeTab === 'info' || activeTab === 'calendar') renderTabContent();
+      } catch (e) {
+        if (!state.shabbatInfo.parasha || state.shabbatInfo.parasha === 'טוען פרשה...') {
+          state.shabbatInfo.parasha = 'פרשת השבוע';
+        }
+      }
+    }
+
     (function initFontSizeControl() {
       const STORAGE_KEY = 'shabbat_plus_font_scale';
       const MIN_SCALE = 0.85;
@@ -32,18 +474,18 @@
 
       function applyScale() {
         document.documentElement.style.fontSize = `${(BASE_PX * scale).toFixed(1)}px`;
-        const lbl = document.getElementById('fontSizeLabel');
+        const lbl = $('fontSizeLabel');
         if (lbl) lbl.textContent = `${Math.round(scale * 100)}%`;
       }
 
-      document.getElementById('fontSizeIncBtn')?.addEventListener('click', () => {
+      $('fontSizeIncBtn')?.addEventListener('click', () => {
         if (scale >= MAX_SCALE) return;
         scale = Math.min(MAX_SCALE, +(scale + STEP).toFixed(2));
         localStorage.setItem(STORAGE_KEY, String(scale));
         applyScale();
       });
 
-      document.getElementById('fontSizeDecBtn')?.addEventListener('click', () => {
+      $('fontSizeDecBtn')?.addEventListener('click', () => {
         if (scale <= MIN_SCALE) return;
         scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
         localStorage.setItem(STORAGE_KEY, String(scale));
@@ -52,3 +494,953 @@
 
       applyScale();
     })();
+
+    $('authModeLoginBtn')?.addEventListener('click', () => {
+      authMode = 'login';
+      $('authModeLoginBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer';
+      $('authModeSignupBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer';
+      $('familyNameWrap').classList.add('hidden');
+      $('authSubmitBtn').textContent = 'כניסה למשפחה';
+      $('authErrorMsg').classList.add('hidden');
+    });
+
+    $('authModeSignupBtn')?.addEventListener('click', () => {
+      authMode = 'signup';
+      $('authModeSignupBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer';
+      $('authModeLoginBtn').className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer';
+      $('familyNameWrap').classList.remove('hidden');
+      $('authSubmitBtn').textContent = 'יצירת חשבון משפחתי';
+      $('authErrorMsg').classList.add('hidden');
+    });
+
+    $('authForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('authEmailInput').value.trim();
+      const password = $('authPasswordInput').value;
+      const typedName = $('familyNameInput').value.trim();
+      const errBox = $('authErrorMsg');
+      errBox.classList.add('hidden');
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          currentUid = cred.user.uid;
+          state = defaultState();
+          state.familyProfile.name = typedName || 'המשפחה שלנו';
+          await saveState();
+          renderFamilySetupUI();
+          showStep('stepSetup');
+          showToast('החשבון נוצר בהצלחה! 🎉');
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          currentUid = cred.user.uid;
+          await loadCloudAndOpen();
+        }
+      } catch (err) {
+        let msg = err.message || 'שגיאה בהתחברות';
+        if (err.code === 'auth/operation-not-allowed') msg = 'יש להפעיל Email/Password ב-Firebase Console תחת Authentication → Sign-in method.';
+        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') msg = 'המייל או הסיסמה שגויים.';
+        if (err.code === 'auth/email-already-in-use') msg = 'המייל כבר רשום. עברי ל"משתמש קיים".';
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    $('forgotPasswordBtn')?.addEventListener('click', async () => {
+      const email = $('authEmailInput').value.trim();
+      if (!email) {
+        showToast('הקלידי מייל קודם כדי לאפס סיסמה', '⚠️');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showToast('נשלח קישור לאיפוס סיסמה למייל שלך', '📧');
+      } catch (err) {
+        showToast('לא ניתן היה לשלוח איפוס סיסמה', '⚠️');
+      }
+    });
+
+    async function loadCloudAndOpen() {
+      loadLocalState();
+      if (currentUid) {
+        try {
+          const snap = await getDoc(doc(db, 'families', currentUid));
+          if (snap.exists()) {
+            const data = snap.data();
+            state = {
+              ...defaultState(),
+              ...data,
+              familyProfile: { ...defaultState().familyProfile, ...(data.familyProfile || {}) },
+              shabbatInfo: { ...defaultState().shabbatInfo, ...(data.shabbatInfo || {}) },
+              lists: { ...defaultState().lists, ...(data.lists || {}) },
+              customLists: data.customLists || {},
+              archiveWeeks: data.archiveWeeks || [],
+              musicByUser: data.musicByUser || {},
+              timers: data.timers || []
+            };
+          }
+        } catch (e) {
+          console.warn('Firestore read failed, using local state:', e.message);
+        }
+      }
+
+      fetchCurrentParasha();
+      const savedUser = localStorage.getItem('shabbat_plus_last_user');
+      const hasMembers = (state.familyProfile.members || []).length > 0;
+      if (!hasMembers) {
+        renderFamilySetupUI();
+        showStep('stepSetup');
+        return;
+      }
+
+      if (savedUser && state.familyProfile.members.some(m => m.name === savedUser)) {
+        currentUser = savedUser;
+        openMainApp();
+        showToast(`נכנסת אוטומטית למשתמש: ${savedUser} 👋`, '✨');
+      } else {
+        renderStep1();
+        showStep('step1');
+        showToast('נכנסת אוטומטית לפרופיל המשפחתי 👋', '✨');
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUid = user.uid;
+        loadCloudAndOpen();
+      } else {
+        currentUid = null;
+        showStep('step0');
+      }
+    });
+
+    function renderFamilySetupUI() {
+      const fp = state.familyProfile;
+      $('homeLocationInput').value = fp.homeLocation || '';
+      $('roleCookInput').value = fp.roles?.cook || '';
+      $('roleCleanInput').value = fp.roles?.clean || '';
+      $('roleBakeInput').value = fp.roles?.bake || '';
+      $('roleDishesInput').value = fp.roles?.dishes || '';
+
+      document.querySelectorAll('.robot-btn').forEach(btn => {
+        const isYes = btn.dataset.robotVac === 'true';
+        const active = Boolean(fp.roles?.hasRobotVac) === isYes;
+        btn.className = active
+          ? 'robot-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-navy bg-navy text-ivory cursor-pointer'
+          : 'robot-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-honey/60 bg-white text-navy cursor-pointer';
+      });
+
+      $('setupMembersList').innerHTML = (fp.members || []).map((m, i) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold text-white" style="background:${USER_COLORS[i % USER_COLORS.length]}">
+          ${escapeHtml(m.emoji || '👤')} ${escapeHtml(m.name)}
+          <button type="button" data-del-member="${i}" class="mr-1 bg-white/25 hover:bg-white/40 rounded-full w-4 h-4 leading-none cursor-pointer">×</button>
+        </span>
+      `).join('') || '<span class="text-xs text-navy/50">עדיין לא הוספתם בני בית</span>';
+
+      $('setupParentsList').innerHTML = (fp.parents || []).map((p, i) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-honey/50 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <div class="font-extrabold text-navy">👨‍👩‍👧 ${escapeHtml(p.name)}</div>
+            <div class="text-navy/60">${p.address ? `📍 ${escapeHtml(p.address)}` : 'ללא כתובת עדיין'}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${p.address ? `<a href="${getWazeUrl(p.address)}" target="_blank" rel="noopener" class="bg-[#33CCFF]/20 text-[#005f87] font-bold px-2.5 py-1 rounded-lg">🚗 Waze</a>` : ''}
+            <button type="button" data-del-parent="${i}" class="text-burgundy font-extrabold px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
+          </div>
+        </div>
+      `).join('') || '<span class="text-xs text-navy/50">אין מיקומי הורים מוגדרים עדיין</span>';
+
+      $('customRolesList').innerHTML = (fp.roles?.custom || []).map((r, i) => `
+        <div class="flex items-center justify-between bg-white border border-honey/40 rounded-xl px-3 py-1.5 text-xs">
+          <span><strong>מי יותר ${escapeHtml(r.label)}?</strong> ${escapeHtml(r.person)}</span>
+          <button type="button" data-del-role="${i}" class="text-burgundy font-bold cursor-pointer">✕</button>
+        </div>
+      `).join('');
+
+      $('setupCustomTabsList').innerHTML = (fp.customTabs || []).map((t, i) => `
+        <span class="inline-flex items-center gap-1.5 bg-white border border-honey/60 rounded-xl px-3 py-1.5 text-xs font-bold">
+          ${escapeHtml(t.emoji || '📌')} ${escapeHtml(t.label)}
+          <button type="button" data-del-setup-tab="${i}" class="text-burgundy font-extrabold cursor-pointer">✕</button>
+        </span>
+      `).join('') || '<span class="text-xs text-navy/50">אין לשוניות נוספות</span>';
+
+      $('cancelSetupBtn').classList.toggle('hidden', !currentUser);
+    }
+
+    $('addMemberBtn')?.addEventListener('click', () => {
+      const name = $('newMemberNameInput').value.trim();
+      const emoji = $('newMemberRoleInput').value;
+      if (!name) return;
+      state.familyProfile.members.push({ name, emoji });
+      $('newMemberNameInput').value = '';
+      renderFamilySetupUI();
+    });
+
+    $('addParentBtn')?.addEventListener('click', () => {
+      const name = $('newParentNameInput').value.trim();
+      const address = $('newParentAddressInput').value.trim();
+      if (!name) return;
+      state.familyProfile.parents.push({ id: `p_${Date.now()}`, name, address });
+      $('newParentNameInput').value = '';
+      $('newParentAddressInput').value = '';
+      renderFamilySetupUI();
+    });
+
+    $('addCustomRoleBtn')?.addEventListener('click', () => {
+      const label = $('customRoleLabelInput').value.trim();
+      const person = $('customRolePersonInput').value.trim();
+      if (!label) return;
+      if (!state.familyProfile.roles.custom) state.familyProfile.roles.custom = [];
+      state.familyProfile.roles.custom.push({ label, person: person || 'כולם' });
+      $('customRoleLabelInput').value = '';
+      $('customRolePersonInput').value = '';
+      renderFamilySetupUI();
+    });
+
+    $('addCustomTabBtn')?.addEventListener('click', () => {
+      const emoji = $('newTabEmojiInput').value.trim() || '📌';
+      const label = $('newTabLabelInput').value.trim();
+      if (!label) return;
+      const id = `tab_${Date.now()}`;
+      state.familyProfile.customTabs.push({ id, emoji, label });
+      state.customLists[id] = [];
+      $('newTabLabelInput').value = '';
+      renderFamilySetupUI();
+    });
+
+    $('saveSetupBtn')?.addEventListener('click', async () => {
+      state.familyProfile.homeLocation = $('homeLocationInput').value.trim() || 'ברוכין';
+      state.familyProfile.roles.cook = $('roleCookInput').value.trim();
+      state.familyProfile.roles.clean = $('roleCleanInput').value.trim();
+      state.familyProfile.roles.bake = $('roleBakeInput').value.trim();
+      state.familyProfile.roles.dishes = $('roleDishesInput').value.trim();
+      if ((state.familyProfile.members || []).length === 0) {
+        showToast('הוסיפו לפחות בן בית אחד כדי להמשיך', '⚠️');
+        return;
+      }
+      await saveState();
+      showToast('הגדרות המשפחה נשמרו! ✅');
+      if (currentUser && state.familyProfile.members.some(m => m.name === currentUser)) {
+        openMainApp();
+      } else {
+        renderStep1();
+        showStep('step1');
+      }
+    });
+
+    $('cancelSetupBtn')?.addEventListener('click', () => openMainApp());
+
+    function renderStep1() {
+      $('step1FamilyName').textContent = state.familyProfile.name || 'המשפחה שלנו';
+      $('pickUserGrid').innerHTML = (state.familyProfile.members || []).map((m, i) => `
+        <button type="button" data-pick-user="${escapeHtml(m.name)}" class="glass-card rounded-2xl p-4 flex flex-col items-center gap-2 hover:scale-[1.03] transition cursor-pointer border-2" style="border-color:${USER_COLORS[i % USER_COLORS.length]}">
+          <span class="text-3xl">${escapeHtml(m.emoji || '👤')}</span>
+          <span class="text-sm font-extrabold text-navy">${escapeHtml(m.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    $('openSetupFromStep1Btn')?.addEventListener('click', () => {
+      renderFamilySetupUI();
+      showStep('stepSetup');
+    });
+
+    const handleLogout = async () => {
+      localStorage.removeItem('shabbat_plus_last_user');
+      currentUser = null;
+      await signOut(auth);
+      showStep('step0');
+    };
+    $('logoutFromStep1Btn')?.addEventListener('click', handleLogout);
+    $('logoutBtn')?.addEventListener('click', handleLogout);
+
+    $('editProfileBtn')?.addEventListener('click', () => {
+      renderFamilySetupUI();
+      showStep('stepSetup');
+    });
+
+    $('switchUserBtn')?.addEventListener('click', () => {
+      renderStep1();
+      showStep('step1');
+    });
+
+    function openMainApp() {
+      const member = (state.familyProfile.members || []).find(m => m.name === currentUser);
+      const color = getUserColor(currentUser);
+      const badge = $('currentUserBadge');
+      badge.textContent = `${member?.emoji || '👤'} ${currentUser}`;
+      badge.style.borderColor = color;
+      badge.style.color = color;
+      renderHeaderLocation();
+      renderTabsBar();
+      renderTabContent();
+      showStep('step2');
+      startTimerLoop();
+    }
+
+    function getActiveLocationDetails() {
+      const info = state.shabbatInfo;
+      if (info.locationType === 'home') {
+        return { isHome: true, name: state.familyProfile.homeLocation || 'בבית', address: '' };
+      }
+      if (info.locationType === 'other') {
+        return { isHome: false, name: info.otherName || 'מקום אחר', address: info.otherAddress || '' };
+      }
+      const parent = (state.familyProfile.parents || []).find(p => p.id === info.locationType);
+      if (parent) return { isHome: false, name: parent.name, address: parent.address || '' };
+      return { isHome: true, name: state.familyProfile.homeLocation || 'בבית', address: '' };
+    }
+
+    function renderHeaderLocation() {
+      const loc = getActiveLocationDetails();
+      $('headerLocationBadge').textContent = loc.isHome ? `🏡 השבת בבית (${loc.name})` : `📍 השבת אצל: ${loc.name}`;
+      const wazeBtn = $('headerWazeBtn');
+      if (!loc.isHome && loc.address) {
+        wazeBtn.href = getWazeUrl(loc.address);
+        wazeBtn.classList.remove('hidden');
+      } else {
+        wazeBtn.classList.add('hidden');
+      }
+    }
+
+    function getVisibleTabs() {
+      const loc = getActiveLocationDetails();
+      const base = [
+        { id: 'info', emoji: 'ℹ️', label: 'מידע כללי', builtin: true },
+        { id: 'meals', emoji: '🍽️', label: 'ארוחות', builtin: true },
+        { id: 'shopping', emoji: '🛒', label: 'מצרכים', builtin: true },
+        { id: 'cleaning', emoji: '🧹', label: 'ניקיונות', builtin: true }
+      ];
+      if (!loc.isHome) {
+        base.push({ id: 'clothes', emoji: '🧳', label: 'בגדים לשבת', builtin: true });
+      }
+      base.push({ id: 'calendar', emoji: '📅', label: 'לוח שנה', builtin: true });
+      base.push({ id: 'music', emoji: '🎵', label: 'מוזיקה', builtin: true });
+
+      const custom = (state.familyProfile.customTabs || []).map(t => ({ ...t, builtin: false }));
+      return [...base, ...custom];
+    }
+
+    function renderTabsBar() {
+      const tabs = getVisibleTabs();
+      if (!tabs.some(t => t.id === activeTab)) activeTab = 'info';
+      $('tabsBar').innerHTML = tabs.map(t => `
+        <div class="relative inline-flex items-center">
+          <button type="button" data-tab="${escapeHtml(t.id)}" class="tab-btn px-3.5 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${activeTab === t.id ? 'tab-btn-active' : 'bg-cream border-honey/60 text-navy hover:bg-honey/20'}">
+            ${escapeHtml(t.emoji)} ${escapeHtml(t.label)}
+          </button>
+          ${!t.builtin ? `<button type="button" data-remove-tab="${escapeHtml(t.id)}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-burgundy text-white text-[10px] font-black leading-none flex items-center justify-center shadow cursor-pointer">×</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function getSpotifyEmbedUrl(url) {
+      const m = String(url || '').match(/open\.spotify\.com\/(track|playlist|album)\/([a-zA-Z0-9]+)/);
+      return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : '';
+    }
+
+    function getYouTubeEmbedUrl(url) {
+      const m = String(url || '').match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+    }
+
+    function renderTabContent() {
+      const container = $('tabContent');
+      const loc = getActiveLocationDetails();
+
+      if (activeTab === 'info') {
+        const info = state.shabbatInfo;
+        const kipaUrl = getKipaUrl(loc.isHome ? state.familyProfile.homeLocation : loc.name);
+        container.innerHTML = `
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="glass-card rounded-3xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-title text-2xl font-black text-navy">🕯️ זמני שבת ופרשה</h2>
+                <span class="bg-honey/25 text-navy text-xs font-extrabold px-3 py-1 rounded-full">${escapeHtml(info.parasha || 'פרשת השבוע')}</span>
+              </div>
+              <p class="text-xs text-navy/70 mb-4">מיקום נוכחי: <strong>${escapeHtml(loc.name)}</strong></p>
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <label class="bg-cream border border-honey/50 rounded-2xl p-3 text-xs font-bold">
+                  כניסת שבת
+                  <input id="candleTimeInput" type="time" value="${escapeHtml(info.candleTime || '17:20')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
+                </label>
+                <label class="bg-cream border border-honey/50 rounded-2xl p-3 text-xs font-bold">
+                  יציאת שבת
+                  <input id="havdalahTimeInput" type="time" value="${escapeHtml(info.havdalahTime || '18:22')}" class="block w-full mt-1 text-lg font-black text-navy bg-transparent focus:outline-none" />
+                </label>
+              </div>
+              <a href="${kipaUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl hover:bg-burgundy transition">
+                זמני שבת מלאים באתר כיפה ↗
+              </a>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5">
+              <h2 class="font-title text-2xl font-black text-navy mb-3">📍 איפה אנחנו השבת?</h2>
+              <div class="flex flex-wrap gap-2 mb-4">
+                <button type="button" data-set-loc="home" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === 'home' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">🏡 בבית</button>
+                ${(state.familyProfile.parents || []).map(p => `
+                  <button type="button" data-set-loc="${escapeHtml(p.id)}" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === p.id ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">👨‍👩‍👧 ${escapeHtml(p.name)}</button>
+                `).join('')}
+                <button type="button" data-set-loc="other" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === 'other' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">🗺️ מקום אחר</button>
+              </div>
+
+              ${loc.isHome ? `
+                <div class="bg-cream border border-honey/50 rounded-2xl p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-extrabold text-navy">האם יש אורחים השבת?</span>
+                    <div class="flex gap-2">
+                      <button type="button" data-set-guests="true" class="px-3 py-1 rounded-xl text-xs font-extrabold border cursor-pointer ${info.hasGuests ? 'bg-burgundy text-white border-burgundy' : 'bg-white border-honey/60'}">כן</button>
+                      <button type="button" data-set-guests="false" class="px-3 py-1 rounded-xl text-xs font-extrabold border cursor-pointer ${!info.hasGuests ? 'bg-navy text-white border-navy' : 'bg-white border-honey/60'}">לא</button>
+                    </div>
+                  </div>
+                  ${info.hasGuests ? `
+                    <input id="guestsNoteInput" type="text" value="${escapeHtml(info.guestsNote || '')}" placeholder="מי מתארח אצלנו?" class="w-full mt-2 rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
+                  ` : ''}
+                </div>
+              ` : `
+                <div class="bg-cream border border-honey/50 rounded-2xl p-4 space-y-2.5">
+                  ${info.locationType === 'other' ? `
+                    <input id="otherLocNameInput" type="text" value="${escapeHtml(info.otherName || '')}" placeholder="שם המקום (למשל: צימר בצפון)" class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
+                  ` : ''}
+                  ${!loc.address ? `<p class="text-xs font-bold text-burgundy">💡 כדאי להוסיף כתובת — יש אופציה לקישור מהיר ל-Waze!</p>` : ''}
+                  <input id="activeLocAddressInput" type="text" value="${escapeHtml(loc.address || '')}" placeholder="הזינו כתובת ל-Waze..." class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
+                  ${loc.address ? `<a href="${getWazeUrl(loc.address)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-[#33CCFF]/25 text-[#005f87] border border-[#33CCFF]/70 font-extrabold text-xs px-4 py-2 rounded-xl">🚗 נווט ב-Waze ↗</a>` : ''}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === 'meals') {
+        const meals = state.lists.meals || [];
+        const archives = state.archiveWeeks || [];
+        const neededItems = [];
+        meals.forEach(m => {
+          String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(item => {
+            neededItems.push({ meal: m.title, item });
+          });
+        });
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="glass-card rounded-3xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-extrabold text-navy">📚 משיכת ארוחות משבועות קודמים</h3>
+                <button type="button" id="archiveCurrentWeekBtn" class="bg-burgundy text-white text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">💾 שמור שבוע זה לארכיון</button>
+              </div>
+              ${archives.length ? `
+                <div class="space-y-2">
+                  ${archives.map((wk, wi) => `
+                    <div class="bg-cream border border-honey/50 rounded-2xl p-3">
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-extrabold text-navy">${escapeHtml(wk.label)} (${wk.meals.length} מנות)</span>
+                        <button type="button" data-pull-week="${wi}" class="bg-navy text-ivory text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">+ משוך כל השבוע</button>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${wk.meals.map((m, mi) => `
+                          <button type="button" data-pull-meal="${wi}:${mi}" class="bg-white border border-honey/60 hover:bg-honey/20 text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">+ ${escapeHtml(m.title)}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : '<p class="text-xs text-navy/60">עדיין לא שמרתם שבועות בארכיון. לחצו "שמור שבוע זה לארכיון" כדי למשוך ארוחות בשבועות הבאים!</p>'}
+            </div>
+
+            <div class="glass-card rounded-3xl p-5">
+              <h2 class="font-title text-2xl font-black text-navy mb-3">🍽️ תפריט שבת (${meals.filter(x => x.done).length}/${meals.length})</h2>
+              <div class="grid sm:grid-cols-3 gap-2 mb-2">
+                <input id="mealTitleInput" type="text" placeholder="שם המנה (למשל: עוף בתנור)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+                <input id="mealRecipeInput" type="url" placeholder="קישור למתכון (אופציונלי)" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
+                <input id="mealIngredientsInput" type="text" placeholder="מצרכים מופרדים בפסיק" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+              </div>
+              <button type="button" id="addMealBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer mb-4">+ הוסף מנה</button>
+
+              <div class="space-y-2.5">
+                ${meals.map((m, idx) => {
+                  const color = getUserColor(m.addedBy);
+                  const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
+                  return `
+                    <div class="rounded-2xl p-3.5 border-r-4 bg-white border border-honey/40" style="border-right-color:${color}">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                          <input type="checkbox" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
+                          <span class="font-extrabold text-sm ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
+                          ${m.addedBy ? `<span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(m.addedBy)}</span>` : ''}
+                        </label>
+                        <div class="flex items-center gap-2">
+                          ${m.recipeUrl ? `<a href="${escapeHtml(m.recipeUrl)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">מתכון ↗</a>` : ''}
+                          <button type="button" data-del-item="meals:${idx}" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
+                        </div>
+                      </div>
+                      ${m.ingredients ? `<p class="text-xs text-navy/70 mt-1.5">📝 מצרכים: ${escapeHtml(m.ingredients)}</p>` : ''}
+
+                      <div class="mt-2.5 pt-2.5 border-t border-honey/30 flex flex-wrap items-center gap-2 text-xs">
+                        ${activeTimer ? `
+                          <span class="font-black text-burgundy bg-burgundy/10 px-3 py-1 rounded-xl" data-timer-display="${escapeHtml(activeTimer.id)}">⏱️ ${formatRemaining(activeTimer.endTime)}</span>
+                          <button type="button" data-stop-timer="${escapeHtml(activeTimer.id)}" class="bg-cream border border-honey/60 px-2.5 py-1 rounded-lg font-bold cursor-pointer">עצור</button>
+                        ` : `
+                          <input id="th_${m.id}" type="number" min="0" max="24" placeholder="שעות" class="w-16 rounded-lg border border-honey/60 px-2 py-1 text-center" />
+                          <input id="tm_${m.id}" type="number" min="0" max="59" placeholder="דקות" class="w-16 rounded-lg border border-honey/60 px-2 py-1 text-center" />
+                          <button type="button" data-start-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" class="bg-navy text-ivory font-bold px-2.5 py-1 rounded-lg cursor-pointer">⏱️ הפעל</button>
+                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="10" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+10 דק׳</button>
+                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="30" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+30 דק׳</button>
+                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="60" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+שעה</button>
+                        `}
+                      </div>
+                    </div>
+                  `;
+                }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע — הוסיפו מנה למעלה!</p>'}
+              </div>
+
+              ${neededItems.length ? `
+                <div class="mt-4 bg-cream border border-honey/50 rounded-2xl p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-navy">🧺 מה צריך למתכונים שלכם (${neededItems.length})</span>
+                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">סנכרן למצרים 🛒</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === 'clothes') {
+        const list = state.lists.clothes || [];
+        const filtered = list.filter(item => {
+          if (clothesFilter === 'all') return true;
+          if (clothesFilter === 'mine') return item.forMember === currentUser || item.addedBy === currentUser;
+          return item.forMember === clothesFilter;
+        });
+
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-5">
+            <h2 class="font-title text-2xl font-black text-navy mb-2">🧳 בגדים וציוד להורים / שבת</h2>
+            <div class="flex flex-wrap gap-1.5 mb-4">
+              <button type="button" data-clothes-filter="all" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${clothesFilter === 'all' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60'}">👨‍👩‍👧‍👦 כל המשפחה</button>
+              <button type="button" data-clothes-filter="mine" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${clothesFilter === 'mine' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60'}">👤 הרשימה שלי</button>
+              ${(state.familyProfile.members || []).map(m => `
+                <button type="button" data-clothes-filter="${escapeHtml(m.name)}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${clothesFilter === m.name ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60'}">${escapeHtml(m.emoji || '👤')} ${escapeHtml(m.name)}</button>
+              `).join('')}
+            </div>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <input id="clothesItemInput" type="text" placeholder="פריט (למשל: חולצה לבנה)" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+              <select id="clothesForInput" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
+                <option value="${escapeHtml(currentUser)}">עבור: ${escapeHtml(currentUser)}</option>
+                ${(state.familyProfile.members || []).filter(m => m.name !== currentUser).map(m => `<option value="${escapeHtml(m.name)}">עבור: ${escapeHtml(m.name)}</option>`).join('')}
+                <option value="כולם">עבור: כולם</option>
+              </select>
+              <button type="button" id="addClothesBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+            </div>
+            <div class="space-y-2">
+              ${filtered.map(item => {
+                const realIdx = list.indexOf(item);
+                const color = getUserColor(item.forMember || item.addedBy);
+                return `
+                  <div class="flex items-center justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${color}">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                      <input type="checkbox" data-toggle-item="clothes:${realIdx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
+                      <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                      <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.forMember || item.addedBy || 'כולם')}</span>
+                    </label>
+                    <button type="button" data-del-item="clothes:${realIdx}" class="text-burgundy font-bold text-xs cursor-pointer">✕</button>
+                  </div>
+                `;
+              }).join('') || '<p class="text-sm text-navy/50 text-center py-6">אין פריטים ברשימה זו</p>'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === 'calendar') {
+        const now = new Date();
+        const sunday = new Date(now);
+        sunday.setDate(now.getDate() - now.getDay());
+        const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        const heFmt = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' });
+
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="font-title text-2xl font-black text-navy">📅 השבוע הנוכחי</h2>
+                <p class="text-xs font-bold text-navy/70">${escapeHtml(state.shabbatInfo.parasha || '')}</p>
+              </div>
+              <div class="flex gap-2">
+                <a href="https://calendar.2net.co.il/" target="_blank" rel="noopener" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-3 py-2 rounded-xl">לוח עברי 2net ↗</a>
+                <a href="${getKipaUrl(loc.isHome ? state.familyProfile.homeLocation : loc.name)}" target="_blank" rel="noopener" class="bg-navy text-ivory text-xs font-extrabold px-3 py-2 rounded-xl">זמני שבת בכיפה ↗</a>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+              ${dayNames.map((dn, i) => {
+                const d = new Date(sunday);
+                d.setDate(sunday.getDate() + i);
+                const isToday = d.toDateString() === now.toDateString();
+                const isShabbat = i === 6;
+                return `
+                  <div class="rounded-2xl p-3 border text-center ${isShabbat ? 'bg-navy text-ivory border-navy' : isToday ? 'bg-honey/25 border-honey border-2' : 'bg-white border-honey/40'}">
+                    <div class="text-xs font-extrabold ${isShabbat ? 'text-honey' : 'text-navy/70'}">${dn}</div>
+                    <div class="text-xl font-black my-1">${d.getDate()}/${d.getMonth() + 1}</div>
+                    <div class="text-[11px] font-bold ${isShabbat ? 'text-ivory/85' : 'text-navy/70'}">${heFmt.format(d)}</div>
+                    ${isToday ? '<span class="inline-block mt-1 text-[10px] font-black bg-navy text-white px-2 py-0.5 rounded-full">היום</span>' : ''}
+                    ${isShabbat ? '<span class="inline-block mt-1 text-[10px] font-black bg-honey text-navy px-2 py-0.5 rounded-full">🕯️ שבת</span>' : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === 'music') {
+        const userSongs = state.musicByUser[currentUser] || [];
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="font-title text-2xl font-black text-navy">🎵 המוזיקה של ${escapeHtml(currentUser)}</h2>
+              <div class="flex gap-2">
+                <a href="https://open.spotify.com/" target="_blank" rel="noopener" class="bg-[#1DB954] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm">Spotify ↗</a>
+                <a href="https://www.youtube.com/" target="_blank" rel="noopener" class="bg-[#FF0000] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm">YouTube ↗</a>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-2 mb-3">
+              <input id="musicTitleInput" type="text" placeholder="שם השיר / הפלייליסט" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+              <input id="musicUrlInput" type="url" placeholder="קישור ישיר מ-Spotify או YouTube" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
+            </div>
+            <button type="button" id="addMusicBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer mb-5">+ הוסף שיר / פלייליסט</button>
+
+            <div class="space-y-4">
+              ${userSongs.map((s, idx) => {
+                const spEmbed = getSpotifyEmbedUrl(s.url);
+                const ytEmbed = getYouTubeEmbedUrl(s.url);
+                return `
+                  <div class="bg-white border border-honey/50 rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <span class="font-extrabold text-sm text-navy">⭐ ${escapeHtml(s.title)}</span>
+                      <div class="flex gap-2">
+                        ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2.5 py-1 rounded-lg">פתח ↗</a>` : ''}
+                        <button type="button" data-del-music="${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
+                      </div>
+                    </div>
+                    ${spEmbed ? `<iframe src="${spEmbed}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" class="rounded-xl"></iframe>` : ''}
+                    ${ytEmbed ? `<iframe src="${ytEmbed}" width="100%" height="220" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="rounded-xl"></iframe>` : ''}
+                  </div>
+                `;
+              }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הוסיפו שירים או קישור לפלייליסט שלכם ב-Spotify / YouTube!</p>'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const isCustom = !(activeTab in state.lists);
+      const list = isCustom ? (state.customLists[activeTab] || []) : (state.lists[activeTab] || []);
+      const tabObj = getVisibleTabs().find(t => t.id === activeTab);
+
+      container.innerHTML = `
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="font-title text-2xl font-black text-navy mb-3">${escapeHtml(tabObj?.emoji || '📌')} ${escapeHtml(tabObj?.label || 'רשימה')} (${list.filter(x => x.done).length}/${list.length})</h2>
+          <div class="flex gap-2 mb-4">
+            <input id="genericItemInput" type="text" placeholder="הוסף פריט חדש..." class="flex-1 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+            <button type="button" id="addGenericItemBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+          </div>
+          <div class="space-y-2">
+            ${list.map((item, idx) => {
+              const color = getUserColor(item.addedBy);
+              return `
+                <div class="flex items-center justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${color}">
+                  <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                    <input type="checkbox" data-toggle-item="${escapeHtml(activeTab)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
+                    <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                    ${item.addedBy ? `<span class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : ''}
+                  </label>
+                  <button type="button" data-del-item="${escapeHtml(activeTab)}:${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
+                </div>
+              `;
+            }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function formatRemaining(endTime) {
+      const diff = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+      const h = Math.floor(diff / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      const s = diff % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function startTimerLoop() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (!state.timers || !state.timers.length) return;
+        let changed = false;
+        state.timers = state.timers.filter(t => {
+          if (Date.now() >= t.endTime) {
+            showToast(`הטיימר של "${t.title}" הסתיים! 🔔`, '⏰');
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            changed = true;
+            return false;
+          }
+          const el = document.querySelector(`[data-timer-display="${t.id}"]`);
+          if (el) el.textContent = `⏱️ ${formatRemaining(t.endTime)}`;
+          return true;
+        });
+        if (changed && activeTab === 'meals') {
+          saveState();
+          renderTabContent();
+        }
+      }, 1000);
+    }
+
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+
+      if (t.dataset.robotVac !== undefined) {
+        state.familyProfile.roles.hasRobotVac = t.dataset.robotVac === 'true';
+        renderFamilySetupUI();
+        return;
+      }
+      if (t.dataset.delMember !== undefined) {
+        state.familyProfile.members.splice(Number(t.dataset.delMember), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      if (t.dataset.delParent !== undefined) {
+        state.familyProfile.parents.splice(Number(t.dataset.delParent), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      if (t.dataset.delRole !== undefined) {
+        state.familyProfile.roles.custom.splice(Number(t.dataset.delRole), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      if (t.dataset.delSetupTab !== undefined) {
+        state.familyProfile.customTabs.splice(Number(t.dataset.delSetupTab), 1);
+        renderFamilySetupUI();
+        return;
+      }
+      if (t.dataset.pickUser) {
+        currentUser = t.dataset.pickUser;
+        localStorage.setItem('shabbat_plus_last_user', currentUser);
+        openMainApp();
+        return;
+      }
+      if (t.dataset.tab) {
+        activeTab = t.dataset.tab;
+        renderTabsBar();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.removeTab) {
+        const id = t.dataset.removeTab;
+        state.familyProfile.customTabs = state.familyProfile.customTabs.filter(x => x.id !== id);
+        delete state.customLists[id];
+        if (activeTab === id) activeTab = 'info';
+        await saveState();
+        renderTabsBar();
+        renderTabContent();
+        showToast('הלשונית הוסרה', '🗑️');
+        return;
+      }
+      if (t.dataset.setLoc) {
+        state.shabbatInfo.locationType = t.dataset.setLoc;
+        await saveState();
+        renderHeaderLocation();
+        renderTabsBar();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.setGuests !== undefined) {
+        state.shabbatInfo.hasGuests = t.dataset.setGuests === 'true';
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.id === 'addMealBtn') {
+        const title = $('mealTitleInput').value.trim();
+        if (!title) return;
+        state.lists.meals.push({
+          id: `m_${Date.now()}`,
+          title,
+          recipeUrl: $('mealRecipeInput').value.trim(),
+          ingredients: $('mealIngredientsInput').value.trim(),
+          done: false,
+          addedBy: currentUser
+        });
+        await saveState();
+        renderTabContent();
+        showToast('המנה נוספה! 🍽️');
+        return;
+      }
+      if (t.id === 'syncIngredientsBtn') {
+        const existing = new Set((state.lists.shopping || []).map(x => x.title.toLowerCase()));
+        let added = 0;
+        (state.lists.meals || []).forEach(m => {
+          String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+            if (!existing.has(part.toLowerCase())) {
+              state.lists.shopping.push({ id: `s_${Date.now()}_${added}`, title: part, done: false, addedBy: currentUser });
+              existing.add(part.toLowerCase());
+              added++;
+            }
+          });
+        });
+        await saveState();
+        showToast(added ? `סונכרנו ${added} מצרכים לרשימת הקניות! 🛒` : 'כל המצרכים כבר מופיעים ברשימה', '✅');
+        return;
+      }
+      if (t.id === 'archiveCurrentWeekBtn') {
+        if (!state.lists.meals.length) {
+          showToast('אין מנות לשמירה בארכיון', '⚠️');
+          return;
+        }
+        state.archiveWeeks.unshift({
+          label: `${state.shabbatInfo.parasha || 'שבוע'} (${new Date().toLocaleDateString('he-IL')})`,
+          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '' }))
+        });
+        await saveState();
+        renderTabContent();
+        showToast('השבוע נשמר בארכיון! 📚');
+        return;
+      }
+      if (t.dataset.pullWeek !== undefined) {
+        const wk = state.archiveWeeks[Number(t.dataset.pullWeek)];
+        if (wk) {
+          wk.meals.forEach((m, i) => state.lists.meals.push({ id: `m_${Date.now()}_${i}`, ...m, done: false, addedBy: currentUser }));
+          await saveState();
+          renderTabContent();
+          showToast('כל מנות השבוע נמשכו בהצלחה! ✨');
+        }
+        return;
+      }
+      if (t.dataset.pullMeal !== undefined) {
+        const [wi, mi] = t.dataset.pullMeal.split(':').map(Number);
+        const m = state.archiveWeeks[wi]?.meals[mi];
+        if (m) {
+          state.lists.meals.push({ id: `m_${Date.now()}`, ...m, done: false, addedBy: currentUser });
+          await saveState();
+          renderTabContent();
+          showToast(`המנה "${m.title}" נוספה! 🍽️`);
+        }
+        return;
+      }
+      if (t.dataset.startTimer) {
+        const id = t.dataset.startTimer;
+        const hrs = parseInt($(`th_${id}`)?.value || '0', 10) || 0;
+        const mins = parseInt($(`tm_${id}`)?.value || '0', 10) || 0;
+        const totalMins = hrs * 60 + mins;
+        if (totalMins <= 0) {
+          showToast('הזינו שעות או דקות לטיימר', '⚠️');
+          return;
+        }
+        state.timers.push({ id: `t_${Date.now()}`, mealId: id, title: t.dataset.timerTitle, endTime: Date.now() + totalMins * 60000 });
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.quickTimer) {
+        const mins = Number(t.dataset.mins || 10);
+        state.timers.push({ id: `t_${Date.now()}`, mealId: t.dataset.quickTimer, title: t.dataset.timerTitle, endTime: Date.now() + mins * 60000 });
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.stopTimer) {
+        state.timers = state.timers.filter(x => x.id !== t.dataset.stopTimer);
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.clothesFilter) {
+        clothesFilter = t.dataset.clothesFilter;
+        renderTabContent();
+        return;
+      }
+      if (t.id === 'addClothesBtn') {
+        const title = $('clothesItemInput').value.trim();
+        if (!title) return;
+        state.lists.clothes.push({ id: `c_${Date.now()}`, title, forMember: $('clothesForInput').value, done: false, addedBy: currentUser });
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.id === 'addMusicBtn') {
+        const title = $('musicTitleInput').value.trim();
+        const url = $('musicUrlInput').value.trim();
+        if (!title) return;
+        if (!state.musicByUser[currentUser]) state.musicByUser[currentUser] = [];
+        state.musicByUser[currentUser].push({ title, url });
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.delMusic !== undefined) {
+        state.musicByUser[currentUser].splice(Number(t.dataset.delMusic), 1);
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.id === 'addGenericItemBtn') {
+        const title = $('genericItemInput').value.trim();
+        if (!title) return;
+        const target = (activeTab in state.lists) ? state.lists[activeTab] : (state.customLists[activeTab] = state.customLists[activeTab] || []);
+        target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser });
+        await saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.dataset.delItem) {
+        const [listKey, idx] = t.dataset.delItem.split(':');
+        const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
+        if (target) {
+          target.splice(Number(idx), 1);
+          await saveState();
+          renderTabContent();
+        }
+      }
+    });
+
+    document.addEventListener('change', async (e) => {
+      const el = e.target;
+      if (el.dataset.toggleItem) {
+        const [listKey, idx] = el.dataset.toggleItem.split(':');
+        const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
+        if (target?.[Number(idx)]) {
+          target[Number(idx)].done = el.checked;
+          await saveState();
+          renderTabContent();
+        }
+        return;
+      }
+      if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; await saveState(); }
+      if (el.id === 'havdalahTimeInput') { state.shabbatInfo.havdalahTime = el.value; await saveState(); }
+      if (el.id === 'guestsNoteInput') { state.shabbatInfo.guestsNote = el.value; await saveState(); }
+      if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; await saveState(); renderHeaderLocation(); }
+      if (el.id === 'activeLocAddressInput') {
+        if (state.shabbatInfo.locationType === 'other') {
+          state.shabbatInfo.otherAddress = el.value.trim();
+        } else {
+          const p = (state.familyProfile.parents || []).find(x => x.id === state.shabbatInfo.locationType);
+          if (p) p.address = el.value.trim();
+        }
+        await saveState();
+        renderHeaderLocation();
+        renderTabContent();
+      }
+    });
+  </script>
+</body>
+</html>
