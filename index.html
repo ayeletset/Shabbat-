@@ -289,6 +289,24 @@
     </main>
   </div>
 
+  <!-- חלון הוספה / עריכה של לשונית -->
+  <div id="tabModal" class="hidden fixed inset-0 z-40 bg-navy/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div role="dialog" aria-modal="true" aria-labelledby="tabModalTitle" class="glass-card rounded-3xl p-5 w-full max-w-lg my-auto max-h-[92vh] overflow-y-auto">
+      <h2 id="tabModalTitle" class="font-title text-2xl font-black text-navy mb-3"></h2>
+      <div class="flex gap-2 mb-4">
+        <input id="tabModalEmoji" type="text" aria-label="אייקון" class="w-14 text-center rounded-xl border border-honey/60 bg-white py-2.5 text-sm" />
+        <input id="tabModalName" type="text" placeholder="שם הלשונית (למשל: משחקים לשבת)" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+      </div>
+      <p class="text-sm font-extrabold text-navy">מה הלשונית תדע לעשות?</p>
+      <p id="tabModalHint" class="text-xs text-navy/70 mb-2"></p>
+      <div id="tabModalFeatures" class="grid sm:grid-cols-2 gap-2 mb-4"></div>
+      <div class="flex gap-2">
+        <button type="button" id="tabModalSave" class="flex-1 bg-navy text-ivory text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">שמור</button>
+        <button type="button" id="tabModalCancel" class="bg-cream border border-honey/60 text-navy text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">ביטול</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase + App Logic -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -404,7 +422,8 @@
           havdalahTime: '',
           parasha: 'פרשת השבוע',
           timesKey: '',
-          manualKey: ''
+          manualKey: '',
+          prepHours: ''
         },
         lists: {
           meals: [],
@@ -589,10 +608,10 @@
     // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
     function activeTabData() {
       const fp = state.familyProfile;
-      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp]);
-      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members]);
+      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning]);
+      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
-      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp.members]);
+      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp.members, fp.roles, fp.customTabs]);
     }
 
     // ציור מחדש ביוזמת המערכת, בלי למחוק את מה שמקלידים כרגע
@@ -602,7 +621,7 @@
       const focusId = box.contains(focused) ? focused.id : '';
       let range = null;
       try { if (focusId) range = [focused.selectionStart, focused.selectionEnd]; } catch (e) {}
-      const typed = [...box.querySelectorAll('input[id], select[id]')]
+      const typed = [...box.querySelectorAll('input[id], select[id]:not(#prepHoursInput), textarea[id]')]
         .filter(el => el.tagName === 'SELECT' || el.value !== el.defaultValue)
         .map(el => [el.id, el.value]);
       renderTabContent();
@@ -1009,6 +1028,7 @@
       $('setupCustomTabsList').innerHTML = (fp.customTabs || []).map((t, i) => `
         <span class="inline-flex items-center gap-1.5 bg-white border border-honey/60 rounded-xl px-3 py-1.5 text-xs font-bold">
           ${escapeHtml(t.emoji || '📌')} ${escapeHtml(t.label)}
+          <button type="button" data-edit-tab="${escapeHtml(t.id)}" title="עריכת הלשונית" class="cursor-pointer">✏️</button>
           <button type="button" data-del-setup-tab="${i}" class="text-burgundy font-extrabold cursor-pointer">✕</button>
         </span>
       `).join('') || '<span class="text-xs text-navy/50">אין לשוניות נוספות</span>';
@@ -1051,13 +1071,7 @@
     });
 
     $('addCustomTabBtn')?.addEventListener('click', () => {
-      const emoji = $('newTabEmojiInput').value.trim() || '📌';
-      const label = $('newTabLabelInput').value.trim();
-      if (!label) return;
-      const id = `tab_${Date.now()}`;
-      state.familyProfile.customTabs.push({ id, emoji, label });
-      $('newTabLabelInput').value = '';
-      refreshSetupUI();
+      openTabModal(null, $('newTabLabelInput').value.trim(), $('newTabEmojiInput').value.trim());
     });
 
     $('saveSetupBtn')?.addEventListener('click', async () => {
@@ -1169,7 +1183,7 @@
         { id: 'info', emoji: 'ℹ️', label: 'מידע כללי', builtin: true },
         { id: 'meals', emoji: '🍽️', label: 'ארוחות', builtin: true },
         { id: 'shopping', emoji: '🛒', label: 'מצרכים', builtin: true },
-        { id: 'cleaning', emoji: '🧹', label: 'ניקיונות', builtin: true }
+        { id: 'cleaning', emoji: '🧹', label: 'מטלות בית', builtin: true }
       ];
       if (!loc.isHome) {
         base.push({ id: 'clothes', emoji: '🧳', label: 'בגדים לשבת', builtin: true });
@@ -1191,7 +1205,241 @@
           </button>
           ${!t.builtin ? `<button type="button" data-remove-tab="${escapeHtml(t.id)}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-burgundy text-white text-[0.625rem] font-black leading-none flex items-center justify-center shadow cursor-pointer">×</button>` : ''}
         </div>
-      `).join('');
+      `).join('') + `<button type="button" data-new-tab="1" class="px-3.5 py-2 rounded-xl border-2 border-dashed border-honey text-xs font-extrabold text-navy hover:bg-honey/20 cursor-pointer whitespace-nowrap">➕ הוסף לשונית</button>`;
+    }
+
+    // --- מה לשונית מותאמת יודעת לעשות ---
+    const TAB_FEATURES = [
+      { id: 'check', emoji: '✅', label: 'סימון "בוצע"' },
+      { id: 'person', emoji: '👤', label: 'מי אחראי' },
+      { id: 'qty', emoji: '🔢', label: 'כמות' },
+      { id: 'price', emoji: '💰', label: 'מחיר וסכום כולל' },
+      { id: 'time', emoji: '⏰', label: 'שעה, מסודר לפי הזמן' },
+      { id: 'link', emoji: '🔗', label: 'קישור' },
+      { id: 'note', emoji: '📝', label: 'הערות / טקסט חופשי' },
+      { id: 'random', emoji: '🎲', label: 'הגרלה: בחר לי אחד' }
+    ];
+    const TAB_IDEAS = [
+      { re: /משחק|פעילו|חידו|חידה|כיף/, emoji: '🎲', features: ['random', 'note', 'link'] },
+      { re: /קני|לקנות|סופר|תקציב|הוצא|כסף|תשלומ/, emoji: '💰', features: ['check', 'qty', 'price'] },
+      { re: /אורח|מוזמנ|אירוח/, emoji: '👋', features: ['check', 'qty', 'note'] },
+      { re: /לו"?ז|לוח זמנים|תפיל|זמני|שיעור|סדר יום/, emoji: '⏰', features: ['time', 'person', 'note'] },
+      { re: /מתכו/, emoji: '📖', features: ['link', 'note', 'random'] },
+      { re: /ספר|קריאה|סיפור|סרט|סדר[הו]ת?/, emoji: '📚', features: ['check', 'link', 'random'] },
+      { re: /דבר(י)? תורה|פרשה|זמירו|שיר/, emoji: '📜', features: ['person', 'note', 'link'] },
+      { re: /ציוד|אריז|לארוז|לקחת|טיול|נסיע/, emoji: '🎒', features: ['check', 'person', 'qty'] },
+      { re: /תור(נות|ן|ות)|מטלו|משימ|תפקיד|סידור|ילד/, emoji: '📋', features: ['check', 'person', 'time'] },
+      { re: /מתנ/, emoji: '🎁', features: ['check', 'person', 'price', 'link'] },
+      { re: /תרופ|בריאות/, emoji: '💊', features: ['check', 'person', 'time', 'note'] },
+      { re: /רעיו|הערו|פתק|לזכור|תזכור/, emoji: '📝', features: ['check', 'note'] }
+    ];
+    const getTabFeatures = (tab) => (Array.isArray(tab?.features) && tab.features.length ? tab.features : ['check']);
+    let tabModal = null;
+
+    function openTabModal(tabId, name = '', emoji = '') {
+      const tab = tabId ? state.familyProfile.customTabs.find(t => t.id === tabId) : null;
+      tabModal = {
+        id: tab?.id || null,
+        features: tab ? [...getTabFeatures(tab)] : ['check'],
+        touched: Boolean(tab),
+        emojiTouched: Boolean(tab || (emoji && emoji !== '📌'))
+      };
+      $('tabModalTitle').textContent = tab ? 'עריכת הלשונית ✏️' : 'לשונית חדשה ➕';
+      $('tabModalName').value = tab?.label || name;
+      $('tabModalEmoji').value = tab?.emoji || emoji || '📌';
+      suggestTabFeatures();
+      $('tabModal').classList.remove('hidden');
+      $('tabModalName').focus();
+    }
+
+    function closeTabModal() {
+      tabModal = null;
+      $('tabModal').classList.add('hidden');
+    }
+
+    // מציע יכולות לפי השם שהוקלד, כל עוד לא שינו את הבחירה ידנית
+    function suggestTabFeatures() {
+      const idea = TAB_IDEAS.find(x => x.re.test($('tabModalName').value));
+      if (!tabModal.touched) tabModal.features = idea ? [...idea.features] : ['check'];
+      if (!tabModal.emojiTouched) $('tabModalEmoji').value = idea?.emoji || '📌';
+      $('tabModalHint').textContent = idea
+        ? (tabModal.touched ? '⭐ = מומלץ לפי השם שכתבתם.' : 'סימנו לכם הצעה לפי השם. אפשר לשנות.')
+        : 'כתבו שם ונציע יכולות מתאימות, או בחרו לבד.';
+      $('tabModalFeatures').innerHTML = TAB_FEATURES.map(f => {
+        const on = tabModal.features.includes(f.id);
+        return `<button type="button" data-tab-feature="${f.id}" aria-pressed="${on}" class="text-right px-3 py-2.5 rounded-xl border text-xs font-extrabold cursor-pointer ${on ? 'bg-navy text-ivory border-navy' : 'bg-white border-honey/60 text-navy'}">${on ? '✓' : '＋'} ${f.emoji} ${f.label}${idea?.features.includes(f.id) ? ' ⭐' : ''}</button>`;
+      }).join('');
+    }
+
+    function saveTabModal() {
+      const label = $('tabModalName').value.trim();
+      if (!label) {
+        showToast('כתבו שם ללשונית', '⚠️');
+        return;
+      }
+      if (!tabModal.features.length) {
+        showToast('בחרו לפחות דבר אחד שהלשונית תעשה', '⚠️');
+        return;
+      }
+      const data = { emoji: $('tabModalEmoji').value.trim() || '📌', label, features: tabModal.features };
+      const tabs = state.familyProfile.customTabs;
+      const existing = tabs.find(t => t.id === tabModal.id);
+      const id = existing?.id || `tab_${Date.now()}`;
+      if (existing) Object.assign(existing, data);
+      else tabs.push({ id, ...data });
+      closeTabModal();
+      if (setupBackup) {
+        // במסך ההגדרות: נשמר יחד עם שאר ההגדרות
+        $('newTabLabelInput').value = '';
+        $('newTabEmojiInput').value = '📌';
+        refreshSetupUI();
+        return;
+      }
+      activeTab = id;
+      saveState();
+      renderTabsBar();
+      renderTabContent();
+      showToast(existing ? 'הלשונית עודכנה' : 'הלשונית נוספה!');
+    }
+
+    $('tabModalName').addEventListener('input', suggestTabFeatures);
+    $('tabModalEmoji').addEventListener('input', () => { tabModal.emojiTouched = true; });
+    $('tabModalSave').addEventListener('click', saveTabModal);
+    $('tabModalCancel').addEventListener('click', closeTabModal);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tabModal) closeTabModal(); });
+
+    function memberOptions(selected) {
+      const names = (state.familyProfile.members || []).map(m => m.name);
+      return ['כולם', ...names].map(n => `<option value="${escapeHtml(n)}" ${n === selected ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+    }
+
+    const personBadge = (name) => name ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${getUserColor(name)}">👤 ${escapeHtml(name)}</span>` : '';
+
+    function renderCustomTab(tab) {
+      const list = state.customLists[tab.id] || [];
+      const has = Object.fromEntries(getTabFeatures(tab).map(f => [f, true]));
+      const field = 'rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm';
+      const rows = list.map((item, idx) => ({ item, idx }));
+      if (has.time) rows.sort((a, b) => (a.item.time || '99').localeCompare(b.item.time || '99'));
+      const total = list.reduce((sum, x) => sum + (Number(x.price) || 0) * (has.qty ? Number(x.qty) || 1 : 1), 0);
+      return `
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-title text-2xl font-black text-navy">${escapeHtml(tab.emoji || '📌')} ${escapeHtml(tab.label)} (${has.check ? `${list.filter(x => x.done).length}/` : ''}${list.length})</h2>
+            <div class="flex gap-2">
+              ${has.random && list.length ? `<button type="button" id="randomPickBtn" class="bg-burgundy text-white text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">🎲 בחר לי אחד</button>` : ''}
+              <button type="button" data-edit-tab="${escapeHtml(tab.id)}" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">✏️ מה הלשונית עושה</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <input id="customTitleInput" type="text" placeholder="הוסף פריט חדש..." class="${field} flex-1 min-w-[180px]" />
+            ${has.time ? `<input id="customTimeInput" type="time" aria-label="שעה" class="${field}" />` : ''}
+            ${has.qty ? `<input id="customQtyInput" type="number" min="1" placeholder="כמות" class="${field} w-24" />` : ''}
+            ${has.price ? `<input id="customPriceInput" type="number" min="0" step="0.01" placeholder="מחיר ₪" class="${field} w-28" />` : ''}
+            ${has.person ? `<select id="customPersonInput" aria-label="מי אחראי" class="${field} font-bold">${memberOptions('כולם')}</select>` : ''}
+            ${has.link ? `<input id="customLinkInput" type="text" dir="ltr" placeholder="קישור" class="${field} flex-1 min-w-[160px] text-left" />` : ''}
+            ${has.note ? `<textarea id="customNoteInput" rows="2" placeholder="הערות..." class="${field} w-full"></textarea>` : ''}
+            <button type="button" id="addCustomItemBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+          </div>
+          <div class="space-y-2">
+            ${rows.map(({ item, idx }) => {
+              const url = has.link ? safeUrl(item.link) : '';
+              const done = has.check && item.done;
+              return `
+                <div class="flex items-start justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${getUserColor((has.person && item.person) || item.addedBy)}">
+                  <div class="flex-1 min-w-0">
+                    <label class="flex flex-wrap items-center gap-2 ${has.check ? 'cursor-pointer' : ''}">
+                      ${has.check ? `<input type="checkbox" data-toggle-item="${escapeHtml(tab.id)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />` : ''}
+                      ${has.time && item.time ? `<span class="text-xs font-black text-burgundy">${escapeHtml(item.time)}</span>` : ''}
+                      <span class="text-sm font-bold ${done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                      ${has.qty && item.qty ? `<span class="text-xs font-bold bg-cream border border-honey/50 rounded-lg px-2">×${escapeHtml(item.qty)}</span>` : ''}
+                      ${has.price && item.price ? `<span class="text-xs font-bold bg-cream border border-honey/50 rounded-lg px-2">₪${escapeHtml(item.price)}</span>` : ''}
+                      ${has.person ? personBadge(item.person) : ''}
+                    </label>
+                    ${has.note && item.note ? `<p class="text-xs text-navy/70 mt-1 whitespace-pre-line break-words">${escapeHtml(item.note)}</p>` : ''}
+                    ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="inline-block mt-1 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">פתח קישור ↗</a>` : ''}
+                  </div>
+                  <button type="button" data-del-item="${escapeHtml(tab.id)}:${idx}" title="מחק" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
+                </div>
+              `;
+            }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע</p>'}
+          </div>
+          ${has.price && list.length ? `<p class="mt-3 text-sm font-black text-navy">💰 סה"כ: ₪${+total.toFixed(2)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    // --- בישול ואפייה לפי התפקידים בבית ---
+    const MEAL_CATEGORIES = [
+      { id: 'cook', emoji: '🍳', label: 'בישול', role: 'cook' },
+      { id: 'bake', emoji: '🍰', label: 'אפייה', role: 'bake' }
+    ];
+    const BAKE_WORDS = /עוג|(^|\s)חל(ה|ות|ת)(\s|$)|לחם|לחמני|מאפ|מאפינ|בורקס|קינוח|(^|\s)פאי|טארט|בראוני|קרואסון|פוקאצ|פיצה|רוגלך|שטרודל|קרמבל|קוקיז|פשטיד|קיש(\s|$)|בצק|שמרים|אפוי/;
+    const guessMealCategory = (title) => (BAKE_WORDS.test(String(title || '')) ? 'bake' : 'cook');
+    const getMealCategory = (m) => (m.category === 'cook' || m.category === 'bake' ? m.category : guessMealCategory(m.title));
+
+    // --- מטלות מוצעות לפי ההגדרות ---
+    function getChoreSuggestions() {
+      const roles = state.familyProfile.roles || {};
+      const all = [];
+      if (roles.hasRobotVac) all.push({ emoji: '🤖', title: 'הפעלת שואב שוטף', person: roles.clean || '' });
+      all.push({ emoji: '🧹', title: 'ניקיון הבית', person: roles.clean || '' });
+      all.push({ emoji: '🍽️', title: 'שטיפת כלים', person: roles.dishes || '' });
+      (roles.custom || []).forEach(x => all.push({ emoji: '🏠', title: x.label, person: x.person || '' }));
+      const existing = new Set((state.lists.cleaning || []).map(x => x.title));
+      return all.filter(x => !existing.has(x.title));
+    }
+
+    // --- מתי להתחיל בהכנות ---
+    function getPrepPlan() {
+      const m = String(state.shabbatInfo.candleTime || '').match(/^(\d\d):(\d\d)/);
+      if (!m) return null;
+      const candles = Number(m[1]) * 60 + Number(m[2]);
+      const open = (list) => (list || []).filter(x => !x.done);
+      const meals = open(state.lists.meals);
+      const bake = meals.filter(x => getMealCategory(x) === 'bake').length;
+      const cook = meals.length - bake;
+      const chores = open(state.lists.cleaning).length;
+      const estimate = meals.length + chores ? 120 + cook * 35 + bake * 45 + chores * 15 : 240;
+      const auto = Math.min(600, Math.max(180, Math.ceil(estimate / 30) * 30));
+      const chosen = Number(state.shabbatInfo.prepHours) || 0;
+      const minutes = chosen ? chosen * 60 : auto;
+      const start = candles - minutes;
+      const hhmm = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      const early = start < 7 * 60;
+      const steps = [
+        { time: early ? '07:00' : hhmm(start), text: early ? 'ממשיכים בהכנות' : 'מתחילים בהכנות: קודם מה שלוקח הכי הרבה זמן' },
+        { time: hhmm(candles - 120), text: 'מסיימים בישולים, אפייה וניקיונות' },
+        { time: hhmm(candles - 90), text: 'מקלחות ובגדי שבת' },
+        { time: hhmm(candles - 40), text: 'פלטה, מיחם, שעון שבת ואורות' },
+        { time: hhmm(candles), text: 'הדלקת נרות 🕯️' }
+      ];
+      return { early, start: hhmm(Math.max(0, start)), chosen, autoHours: auto / 60, hours: minutes / 60, cook, bake, chores, steps };
+    }
+
+    function renderPrepBox() {
+      const box = $('prepBox');
+      if (!box) return;
+      const plan = getPrepPlan();
+      if (!plan) {
+        box.innerHTML = '<p class="text-sm text-navy/70">מלאו שעת כניסת שבת ונחשב מתי כדאי להתחיל.</p>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <p class="text-lg font-black text-navy">${plan.early ? 'מומלץ להתחיל כבר ביום חמישי בערב' : `מומלץ להתחיל ביום שישי ב-<span class="text-burgundy">${plan.start}</span>`}</p>
+          <label class="text-xs font-bold text-navy flex items-center gap-2">כמה זמן צריך?
+            <select id="prepHoursInput" class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs font-bold">
+              <option value="">אוטומטי (${plan.autoHours} שעות)</option>
+              ${[3, 4, 5, 6, 7, 8, 9, 10].map(h => `<option value="${h}" ${plan.chosen === h ? 'selected' : ''}>${h} שעות</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <p class="text-xs text-navy/70 mb-3">${plan.chosen ? `לפי ${plan.hours} שעות הכנה שבחרתם.` : `הערכה לפי מה שעוד לא סומן: ${plan.cook} לבישול, ${plan.bake} לאפייה, ${plan.chores} מטלות בית.`}</p>
+        <ol class="grid sm:grid-cols-5 gap-2">
+          ${plan.steps.map(x => `<li class="bg-cream border border-honey/50 rounded-2xl p-3 text-xs"><span class="block text-base font-black text-navy">${x.time}</span>${x.text}</li>`).join('')}
+        </ol>
+      `;
     }
 
     function getSpotifyEmbedUrl(url) {
@@ -1270,8 +1518,14 @@
                 </div>
               `}
             </div>
+
+            <div class="glass-card rounded-3xl p-5 md:col-span-2">
+              <h2 class="font-title text-2xl font-black text-navy mb-3">⏳ מתי להתחיל בהכנות?</h2>
+              <div id="prepBox"></div>
+            </div>
           </div>
         `;
+        renderPrepBox();
         return;
       }
 
@@ -1313,15 +1567,31 @@
 
             <div class="glass-card rounded-3xl p-5">
               <h2 class="font-title text-2xl font-black text-navy mb-3">🍽️ תפריט שבת (${meals.filter(x => x.done).length}/${meals.length})</h2>
-              <div class="grid sm:grid-cols-3 gap-2 mb-2">
+              <div class="grid sm:grid-cols-2 gap-2 mb-2">
                 <input id="mealTitleInput" type="text" placeholder="שם המנה (למשל: עוף בתנור)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
                 <input id="mealRecipeInput" type="url" placeholder="קישור למתכון (אופציונלי)" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
                 <input id="mealIngredientsInput" type="text" placeholder="מצרכים מופרדים בפסיק" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+                <select id="mealCategoryInput" aria-label="בישול או אפייה" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
+                  <option value="">🪄 בישול או אפייה? זיהוי לפי השם</option>
+                  <option value="cook">🍳 בישול</option>
+                  <option value="bake">🍰 אפייה</option>
+                </select>
               </div>
               <button type="button" id="addMealBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer mb-4">+ הוסף מנה</button>
 
-              <div class="space-y-2.5">
-                ${meals.map((m, idx) => {
+              <div class="space-y-5">
+                ${MEAL_CATEGORIES.map(cat => {
+                  const inCat = meals.map((m, idx) => ({ m, idx })).filter(x => getMealCategory(x.m) === cat.id);
+                  const who = state.familyProfile.roles?.[cat.role] || '';
+                  const other = MEAL_CATEGORIES.find(c => c.id !== cat.id);
+                  return `
+                  <section data-meal-category="${cat.id}">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                      <h3 class="text-base font-black text-navy">${cat.emoji} ${cat.label} (${inCat.filter(x => x.m.done).length}/${inCat.length})</h3>
+                      ${who ? personBadge(who) : '<span class="text-xs text-navy/60">אפשר לבחור אחראי/ת בהגדרות</span>'}
+                    </div>
+                    <div class="space-y-2.5">
+                ${inCat.map(({ m, idx }) => {
                   const color = getUserColor(m.addedBy);
                   const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
                   return `
@@ -1330,10 +1600,11 @@
                         <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                           <input type="checkbox" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                           <span class="font-extrabold text-sm ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
-                          ${m.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(m.addedBy)}</span>` : ''}
+                          ${m.addedBy ? `<span class="text-[0.625rem] font-bold text-navy/60">הוסיף/ה: ${escapeHtml(m.addedBy)}</span>` : ''}
                         </label>
                         <div class="flex items-center gap-2">
                           ${safeUrl(m.recipeUrl) ? `<a href="${escapeHtml(safeUrl(m.recipeUrl))}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">מתכון ↗</a>` : ''}
+                          <button type="button" data-move-meal="${idx}" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2 py-1 rounded-lg cursor-pointer">${other.emoji} העבר ל${other.label}</button>
                           <button type="button" data-del-item="meals:${idx}" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
                         </div>
                       </div>
@@ -1354,7 +1625,10 @@
                       </div>
                     </div>
                   `;
-                }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע — הוסיפו מנה למעלה!</p>'}
+                }).join('') || `<p class="text-xs text-navy/50 py-2">אין עדיין מנות ב${cat.label}</p>`}
+                    </div>
+                  </section>`;
+                }).join('')}
               </div>
 
               ${neededItems.length ? `
@@ -1507,23 +1781,37 @@
       const isCustom = !(activeTab in state.lists);
       const list = isCustom ? (state.customLists[activeTab] || []) : (state.lists[activeTab] || []);
       const tabObj = getVisibleTabs().find(t => t.id === activeTab);
+      if (isCustom && tabObj) {
+        container.innerHTML = renderCustomTab(tabObj);
+        return;
+      }
+      const suggestions = activeTab === 'cleaning' ? getChoreSuggestions() : [];
 
       container.innerHTML = `
         <div class="glass-card rounded-3xl p-5">
           <h2 class="font-title text-2xl font-black text-navy mb-3">${escapeHtml(tabObj?.emoji || '📌')} ${escapeHtml(tabObj?.label || 'רשימה')} (${list.filter(x => x.done).length}/${list.length})</h2>
+          ${suggestions.length ? `
+            <div class="bg-cream border border-honey/50 rounded-2xl p-3 mb-4">
+              <p class="text-xs font-extrabold text-navy mb-2">מטלות מוצעות לפי התפקידים שלכם (לחצו להוספה)</p>
+              <div class="flex flex-wrap gap-2">
+                ${suggestions.map(x => `<button type="button" data-add-chore="${escapeHtml(x.title)}" class="bg-white border border-honey/60 hover:bg-honey/20 text-navy text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">+ ${x.emoji} ${escapeHtml(x.title)}${x.person ? ` · ${escapeHtml(x.person)}` : ''}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
           <div class="flex gap-2 mb-4">
-            <input id="genericItemInput" type="text" placeholder="הוסף פריט חדש..." class="flex-1 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+            ${activeTab === 'cleaning' ? `<select id="chorePersonInput" aria-label="מי אחראי" class="rounded-xl border border-honey/60 bg-white px-2 py-2.5 text-sm font-bold">${memberOptions('כולם')}</select>` : ''}
+            <input id="genericItemInput" type="text" placeholder="הוסף פריט חדש..." class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
             <button type="button" id="addGenericItemBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
           </div>
           <div class="space-y-2">
             ${list.map((item, idx) => {
-              const color = getUserColor(item.addedBy);
+              const color = getUserColor(item.person || item.addedBy);
               return `
                 <div class="flex items-center justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${color}">
                   <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                     <input type="checkbox" data-toggle-item="${escapeHtml(activeTab)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                     <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                    ${item.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : ''}
+                    ${item.person ? personBadge(item.person) : (item.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : '')}
                   </label>
                   <button type="button" data-del-item="${escapeHtml(activeTab)}:${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
                 </div>
@@ -1607,6 +1895,59 @@
         renderTabContent();
         return;
       }
+      if (t.dataset.newTab) {
+        openTabModal(null);
+        return;
+      }
+      if (t.dataset.editTab) {
+        openTabModal(t.dataset.editTab);
+        return;
+      }
+      if (t.dataset.tabFeature && tabModal) {
+        const f = t.dataset.tabFeature;
+        tabModal.touched = true;
+        tabModal.features = tabModal.features.includes(f) ? tabModal.features.filter(x => x !== f) : [...tabModal.features, f];
+        suggestTabFeatures();
+        return;
+      }
+      if (t.dataset.moveMeal !== undefined) {
+        const meal = state.lists.meals[Number(t.dataset.moveMeal)];
+        if (meal) {
+          meal.category = getMealCategory(meal) === 'bake' ? 'cook' : 'bake';
+          saveState();
+          renderTabContent();
+        }
+        return;
+      }
+      if (t.dataset.addChore) {
+        const chore = getChoreSuggestions().find(x => x.title === t.dataset.addChore);
+        if (chore) {
+          state.lists.cleaning.push({ id: `i_${Date.now()}`, title: chore.title, person: chore.person, done: false, addedBy: currentUser });
+          saveState();
+          renderTabContent();
+        }
+        return;
+      }
+      if (t.id === 'addCustomItemBtn') {
+        const val = (id) => ($(id)?.value || '').trim();
+        const title = val('customTitleInput');
+        if (!title) return;
+        const item = { id: `i_${Date.now()}`, title, done: false, addedBy: currentUser };
+        [['time', 'customTimeInput'], ['qty', 'customQtyInput'], ['price', 'customPriceInput'], ['person', 'customPersonInput'], ['link', 'customLinkInput'], ['note', 'customNoteInput']]
+          .forEach(([key, id]) => { if (val(id)) item[key] = val(id); });
+        (state.customLists[activeTab] = state.customLists[activeTab] || []).push(item);
+        saveState();
+        renderTabContent();
+        return;
+      }
+      if (t.id === 'randomPickBtn') {
+        const tab = state.familyProfile.customTabs.find(x => x.id === activeTab);
+        const list = state.customLists[activeTab] || [];
+        const open = getTabFeatures(tab).includes('check') ? list.filter(x => !x.done) : list;
+        if (!open.length) showToast('הכול כבר סומן כבוצע', '✅');
+        else showToast(`יצא: ${open[Math.floor(Math.random() * open.length)].title}`, '🎲');
+        return;
+      }
       if (t.dataset.removeTab) {
         const id = t.dataset.removeTab;
         state.familyProfile.customTabs = state.familyProfile.customTabs.filter(x => x.id !== id);
@@ -1641,6 +1982,7 @@
           title,
           recipeUrl: $('mealRecipeInput').value.trim(),
           ingredients: $('mealIngredientsInput').value.trim(),
+          category: $('mealCategoryInput').value || guessMealCategory(title),
           done: false,
           addedBy: currentUser
         });
@@ -1672,7 +2014,7 @@
         }
         state.archiveWeeks.unshift({
           label: `${state.shabbatInfo.parasha || 'שבוע'} (${new Date().toLocaleDateString('he-IL')})`,
-          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '' }))
+          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m) }))
         });
         saveState();
         renderTabContent();
@@ -1760,7 +2102,7 @@
         const title = $('genericItemInput').value.trim();
         if (!title) return;
         const target = (activeTab in state.lists) ? state.lists[activeTab] : (state.customLists[activeTab] = state.customLists[activeTab] || []);
-        target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser });
+        target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser, ...($('chorePersonInput') ? { person: $('chorePersonInput').value } : {}) });
         saveState();
         renderTabContent();
         return;
@@ -1788,7 +2130,8 @@
         }
         return;
       }
-      if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); }
+      if (el.id === 'prepHoursInput') { state.shabbatInfo.prepHours = el.value; saveState(); renderPrepBox(); }
+      if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); renderPrepBox(); }
       if (el.id === 'havdalahTimeInput') { state.shabbatInfo.havdalahTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); }
       if (el.id === 'guestsNoteInput') { state.shabbatInfo.guestsNote = el.value; saveState(); }
       if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; saveState(); renderHeaderLocation(); refreshShabbatTimes(); }
