@@ -25,6 +25,9 @@
     };
   </script>
   <style>
+    html {
+      font-size: 16.5px;
+    }
     body {
       background-color: #F3F5F9;
       color: #16233F;
@@ -129,7 +132,7 @@
         <div class="bg-cream border border-blush rounded-2xl p-3 space-y-1.5">
           <div class="text-xs font-extrabold text-navy">🏡 איפה הבית שלי?</div>
           <input id="homeLocationInput" type="text" placeholder="למשל: ברוכין / נתניה / ירושלים" class="w-full bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
-          <div class="text-[10px] font-bold text-navy/50">לפי זה יופיעו זמני השבת כשאתם בבית</div>
+          <div class="text-[11px] font-bold text-navy/50">לפי זה יופיעו זמני השבת כשאתם בבית</div>
         </div>
 
         <!-- Roles -->
@@ -199,7 +202,7 @@
             <div class="text-[11px] font-extrabold text-navy/70">✨ לשוניות מותאמות אישית</div>
             <div id="setupCustomTabsList" class="flex flex-wrap gap-1.5"></div>
             <div class="flex gap-1.5">
-              <input id="setupNewTabName" type="text" placeholder="הוסף לשונית (למשל: בגדים לשבת)..." class="flex-1 bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
+              <input id="setupNewTabName" type="text" placeholder="הוסף לשונית (למשל: משחקים לשבת)..." class="flex-1 bg-white border border-blush px-3 py-1.5 text-xs font-bold outline-none" />
               <button type="button" id="setupAddTabBtn" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 cursor-pointer shrink-0">+ הוסף</button>
             </div>
           </div>
@@ -238,8 +241,8 @@
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-cream border border-blush flex items-center justify-center text-xl">🕯️</div>
         <div>
-          <h1 id="appFamilyTitle" class="text-lg font-black text-navy leading-tight">שבת פלוס</h1>
-          <div class="flex items-center gap-2 text-[11px] font-bold text-navy/60">
+          <h1 id="appFamilyTitle" class="text-xl font-black text-navy leading-tight">שבת פלוס</h1>
+          <div class="flex items-center gap-2 text-xs font-bold text-navy/60">
             <span id="currentUserBadge">👤 משתמש</span>
             <span>•</span>
             <span id="currentEmailBadge" dir="ltr"></span>
@@ -264,7 +267,7 @@
       <div class="flex items-center gap-2 text-xs font-extrabold text-navy">
         <span>📍 מיקום השבת:</span>
         <select id="locationSelect" class="bg-cream border border-blush px-2.5 py-1.5 text-xs font-bold outline-none"></select>
-        <a id="wazeNavBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 bg-sky-100 hover:bg-sky-200 border border-sky-200 text-sky-800 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition" title="נווט ב-Waze">
+        <a id="wazeNavBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 bg-sky-100 hover:bg-sky-200 border border-sky-200 text-sky-800 px-2.5 py-1 rounded-full text-xs font-extrabold transition" title="נווט ב-Waze">
           🚗 Waze
         </a>
       </div>
@@ -274,7 +277,7 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <nav id="tabsNav" class="flex gap-1.5 overflow-x-auto pb-1"></nav>
+    <nav id="tabsNav" class="flex gap-1.5 overflow-x-auto pb-1 pt-1.5"></nav>
 
     <!-- Tab Panels -->
     <main id="tabContent" class="glass-card p-4 sm:p-5 space-y-4"></main>
@@ -511,6 +514,40 @@
           if (sel) sel.value = r.who || 'כולם';
         });
       }
+
+      // Render Parents / Hosting Locations List
+      const parentsEl = document.getElementById('setupParentsList');
+      if (parentsEl) {
+        const parents = fp.parentsList || [];
+        parentsEl.innerHTML = parents.map((pName, idx) => {
+          const addr = fp.parentAddresses[pName] || '';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 bg-white border border-blush rounded-xl p-2">
+              <span class="text-xs font-extrabold text-navy shrink-0">👨‍👩‍👧 ${escapeHtml(pName)}</span>
+              <input type="text" data-parent-addr-name="${escapeHtml(pName)}" value="${escapeHtml(addr)}" placeholder="כתובת ל-Waze (אופציונלי)" class="flex-1 bg-cream border border-blush px-2.5 py-1 text-xs font-bold outline-none" />
+              <button type="button" data-rm-parent="${idx}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer self-end sm:self-center">✕</button>
+            </div>
+          `;
+        }).join('') || '<div class="text-[11px] text-navy/50">עדיין לא הוספתם הורים / מיקומי אירוח</div>';
+      }
+
+      // Render Feature Checkboxes
+      document.querySelectorAll('[data-feat]').forEach(cb => {
+        const key = cb.dataset.feat;
+        cb.checked = fp.features?.[key] !== false;
+      });
+
+      // Render Custom Tabs List in Setup
+      const customTabsEl = document.getElementById('setupCustomTabsList');
+      if (customTabsEl) {
+        const cTabs = fp.customTabs || [];
+        customTabsEl.innerHTML = cTabs.map((t, idx) => `
+          <span class="inline-flex items-center gap-1 bg-white border border-blush px-2.5 py-1 rounded-full text-xs font-extrabold text-navy">
+            <span>${t.emoji || '📌'} ${escapeHtml(t.label)}</span>
+            <button type="button" data-rm-tab="${idx}" class="text-red-400 hover:text-red-600 cursor-pointer mr-0.5">✕</button>
+          </span>
+        `).join('') || '<div class="text-[11px] text-navy/50">אין עדיין לשוניות מותאמות אישית</div>';
+      }
     }
 
     function renderOnboardUsers() {
@@ -577,13 +614,13 @@
 
       const nav = document.getElementById('tabsNav');
       const builtinTabs = [
-        { id: 'info', label: 'ℹ️ מידע כללי' },
-        { id: 'meals', label: '🍽️ ארוחות' },
-        { id: 'shopping', label: '🛒 מצרכים' },
-        { id: 'cleaning', label: '🧹 ניקיונות' },
-        { id: 'packing', label: '🧳 בגדים לשבת' },
-        { id: 'calendar', label: '📅 לוח שנה' },
-        { id: 'music', label: '🎵 מוזיקה' }
+        { id: 'info', label: 'ℹ️ מידע כללי', custom: false },
+        { id: 'meals', label: '🍽️ ארוחות', custom: false },
+        { id: 'shopping', label: '🛒 מצרכים', custom: false },
+        { id: 'cleaning', label: '🧹 ניקיונות', custom: false },
+        { id: 'packing', label: '🧳 בגדים לשבת', custom: false },
+        { id: 'calendar', label: '📅 לוח שנה', custom: false },
+        { id: 'music', label: '🎵 מוזיקה', custom: false }
       ].filter(t => {
         if (t.id === 'packing') {
           const isHome = (state.location || 'ברוכין') === 'ברוכין';
@@ -592,9 +629,11 @@
         }
         return state.familyProfile.features[t.id] !== false;
       });
-      const customTabs = (state.familyProfile.customTabs || []).map(t => ({
+      const customTabs = (state.familyProfile.customTabs || []).map((t, idx) => ({
         id: t.id,
-        label: `${t.emoji || '📌'} ${t.label}`
+        label: `${t.emoji || '📌'} ${t.label}`,
+        custom: true,
+        customIdx: idx
       }));
       const allTabs = [...builtinTabs, ...customTabs];
       if (!allTabs.some(t => t.id === activeTab) && allTabs.length) {
@@ -603,6 +642,14 @@
 
       nav.innerHTML = allTabs.map(t => {
         const isActive = t.id === activeTab;
+        if (t.custom) {
+          return `
+            <div class="relative shrink-0">
+              <button data-tab="${escapeHtml(t.id)}" class="tab-btn pl-4 pr-5 py-2 text-xs font-extrabold cursor-pointer ${isActive ? 'bg-navy text-white' : 'bg-white border border-blush text-navy'}">${escapeHtml(t.label)}</button>
+              <button type="button" data-del-custom-tab="${t.customIdx}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-red-500 hover:bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow cursor-pointer leading-none">✕</button>
+            </div>
+          `;
+        }
         return `<button data-tab="${escapeHtml(t.id)}" class="tab-btn px-4 py-2 text-xs font-extrabold cursor-pointer shrink-0 ${isActive ? 'bg-navy text-white' : 'bg-white border border-blush text-navy'}">${escapeHtml(t.label)}</button>`;
       }).join('') + `<button type="button" id="quickAddTabBtn" class="bg-cream hover:bg-honey/20 border border-dashed border-terra/60 text-terra px-3.5 py-2 text-xs font-extrabold cursor-pointer shrink-0">+ לשונית</button>`;
 
@@ -640,25 +687,18 @@
         const wazeHref = curAddr.trim() ? `https://waze.com/ul?q=${encodeURIComponent(curAddr.trim())}&navigate=yes` : '';
         fetchParashaForCurrentWeek();
         container.innerHTML = `
-          <h2 class="text-base font-black text-navy">ℹ️ מידע כללי וזמני שבת</h2>
+          <h2 class="text-lg font-black text-navy">ℹ️ מידע כללי וזמני שבת</h2>
           <div class="bg-gradient-to-l from-navy to-navy/90 text-white rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div>
-              <div class="text-[11px] font-bold text-white/70">פרשת השבוע העדכנית</div>
-              <div class="text-base font-black">${escapeHtml(state.parashaName || 'טוען פרשת שבוע...')}</div>
+              <div class="text-xs font-bold text-white/70">פרשת השבוע העדכנית</div>
+              <div class="text-lg font-black">${escapeHtml(state.parashaName || 'טוען פרשת שבוע...')}</div>
             </div>
             <span class="text-2xl">📜</span>
           </div>
           <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div class="text-xs font-extrabold text-navy">🕯️ זמני שבת (${escapeHtml(locForTimes)})</div>
-              <a href="${escapeHtml(kipaUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-terra underline">זמני שבת בכיפה ↗</a>
-            </div>
-            <span class="text-2xl">📜</span>
-          </div>
-          <div class="bg-cream border border-blush rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <div class="text-xs font-extrabold text-navy">🕯️ זמני כניסת ויציאת שבת</div>
-              <a href="https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/%D7%91%D7%A8%D7%95%D7%9B%D7%99%D7%9F/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-terra underline">זמני שבת בכיפה ↗</a>
+              <a href="${escapeHtml(kipaUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-terra underline">זמני שבת בכיפה ↗</a>
             </div>
             <div class="grid grid-cols-2 gap-2.5 text-xs font-bold">
               <label class="space-y-1">
@@ -683,6 +723,11 @@
               ` : ''}
             ` : `
               <div class="space-y-2">
+                ${!curAddr.trim() ? `
+                  <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-2.5 text-xs font-bold">
+                    💡 כדאי להוסיף כתובת — יש אופציה לקישור מהיר ל-Waze שמנווט אוטומטית!
+                  </div>
+                ` : ''}
                 <input id="currentLocAddrInput" type="text" value="${escapeHtml(curAddr)}" placeholder="כתובת ל-Waze (למשל: הרצל 10 נתניה)" class="w-full bg-white border border-blush px-3 py-2 text-xs font-bold outline-none" />
                 ${wazeHref ? `<a href="${escapeHtml(wazeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">🚗 נווט ב-Waze ↗</a>` : ''}
               </div>
@@ -700,15 +745,15 @@
         const kipaUrl = `https://www.kipa.co.il/%D7%9B%D7%A0%D7%99%D7%A1%D7%AA-%D7%A9%D7%91%D7%AA/${encodeURIComponent(locForTimes)}/`;
         container.innerHTML = `
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-base font-black text-navy">📅 לוח שנה — השבוע הנוכחי</h2>
+            <h2 class="text-lg font-black text-navy">📅 לוח שנה — השבוע הנוכחי</h2>
             ${state.parashaName ? `<span class="text-xs font-extrabold bg-terra/10 text-terra px-2.5 py-1 rounded-full">📜 ${escapeHtml(state.parashaName)}</span>` : ''}
           </div>
           <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
             ${weekDays.map(d => `
               <div class="rounded-xl p-1.5 sm:p-2 text-center border flex flex-col items-center justify-center gap-0.5 ${d.isToday ? 'bg-navy text-white border-navy shadow-md' : d.isShabbat ? 'bg-terra/10 border-terra/40 text-navy' : 'bg-cream border-blush text-navy'}">
-                <span class="text-[10px] font-black ${d.isToday ? 'text-honey' : d.isShabbat ? 'text-terra' : 'text-navy/60'}">${d.label}</span>
+                <span class="text-[11px] font-black ${d.isToday ? 'text-honey' : d.isShabbat ? 'text-terra' : 'text-navy/60'}">${d.label}</span>
                 <span class="text-xs font-black">${d.greg}</span>
-                <span class="text-[9px] font-bold leading-tight ${d.isToday ? 'text-white/80' : 'text-navy/60'}">${escapeHtml(d.heb)}</span>
+                <span class="text-[10px] font-bold leading-tight ${d.isToday ? 'text-white/80' : 'text-navy/60'}">${escapeHtml(d.heb)}</span>
               </div>
             `).join('')}
           </div>
@@ -742,8 +787,8 @@
         container.innerHTML = `
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h2 class="text-base font-black text-navy">🧳 מה לקחת להורים (בגדים וציוד)</h2>
-              <div class="text-[11px] font-bold text-navy/60">${escapeHtml(locNotice)}</div>
+              <h2 class="text-lg font-black text-navy">🧳 מה לקחת להורים (בגדים וציוד)</h2>
+              <div class="text-xs font-bold text-navy/60">${escapeHtml(locNotice)}</div>
             </div>
             <span class="text-xs font-bold text-navy/50">${filtered.filter(x => x.done).length}/${filtered.length} נארזו</span>
           </div>
@@ -770,8 +815,8 @@
                 <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                   <input type="checkbox" data-toggle-pack="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
                   <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                  <span class="text-[10px] font-extrabold bg-white border border-blush px-2 py-0.5 rounded-full text-navy/70 shrink-0">${escapeHtml(item.who || 'כולם')}</span>
-                  ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">נוסף ע״י ${escapeHtml(item.addedBy)}</span>` : ''}
+                  <span class="text-[11px] font-extrabold bg-white border border-blush px-2 py-0.5 rounded-full text-navy/70 shrink-0">${escapeHtml(item.who || 'כולם')}</span>
+                  ${item.addedBy ? `<span class="text-[10px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">נוסף ע״י ${escapeHtml(item.addedBy)}</span>` : ''}
                 </label>
                 <button type="button" data-del-pack="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
               </div>`;
@@ -787,7 +832,13 @@
         if (!Array.isArray(state.musicByUser[userKey])) state.musicByUser[userKey] = [];
         const songs = state.musicByUser[userKey];
         container.innerHTML = `
-          <h2 class="text-base font-black text-navy">🎵 המוזיקה של ${escapeHtml(userKey)}</h2>
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-lg font-black text-navy">🎵 המוזיקה של ${escapeHtml(userKey)}</h2>
+            <div class="flex items-center gap-1.5">
+              <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-full transition">🟢 Spotify ↗</a>
+              <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-full transition">▶️ YouTube ↗</a>
+            </div>
+          </div>
           <div class="bg-cream border border-blush rounded-2xl p-3 space-y-2">
             <input id="musicTitleInput" type="text" placeholder="שם השיר / הפלייליסט..." class="w-full bg-white border border-blush px-3 py-2 text-xs font-bold outline-none" />
             <input id="musicUrlInput" type="url" dir="ltr" placeholder="קישור ישיר מ-Spotify או YouTube" class="w-full bg-white border border-blush px-3 py-2 text-xs font-bold outline-none" />
@@ -804,7 +855,7 @@
                       <span class="text-xs font-extrabold text-navy truncate">${escapeHtml(s.title)}</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-terra underline">פתח ↗</a>` : ''}
+                      ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-terra underline">פתח ↗</a>` : ''}
                       <button type="button" data-del-song="${s.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-1.5 cursor-pointer">✕</button>
                     </div>
                   </div>
@@ -831,33 +882,33 @@
         });
         container.innerHTML = `
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-base font-black text-navy">${escapeHtml(heading)}</h2>
+            <h2 class="text-lg font-black text-navy">${escapeHtml(heading)}</h2>
             <span class="text-xs font-bold text-navy/50">${list.filter(x => x.done).length}/${list.length} בוצעו</span>
           </div>
           <div class="bg-cream border border-blush rounded-2xl p-3 space-y-2">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div class="text-xs font-extrabold text-navy">📚 משיכת ארוחות משבועות קודמים</div>
-              <button type="button" id="archiveCurrentWeekBtn" class="bg-navy text-white text-[11px] font-extrabold px-3 py-1.5 cursor-pointer">💾 שמור תפריט השבוע</button>
+              <button type="button" id="archiveCurrentWeekBtn" class="bg-navy text-white text-xs font-extrabold px-3 py-1.5 cursor-pointer">💾 שמור תפריט השבוע</button>
             </div>
             ${(state.mealHistory || []).length ? (state.mealHistory || []).map((wk, wIdx) => `
               <div class="bg-white border border-blush rounded-xl p-2.5 space-y-1.5">
                 <div class="flex items-center justify-between flex-wrap gap-1">
                   <div class="text-xs font-black text-navy">${escapeHtml(wk.label)}</div>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" data-pull-week="${wIdx}" class="text-[10px] font-extrabold bg-terra/10 text-terra px-2 py-0.5 rounded-lg cursor-pointer">+ משוך כל השבוע</button>
-                    <button type="button" data-del-week="${wIdx}" class="text-[10px] text-red-400 hover:text-red-600 font-bold px-1 cursor-pointer">✕</button>
+                    <button type="button" data-pull-week="${wIdx}" class="text-[11px] font-extrabold bg-terra/10 text-terra px-2 py-0.5 rounded-lg cursor-pointer">+ משוך כל השבוע</button>
+                    <button type="button" data-del-week="${wIdx}" class="text-[11px] text-red-400 hover:text-red-600 font-bold px-1 cursor-pointer">✕</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   ${(wk.meals || []).map((m, mIdx) => `
-                    <button type="button" data-pull-meal-week="${wIdx}" data-pull-meal-idx="${mIdx}" class="text-[11px] font-bold bg-cream hover:bg-terra/10 border border-blush px-2 py-0.5 rounded-full text-navy cursor-pointer">+ ${escapeHtml(m.title)}</button>
+                    <button type="button" data-pull-meal-week="${wIdx}" data-pull-meal-idx="${mIdx}" class="text-xs font-bold bg-cream hover:bg-terra/10 border border-blush px-2 py-0.5 rounded-full text-navy cursor-pointer">+ ${escapeHtml(m.title)}</button>
                   `).join('')}
                 </div>
               </div>
-            `).join('') : '<div class="text-[11px] text-navy/50">לחצו "שמור תפריט השבוע" כדי לשמור סעודות ולמשוך אותן כאן בשבועות הבאים</div>'}
+            `).join('') : '<div class="text-xs text-navy/50">לחצו "שמור תפריט השבוע" כדי לשמור סעודות ולמשוך אותן כאן בשבועות הבאים</div>'}
           </div>
           <div class="bg-cream border border-blush rounded-2xl p-3 space-y-2">
-            <div class="text-[11px] font-extrabold text-navy/70">➕ הוספת מנה + קישור למתכון ומצרכים</div>
+            <div class="text-xs font-extrabold text-navy/70">➕ הוספת מנה + קישור למתכון ומצרכים</div>
             <input id="newItemInput" type="text" placeholder="שם המנה (למשל: עוף בתנור)" class="w-full bg-white border border-blush px-3 py-2 text-xs font-bold outline-none" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input id="newMealRecipeUrl" type="url" dir="ltr" placeholder="קישור למתכון (אופציונלי)" class="bg-white border border-blush px-3 py-2 text-xs font-bold outline-none" />
@@ -875,14 +926,14 @@
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                       <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
                       <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                      ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
+                      ${item.addedBy ? `<span class="text-[10px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
                     </label>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${item.recipeUrl ? `<a href="${escapeHtml(item.recipeUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold bg-white border border-terra/30 text-terra px-2 py-0.5 rounded-lg">מתכון ↗</a>` : ''}
+                      ${item.recipeUrl ? `<a href="${escapeHtml(item.recipeUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold bg-white border border-terra/30 text-terra px-2 py-0.5 rounded-lg">מתכון ↗</a>` : ''}
                       <button data-del-item="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
                     </div>
                   </div>
-                  ${item.ingredients ? `<div class="text-[11px] font-bold text-navy/60 pr-6">📝 מצרכים: ${escapeHtml(item.ingredients)}</div>` : ''}
+                  ${item.ingredients ? `<div class="text-xs font-bold text-navy/60 pr-6">📝 מצרכים: ${escapeHtml(item.ingredients)}</div>` : ''}
                   <div class="w-full flex flex-wrap items-center gap-2 mt-1.5 bg-white border border-blush/80 rounded-xl px-2.5 py-2 text-xs font-bold">
                     <span class="text-navy/60">⏱️</span>
                     <div class="flex items-center gap-1">
@@ -894,9 +945,9 @@
                       <span class="text-[11px] text-navy/60">ד׳</span>
                     </div>
                     <div class="flex items-center gap-1">
-                      <button type="button" data-timer-add="${item.id}" data-add-mins="10" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[10px] font-extrabold cursor-pointer">+10 דק׳</button>
-                      <button type="button" data-timer-add="${item.id}" data-add-mins="30" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[10px] font-extrabold cursor-pointer">+30 דק׳</button>
-                      <button type="button" data-timer-add="${item.id}" data-add-mins="60" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[10px] font-extrabold cursor-pointer">+שעה</button>
+                      <button type="button" data-timer-add="${item.id}" data-add-mins="10" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[11px] font-extrabold cursor-pointer">+10 דק׳</button>
+                      <button type="button" data-timer-add="${item.id}" data-add-mins="30" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[11px] font-extrabold cursor-pointer">+30 דק׳</button>
+                      <button type="button" data-timer-add="${item.id}" data-add-mins="60" class="bg-cream hover:bg-blush/60 border border-blush px-2 py-1 text-[11px] font-extrabold cursor-pointer">+שעה</button>
                     </div>
                     <div class="flex items-center gap-1.5 mr-auto">
                       <span data-clock="${item.id}" dir="ltr" class="text-sm font-black tabular-nums text-navy">${formatClock(remainingSecs(t))}</span>
@@ -912,10 +963,10 @@
             <div class="bg-cream border border-blush rounded-2xl p-3 space-y-2">
               <div class="flex items-center justify-between">
                 <div class="text-xs font-extrabold text-navy">🧺 מה צריך למתכונים שלכם (${neededItems.length})</div>
-                <button type="button" id="syncMealsToShoppingBtn" class="text-[11px] font-extrabold bg-navy text-white px-2.5 py-1 cursor-pointer">סנכרן למצרכִים</button>
+                <button type="button" id="syncMealsToShoppingBtn" class="text-xs font-extrabold bg-navy text-white px-2.5 py-1 cursor-pointer">סנכרן למצרכִים</button>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                ${neededItems.map(n => `<span class="text-[11px] font-bold bg-white border border-blush px-2 py-1 rounded-full text-navy">${escapeHtml(n.item)} <span class="text-navy/40">(${escapeHtml(n.meal)})</span></span>`).join('')}
+                ${neededItems.map(n => `<span class="text-xs font-bold bg-white border border-blush px-2 py-1 rounded-full text-navy">${escapeHtml(n.item)} <span class="text-navy/40">(${escapeHtml(n.meal)})</span></span>`).join('')}
               </div>
             </div>
           ` : ''}
@@ -925,7 +976,7 @@
 
       container.innerHTML = `
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-black text-navy">${escapeHtml(heading)}</h2>
+          <h2 class="text-lg font-black text-navy">${escapeHtml(heading)}</h2>
           <span class="text-xs font-bold text-navy/50">${list.filter(x => x.done).length}/${list.length} בוצעו</span>
         </div>
         <div class="flex gap-2">
@@ -940,7 +991,7 @@
               <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                 <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
                 <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
+                ${item.addedBy ? `<span class="text-[10px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
               </label>
               <button data-del-item="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
             </div>`;
@@ -1040,6 +1091,13 @@
           state.familyProfile.customRoles[idx].who = sel.value;
         }
       });
+      if (!state.familyProfile.parentAddresses) state.familyProfile.parentAddresses = {};
+      document.querySelectorAll('[data-parent-addr-name]').forEach(inp => {
+        state.familyProfile.parentAddresses[inp.dataset.parentAddrName] = inp.value.trim();
+      });
+      document.querySelectorAll('[data-feat]').forEach(cb => {
+        state.familyProfile.features[cb.dataset.feat] = cb.checked;
+      });
       state.familyProfile.parentsList = state.familyProfile.parentsList.filter(Boolean);
       saveState();
       if (!state.familyProfile.members.length) {
@@ -1086,6 +1144,18 @@
     });
 
     document.addEventListener('click', (e) => {
+      const delCustomTabBtn = e.target.closest('[data-del-custom-tab]');
+      if (delCustomTabBtn) {
+        e.stopPropagation();
+        const idx = parseInt(delCustomTabBtn.dataset.delCustomTab, 10);
+        const removed = state.familyProfile.customTabs.splice(idx, 1)[0];
+        if (removed && state.customTabData) delete state.customTabData[removed.id];
+        if (removed && activeTab === removed.id) activeTab = 'info';
+        saveState();
+        renderApp();
+        showToast('הלשונית נמחקה');
+        return;
+      }
       const pickUser = e.target.closest('[data-pick-user]');
       if (pickUser) {
         state.currentUser = pickUser.dataset.pickUser;
@@ -1163,7 +1233,11 @@
       }
       const rmParent = e.target.closest('[data-rm-parent]');
       if (rmParent) {
-        state.familyProfile.parentsList.splice(parseInt(rmParent.dataset.rmParent, 10), 1);
+        const idx = parseInt(rmParent.dataset.rmParent, 10);
+        const removed = state.familyProfile.parentsList.splice(idx, 1)[0];
+        if (removed && state.familyProfile.parentAddresses) {
+          delete state.familyProfile.parentAddresses[removed];
+        }
         renderFamilySetupUI();
         return;
       }
