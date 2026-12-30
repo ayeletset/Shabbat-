@@ -77,9 +77,17 @@
 
       <!-- Step 0: Family Profile Login -->
       <div id="step0" class="space-y-3">
-        <div class="text-sm font-extrabold text-navy text-center">כניסה לפרופיל המשפחתי</div>
+        <div class="flex bg-cream border border-blush rounded-xl p-1 gap-1">
+          <button id="authModeLoginBtn" type="button" class="flex-1 py-2 text-xs font-extrabold rounded-lg bg-navy text-white transition cursor-pointer">
+            משתמש קיים
+          </button>
+          <button id="authModeSignupBtn" type="button" class="flex-1 py-2 text-xs font-extrabold rounded-lg text-navy hover:bg-white transition cursor-pointer">
+            משתמש חדש
+          </button>
+        </div>
+        <div id="authModeTitle" class="text-sm font-extrabold text-navy text-center">כניסה לפרופיל המשפחתי</div>
         <div class="space-y-2.5">
-          <div>
+          <div id="profileNameGroup" class="hidden">
             <label class="block text-xs font-bold text-navy/70 mb-1">שם משפחה / פרופיל</label>
             <input id="profileNameInput" type="text" placeholder="הזינו שם משפחה / פרופיל" class="w-full bg-white border border-blush px-3.5 py-2.5 text-sm font-bold outline-none" />
           </div>
@@ -361,6 +369,28 @@
     let activeTab = 'info';
     let onboardLoc = 'ברוכין';
     let audioCtx;
+
+    // Color palette assigned consistently per household member
+    const USER_COLORS = [
+      { bg: 'bg-rose-50', border: 'border-r-rose-500', badge: 'bg-rose-100 text-rose-800 border-rose-200' },
+      { bg: 'bg-sky-50', border: 'border-r-sky-500', badge: 'bg-sky-100 text-sky-800 border-sky-200' },
+      { bg: 'bg-emerald-50', border: 'border-r-emerald-500', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      { bg: 'bg-amber-50', border: 'border-r-amber-500', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+      { bg: 'bg-violet-50', border: 'border-r-violet-500', badge: 'bg-violet-100 text-violet-800 border-violet-200' },
+      { bg: 'bg-cyan-50', border: 'border-r-cyan-500', badge: 'bg-cyan-100 text-cyan-800 border-cyan-200' }
+    ];
+
+    function getUserColor(name) {
+      const members = state.familyProfile?.members || [];
+      let idx = members.findIndex(m => m.name === name);
+      if (idx === -1) {
+        let hash = 0;
+        const s = String(name || '');
+        for (let i = 0; i < s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+        idx = Math.abs(hash);
+      }
+      return USER_COLORS[idx % USER_COLORS.length];
+    }
 
     function getCurrentWeekDays() {
       const now = new Date();
@@ -733,16 +763,19 @@
             <button type="button" id="addPackItemBtn" class="bg-terra text-white text-xs font-extrabold px-4 py-2 cursor-pointer shrink-0">+ הוסף</button>
           </div>
           <div class="space-y-2">
-            ${filtered.map(item => `
-              <div class="flex items-center justify-between bg-cream border border-blush rounded-2xl px-3 py-2.5">
+            ${filtered.map(item => {
+              const uc = item.addedBy ? getUserColor(item.addedBy) : null;
+              return `
+              <div class="flex items-center justify-between ${uc ? `${uc.bg} border border-blush border-r-4 ${uc.border}` : 'bg-cream border border-blush'} rounded-2xl px-3 py-2.5">
                 <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                   <input type="checkbox" data-toggle-pack="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
                   <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
                   <span class="text-[10px] font-extrabold bg-white border border-blush px-2 py-0.5 rounded-full text-navy/70 shrink-0">${escapeHtml(item.who || 'כולם')}</span>
+                  ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">נוסף ע״י ${escapeHtml(item.addedBy)}</span>` : ''}
                 </label>
                 <button type="button" data-del-pack="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
-              </div>
-            `).join('') || '<div class="text-xs text-center text-navy/50 py-4">אין עדיין פריטים ברשימה זו</div>'}
+              </div>`;
+            }).join('') || '<div class="text-xs text-center text-navy/50 py-4">אין עדיין פריטים ברשימה זו</div>'}
           </div>
         `;
         return;
@@ -835,12 +868,14 @@
           <div class="space-y-2">
             ${list.map(item => {
               const t = item.timer || {};
+              const uc = item.addedBy ? getUserColor(item.addedBy) : null;
               return `
-                <div class="flex flex-col gap-1.5 bg-cream border border-blush rounded-2xl px-3 py-2.5">
+                <div class="flex flex-col gap-1.5 ${uc ? `${uc.bg} border border-blush border-r-4 ${uc.border}` : 'bg-cream border border-blush'} rounded-2xl px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2 w-full">
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                       <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
                       <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                      ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
                     </label>
                     <div class="flex items-center gap-1.5 shrink-0">
                       ${item.recipeUrl ? `<a href="${escapeHtml(item.recipeUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold bg-white border border-terra/30 text-terra px-2 py-0.5 rounded-lg">מתכון ↗</a>` : ''}
@@ -898,15 +933,18 @@
           <button id="addItemBtn" class="bg-terra text-white text-xs font-extrabold px-4 py-2 cursor-pointer">+ הוסף</button>
         </div>
         <div class="space-y-2">
-          ${list.map(item => `
-            <div class="flex items-center justify-between bg-cream border border-blush rounded-2xl px-3 py-2.5">
-              <label class="flex items-center gap-2.5 cursor-pointer flex-1">
-                <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra" />
-                <span class="text-xs font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+          ${list.map(item => {
+            const uc = item.addedBy ? getUserColor(item.addedBy) : null;
+            return `
+            <div class="flex items-center justify-between ${uc ? `${uc.bg} border border-blush border-r-4 ${uc.border}` : 'bg-cream border border-blush'} rounded-2xl px-3 py-2.5">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" data-toggle-item="${item.id}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-terra shrink-0" />
+                <span class="text-xs font-bold truncate ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                ${item.addedBy ? `<span class="text-[9px] font-extrabold border px-1.5 py-0.5 rounded-full shrink-0 ${uc.badge}">${escapeHtml(item.addedBy)}</span>` : ''}
               </label>
               <button data-del-item="${item.id}" class="text-red-400 hover:text-red-600 text-xs font-bold px-2 cursor-pointer">✕</button>
-            </div>
-          `).join('') || '<div class="text-xs text-center text-navy/50 py-4">הרשימה ריקה כרגע</div>'}
+            </div>`;
+          }).join('') || '<div class="text-xs text-center text-navy/50 py-4">הרשימה ריקה כרגע</div>'}
         </div>
       `;
     }
@@ -1048,6 +1086,64 @@
     });
 
     document.addEventListener('click', (e) => {
+      const pickUser = e.target.closest('[data-pick-user]');
+      if (pickUser) {
+        state.currentUser = pickUser.dataset.pickUser;
+        saveState();
+        showStep('step2');
+        return;
+      }
+      const onboardLocBtn = e.target.closest('[data-onboard-loc]');
+      if (onboardLocBtn) {
+        onboardLoc = onboardLocBtn.dataset.onboardLoc;
+        renderLocationOptions();
+        document.getElementById('onboardCustomLocInput')?.classList.toggle('hidden', onboardLoc !== 'אחר');
+        return;
+      }
+      const tabBtn = e.target.closest('.tab-btn');
+      if (tabBtn) {
+        activeTab = tabBtn.dataset.tab;
+        renderApp();
+        return;
+      }
+      if (e.target.id === 'quickAddTabBtn') {
+        document.getElementById('onboardingOverlay').classList.remove('hidden');
+        showStep('stepSetup');
+        setTimeout(() => document.getElementById('setupNewTabName')?.focus(), 50);
+        return;
+      }
+      const hostingBtn = e.target.closest('[data-hosting-btn]');
+      if (hostingBtn) {
+        state.hostingStatus = hostingBtn.dataset.hostingBtn;
+        saveState();
+        renderTabContent();
+        return;
+      }
+      if (e.target.id === 'archiveCurrentWeekBtn') {
+        if (!Array.isArray(state.mealHistory)) state.mealHistory = [];
+        const label = state.parashaName || `שבוע ${new Date().toLocaleDateString('he-IL')}`;
+        state.mealHistory.unshift({
+          label,
+          savedAt: new Date().toISOString().slice(0, 10),
+          meals: (state.meals || []).map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '' }))
+        });
+        saveState();
+        renderTabContent();
+        showToast('תפריט השבוע נשמר לארכיון! 💾');
+        return;
+      }
+      const pullMealBtn = e.target.closest('[data-pull-meal-week]');
+      if (pullMealBtn) {
+        const w = (state.mealHistory || [])[Number(pullMealBtn.dataset.pullMealWeek)];
+        const m = w?.meals?.[Number(pullMealBtn.dataset.pullMealIdx)];
+        if (m) {
+          state.meals.push({ id: Date.now(), title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', done: false, addedBy: state.currentUser || '' });
+          saveState();
+          renderTabContent();
+          showToast(`"${m.title}" נוספה לשבוע הזה! ✨`);
+        }
+        return;
+      }
       const cyc = e.target.closest('[data-cycle-emoji]');
       if (cyc) {
         const list = ['👦', '👧', '👨', '👩'];
@@ -1122,7 +1218,7 @@
         const title = inp?.value.trim();
         if (!title) return;
         if (!Array.isArray(state.packingList)) state.packingList = [];
-        state.packingList.push({ id: Date.now(), title, who: whoSel?.value || 'כולם', done: false });
+        state.packingList.push({ id: Date.now(), title, who: whoSel?.value || 'כולם', addedBy: state.currentUser || '', done: false });
         saveState();
         renderTabContent();
         return;
@@ -1140,7 +1236,7 @@
         const inp = document.getElementById('newItemInput');
         const val = inp.value.trim();
         if (!val) return;
-        const newItem = { id: Date.now(), title: val, done: false };
+        const newItem = { id: Date.now(), title: val, done: false, addedBy: state.currentUser || '' };
         if (activeTab === 'meals') {
           const rUrl = document.getElementById('newMealRecipeUrl')?.value.trim() || '';
           const ingr = document.getElementById('newMealIngredients')?.value.trim() || '';
@@ -1151,7 +1247,7 @@
             ingr.split(',').map(s => s.trim()).filter(Boolean).forEach((p, idx) => {
               const title = `${p} (${val})`;
               if (!state.shopping.some(x => x.title === title)) {
-                state.shopping.push({ id: Date.now() + idx + 1, title, done: false });
+                state.shopping.push({ id: Date.now() + idx + 1, title, done: false, addedBy: state.currentUser || '' });
               }
             });
           }
@@ -1171,7 +1267,7 @@
           String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(p => {
             const title = `${p} (${m.title})`;
             if (!state.shopping.some(x => x.title === title)) {
-              state.shopping.push({ id: Date.now() + Math.floor(Math.random() * 10000), title, done: false });
+              state.shopping.push({ id: Date.now() + Math.floor(Math.random() * 10000), title, done: false, addedBy: state.currentUser || m.addedBy || '' });
               added++;
             }
           });
@@ -1379,6 +1475,28 @@
     let unsub = null;
     let ready = false;
     let typedName = '';
+    let authMode = 'login';
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      $('authModeLoginBtn')?.classList.toggle('bg-navy', !isSignup);
+      $('authModeLoginBtn')?.classList.toggle('text-white', !isSignup);
+      $('authModeLoginBtn')?.classList.toggle('text-navy', isSignup);
+
+      $('authModeSignupBtn')?.classList.toggle('bg-navy', isSignup);
+      $('authModeSignupBtn')?.classList.toggle('text-white', isSignup);
+      $('authModeSignupBtn')?.classList.toggle('text-navy', !isSignup);
+
+      $('profileNameGroup')?.classList.toggle('hidden', !isSignup);
+      const titleEl = $('authModeTitle');
+      if (titleEl) titleEl.textContent = isSignup ? 'יצירת פרופיל משפחתי חדש' : 'כניסה לפרופיל המשפחתי';
+      const btnEl = $('profileLoginBtn');
+      if (btnEl) btnEl.textContent = isSignup ? 'יצירת פרופיל חדש ←' : 'כניסה לפרופיל ←';
+    }
+
+    $('authModeLoginBtn')?.addEventListener('click', () => setAuthMode('login'));
+    $('authModeSignupBtn')?.addEventListener('click', () => setAuthMode('signup'));
 
     const stopListening = () => {
       unsub?.();
@@ -1446,21 +1564,26 @@
       typedName = $('profileNameInput').value.trim();
       const pass = $('profilePassInput').value;
       const email = $('profileEmailInput').value.trim().toLowerCase();
-      if (!typedName || !email || pass.length < 6) {
-        return showToast('מלאו שם, מייל וסיסמה של 6 תווים לפחות', '⚠️');
+      if (authMode === 'signup' && !typedName) {
+        return showToast('יש להזין שם משפחה / פרופיל', '⚠️');
+      }
+      if (!email || pass.length < 6) {
+        return showToast('מלאו מייל וסיסמה של 6 תווים לפחות', '⚠️');
       }
       btn.disabled = true;
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (e) {
-        if (!['auth/invalid-credential', 'auth/user-not-found'].includes(e.code)) {
-          showToast('הכניסה נכשלה: ' + e.code, '⚠️');
+        if (authMode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, pass);
         } else {
-          try {
-            await createUserWithEmailAndPassword(auth, email, pass);
-          } catch (err) {
-            showToast(err.code === 'auth/email-already-in-use' ? 'הסיסמה שגויה' : 'ההרשמה נכשלה: ' + err.code, '⚠️');
-          }
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (e) {
+        if (e.code === 'auth/email-already-in-use') {
+          showToast('המייל כבר קיים — עברו ללשונית "משתמש קיים"', '⚠️');
+        } else if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
+          showToast('מייל או סיסמה שגויים. אם אתם חדשים, עברו ל"משתמש חדש"', '⚠️');
+        } else {
+          showToast('הפעולה נכשלה: ' + e.code, '⚠️');
         }
       } finally {
         btn.disabled = false;
