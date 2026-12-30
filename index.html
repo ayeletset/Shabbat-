@@ -307,6 +307,25 @@
     </div>
   </div>
 
+  <!-- תמונת מתכון -->
+  <input id="photoInput" type="file" accept="image/*" class="hidden" />
+  <div id="photoModal" class="hidden fixed inset-0 z-40 bg-navy/80 flex items-center justify-center p-3">
+    <div role="dialog" aria-modal="true" aria-labelledby="photoModalTitle" class="bg-ivory rounded-3xl p-4 w-full max-w-3xl max-h-[94vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="photoModalTitle" class="font-title text-xl font-black text-navy min-w-0 break-words"></h2>
+        <button type="button" id="photoModalClose" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">סגור</button>
+      </div>
+      <div class="overflow-auto flex-1 min-h-[120px]">
+        <p id="photoModalStatus" class="text-sm text-navy/70 text-center py-8"></p>
+        <img id="photoModalImg" alt="תמונת המתכון" class="hidden w-full rounded-xl" />
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button type="button" id="photoModalReplace" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">🔄 החלף תמונה</button>
+        <button type="button" id="photoModalDelete" class="text-burgundy text-xs font-extrabold px-4 py-2 rounded-xl hover:bg-burgundy/10 cursor-pointer">🗑️ מחק תמונה</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase + App Logic -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -326,6 +345,7 @@
       doc,
       getDoc,
       setDoc,
+      deleteDoc,
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -453,6 +473,8 @@
     let unsubscribeCloud = null;
     let accountOpened = false;
     let pendingFamilyName = '';
+    const photoCache = new Map();
+    let pendingNewPhoto = null;
     let setupBackup = null;      // קיים רק בזמן שמסך ההגדרות פתוח
 
     const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -603,13 +625,16 @@
       lastSynced = {};
       accountOpened = false;
       setupBackup = null;
+      photoCache.clear();
+      pendingNewPhoto = null;
+      closePhotoModal();
     }
 
     // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
     function activeTabData() {
       const fp = state.familyProfile;
       if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning]);
-      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles]);
+      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
       return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp.members, fp.roles, fp.customTabs]);
     }
@@ -1182,7 +1207,7 @@
       const base = [
         { id: 'info', emoji: 'ℹ️', label: 'מידע כללי', builtin: true },
         { id: 'meals', emoji: '🍽️', label: 'ארוחות', builtin: true },
-        { id: 'shopping', emoji: '🛒', label: 'מצרכים', builtin: true },
+        { id: 'shopping', emoji: '🛒', label: 'קניות', builtin: true },
         { id: 'cleaning', emoji: '🧹', label: 'מטלות בית', builtin: true }
       ];
       if (!loc.isHome) {
@@ -1369,6 +1394,269 @@
       `;
     }
 
+    // --- מצרכים של מנה ---
+    const splitIngredients = (text) => String(text || '').split(/(?<!\d),|,(?!\d)|\n/).map(x => x.trim()).filter(Boolean);
+    const sameItem = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    const isAtHome = (m, item) => (m.have || []).some(x => sameItem(x, item));
+    const findInShopping = (item) => (state.lists.shopping || []).find(x => sameItem(x.title, item));
+    const missingIngredients = (m) => splitIngredients(m.ingredients).filter(x => !isAtHome(m, x) && !findInShopping(x));
+    const getMeal = (id) => (state.lists.meals || []).find(m => String(m.id) === String(id));
+    let linkEditMealId = null;
+
+    function addToShopping(titles) {
+      let added = 0;
+      titles.forEach(title => {
+        if (findInShopping(title)) return;
+        state.lists.shopping.push({ id: `s_${Date.now()}_${added}`, title, done: false, addedBy: currentUser });
+        added++;
+      });
+      return added;
+    }
+
+    function addIngredientsToMeal(id) {
+      const meal = getMeal(id);
+      const input = $(`ing_${id}`);
+      const items = splitIngredients(input?.value);
+      if (!meal || !items.length) return;
+      const current = splitIngredients(meal.ingredients);
+      items.forEach(x => { if (!current.some(c => sameItem(c, x))) current.push(x); });
+      meal.ingredients = current.join(', ');
+      saveState();
+      renderTabContent();
+      $(`ing_${id}`)?.focus();
+    }
+
+    function saveMealLink(id) {
+      const meal = getMeal(id);
+      const value = ($(`link_${id}`)?.value || '').trim();
+      if (value && !safeUrl(value)) {
+        showToast('הקישור לא תקין', '⚠️');
+        return;
+      }
+      if (meal) meal.recipeUrl = value;
+      linkEditMealId = null;
+      saveState();
+      renderTabContent();
+    }
+
+    function renderMealRecipe(m) {
+      const id = escapeHtml(m.id);
+      const url = safeUrl(m.recipeUrl);
+      const btn = 'text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer';
+      const items = splitIngredients(m.ingredients);
+      const missing = missingIngredients(m);
+      return `
+        <div class="mt-3 pt-3 border-t border-honey/30">
+          <p class="text-xs font-extrabold text-navy mb-2">📖 המתכון</p>
+          <div class="flex flex-wrap items-center gap-2">
+            ${m.photoId
+              ? `<button type="button" data-view-photo="${id}" class="flex items-center gap-2 bg-cream border border-honey/60 text-navy ${btn}">${m.thumb ? `<img src="${escapeHtml(m.thumb)}" alt="" class="w-10 h-10 object-cover rounded-md" />` : '📷'} הצג תמונה</button>`
+              : `<button type="button" data-pick-photo="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">📷 הוסף תמונה</button>`}
+            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg">🔗 פתח מתכון באתר ↗</a>` : ''}
+            <button type="button" data-edit-link="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">${url ? '✏️ שנה קישור' : '🔗 הוסף קישור'}</button>
+          </div>
+          ${linkEditMealId === String(m.id) ? `
+            <div class="flex gap-2 mt-2">
+              <input id="link_${id}" data-enter-link="${id}" type="text" dir="ltr" value="${escapeHtml(m.recipeUrl || '')}" placeholder="https://..." class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-3 py-2 text-xs text-left" />
+              <button type="button" data-save-link="${id}" class="bg-navy text-ivory ${btn}">שמור</button>
+            </div>` : ''}
+        </div>
+        <div class="mt-3 pt-3 border-t border-honey/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p class="text-xs font-extrabold text-navy">🧺 מה צריך למנה?</p>
+            ${missing.length > 1 ? `<button type="button" data-buy-missing="${id}" class="bg-navy text-ivory ${btn}">+ הוסף את כל החסרים לקניות (${missing.length})</button>` : ''}
+          </div>
+          ${items.length ? `<ul class="space-y-1.5 mb-2">
+            ${items.map((x, i) => {
+              const home = isAtHome(m, x);
+              const shop = findInShopping(x);
+              return `
+                <li class="flex flex-wrap items-center gap-2 bg-cream/70 border border-honey/40 rounded-xl px-3 py-1.5">
+                  <span class="flex-1 min-w-[90px] text-sm font-bold text-navy break-words">${escapeHtml(x)}</span>
+                  <button type="button" data-have-item="${id}:${i}" aria-pressed="${home}" class="border ${home ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-navy border-honey/60'} ${btn}">${home ? '✓ יש בבית' : 'יש בבית?'}</button>
+                  ${home ? '' : shop
+                    ? `<span class="text-xs font-bold text-emerald-800 px-1">${shop.done ? '✓ נקנה' : '✓ ברשימת הקניות'}</span>`
+                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-burgundy text-white ${btn}">+ לקניות</button>`}
+                  <button type="button" data-del-ingredient="${id}:${i}" title="הסר מצרך" class="text-burgundy font-bold text-xs px-1.5 py-1 cursor-pointer">✕</button>
+                </li>`;
+            }).join('')}
+          </ul>` : ''}
+          <div class="flex gap-2">
+            <input id="ing_${id}" data-enter-ingredient="${id}" type="text" placeholder="הוסף מצרך (אפשר כמה, עם פסיק)" class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-3 py-2 text-xs" />
+            <button type="button" data-add-ingredient="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">+ הוסף מצרך</button>
+          </div>
+        </div>`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      const { enterIngredient, enterLink } = e.target.dataset || {};
+      if (enterIngredient) addIngredientsToMeal(enterIngredient);
+      if (enterLink) saveMealLink(enterLink);
+    });
+
+    // --- תמונות מתכון: כל תמונה במסמך נפרד, כי מסמך ב-Firestore מוגבל ל-1MB ---
+    const photoRef = (id) => doc(db, 'families', currentUid, 'photos', id);
+    let photoTarget = null;   // מזהה מנה, או 'new' למנה שעוד לא נוספה
+    let viewedMealId = null;
+
+    function pickPhoto(target) {
+      photoTarget = target;
+      $('photoInput').value = '';
+      $('photoInput').click();
+    }
+
+    // הקטנה ודחיסה בדפדפן, כך שגם צילום מהטלפון נכנס ונשאר קריא
+    async function compressPhoto(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const draw = (max, quality, square) => {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          const c = document.createElement('canvas');
+          const g = c.getContext('2d');
+          if (square) {
+            const side = Math.min(w, h);
+            c.width = c.height = max;
+            g.fillStyle = '#fff';
+            g.fillRect(0, 0, max, max);
+            g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, max, max);
+          } else {
+            const k = Math.min(1, max / Math.max(w, h));
+            c.width = Math.max(1, Math.round(w * k));
+            c.height = Math.max(1, Math.round(h * k));
+            g.fillStyle = '#fff';
+            g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, 0, 0, c.width, c.height);
+          }
+          return c.toDataURL('image/jpeg', quality);
+        };
+        const LIMIT = 800000;
+        for (const [max, q] of [[1800, 0.82], [1600, 0.72], [1300, 0.65], [1000, 0.6], [800, 0.5]]) {
+          const full = draw(max, q);
+          if (full.length <= LIMIT) return { full, thumb: draw(80, 0.6, true) };
+        }
+        throw new Error('too large');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    $('photoInput').addEventListener('change', async () => {
+      const file = $('photoInput').files[0];
+      const target = photoTarget;
+      const uid = currentUid;
+      if (!file || !target) return;
+      try {
+        const photo = await compressPhoto(file);
+        if (uid !== currentUid) return;
+        if (target === 'new') {
+          pendingNewPhoto = photo;
+          if (activeTab === 'meals') refreshTabKeepingInputs();
+        } else {
+          attachPhoto(target, photo);
+        }
+      } catch (e) {
+        console.warn('Photo failed:', e);
+        showToast('לא הצלחנו לפתוח את התמונה. נסו קובץ JPG או PNG', '⚠️');
+      }
+    });
+
+    function attachPhoto(mealId, photo) {
+      const meal = getMeal(mealId);
+      if (!meal) return;
+      if (!cloudReady) {
+        showToast('אין חיבור לענן, אי אפשר לשמור תמונה כרגע', '⚠️');
+        return;
+      }
+      const uid = currentUid;
+      const id = `ph_${Date.now()}`;
+      const old = { photoId: meal.photoId || '', thumb: meal.thumb || '' };
+      const redraw = () => { if (activeTab === 'meals') refreshTabKeepingInputs(); };
+      photoCache.set(id, photo.full);
+      Object.assign(meal, { photoId: id, thumb: photo.thumb });
+      saveState();
+      redraw();
+      closePhotoModal();
+      showToast('שומרים את התמונה...', '📷');
+      setDoc(photoRef(id), { data: photo.full, createdAt: Date.now() }).then(() => {
+        if (uid !== currentUid) return;
+        showToast('התמונה נשמרה!', '📷');
+        removePhotoIfUnused(old.photoId);
+      }).catch((e) => {
+        console.warn('Photo save failed:', e);
+        if (uid !== currentUid) return;
+        photoCache.delete(id);
+        const current = getMeal(mealId);
+        if (current?.photoId === id) Object.assign(current, old);
+        saveState();
+        redraw();
+        showToast(e?.code === 'permission-denied' ? 'התמונה לא נשמרה: צריך לעדכן את ה-Rules ב-Firestore' : 'התמונה לא נשמרה, נסו שוב', '⚠️');
+      });
+    }
+
+    function removePhotoIfUnused(id) {
+      if (!id || !cloudReady) return;
+      const used = [...state.lists.meals, ...state.archiveWeeks.flatMap(w => w.meals || [])].some(m => m.photoId === id);
+      if (used) return;
+      photoCache.delete(id);
+      deleteDoc(photoRef(id)).catch(e => console.warn('Photo delete failed:', e));
+    }
+
+    async function openPhoto(mealId) {
+      const meal = getMeal(mealId);
+      if (!meal?.photoId) return;
+      const id = meal.photoId;
+      viewedMealId = mealId;
+      $('photoModalTitle').textContent = meal.title;
+      $('photoModalImg').classList.add('hidden');
+      $('photoModalStatus').classList.remove('hidden');
+      $('photoModalStatus').textContent = 'טוענים את התמונה...';
+      $('photoModal').classList.remove('hidden');
+      let data = photoCache.get(id);
+      let message = 'התמונה לא נמצאה. אפשר להעלות אותה שוב.';
+      if (!data) {
+        try {
+          const snap = await getDoc(photoRef(id));
+          data = snap.exists() ? snap.data().data : '';
+          if (data) photoCache.set(id, data);
+        } catch (e) {
+          message = cloudErrorText(e, 'לא הצלחנו לטעון את התמונה');
+        }
+      }
+      if (viewedMealId !== mealId) return;
+      if (data) {
+        $('photoModalImg').src = data;
+        $('photoModalImg').classList.remove('hidden');
+        $('photoModalStatus').classList.add('hidden');
+      } else {
+        $('photoModalStatus').textContent = message;
+      }
+    }
+
+    function closePhotoModal() {
+      viewedMealId = null;
+      $('photoModal').classList.add('hidden');
+      $('photoModalImg').removeAttribute('src');
+    }
+
+    $('photoModalClose').addEventListener('click', closePhotoModal);
+    $('photoModal').addEventListener('click', (e) => { if (e.target.id === 'photoModal') closePhotoModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewedMealId) closePhotoModal(); });
+    $('photoModalReplace').addEventListener('click', () => pickPhoto(viewedMealId));
+    $('photoModalDelete').addEventListener('click', () => {
+      const meal = getMeal(viewedMealId);
+      if (!meal || !confirm('למחוק את תמונת המתכון?')) return;
+      const id = meal.photoId;
+      Object.assign(meal, { photoId: '', thumb: '' });
+      saveState();
+      closePhotoModal();
+      renderTabContent();
+      removePhotoIfUnused(id);
+    });
+
     // --- בישול ואפייה לפי התפקידים בבית ---
     const MEAL_CATEGORIES = [
       { id: 'cook', emoji: '🍳', label: 'בישול', role: 'cook' },
@@ -1532,12 +1820,7 @@
       if (activeTab === 'meals') {
         const meals = state.lists.meals || [];
         const archives = state.archiveWeeks || [];
-        const neededItems = [];
-        meals.forEach(m => {
-          String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(item => {
-            neededItems.push({ meal: m.title, item });
-          });
-        });
+        const neededItems = meals.flatMap(m => missingIngredients(m).map(item => ({ meal: m.title, item })));
 
         container.innerHTML = `
           <div class="space-y-4">
@@ -1569,7 +1852,7 @@
               <h2 class="font-title text-2xl font-black text-navy mb-3">🍽️ תפריט שבת (${meals.filter(x => x.done).length}/${meals.length})</h2>
               <div class="grid sm:grid-cols-2 gap-2 mb-2">
                 <input id="mealTitleInput" type="text" placeholder="שם המנה (למשל: עוף בתנור)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
-                <input id="mealRecipeInput" type="url" placeholder="קישור למתכון (אופציונלי)" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
+                <input id="mealRecipeInput" type="text" placeholder="קישור למתכון באתר (אופציונלי)" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
                 <input id="mealIngredientsInput" type="text" placeholder="מצרכים מופרדים בפסיק" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
                 <select id="mealCategoryInput" aria-label="בישול או אפייה" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
                   <option value="">🪄 בישול או אפייה? זיהוי לפי השם</option>
@@ -1577,7 +1860,12 @@
                   <option value="bake">🍰 אפייה</option>
                 </select>
               </div>
-              <button type="button" id="addMealBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer mb-4">+ הוסף מנה</button>
+              <div class="flex flex-wrap items-center gap-2 mb-4">
+                <button type="button" id="addMealBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף מנה</button>
+                ${pendingNewPhoto ? `
+                  <span class="flex items-center gap-2 bg-cream border border-honey/60 rounded-xl px-2 py-1 text-xs font-bold text-navy"><img src="${pendingNewPhoto.thumb}" alt="" class="w-8 h-8 object-cover rounded-md" /> תמונה מצורפת <button type="button" id="clearNewPhotoBtn" title="הסר תמונה" class="text-burgundy px-1.5 py-1 cursor-pointer">✕</button></span>
+                ` : '<button type="button" id="newMealPhotoBtn" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">📷 צרף תמונת מתכון</button>'}
+              </div>
 
               <div class="space-y-5">
                 ${MEAL_CATEGORIES.map(cat => {
@@ -1603,12 +1891,11 @@
                           ${m.addedBy ? `<span class="text-[0.625rem] font-bold text-navy/60">הוסיף/ה: ${escapeHtml(m.addedBy)}</span>` : ''}
                         </label>
                         <div class="flex items-center gap-2">
-                          ${safeUrl(m.recipeUrl) ? `<a href="${escapeHtml(safeUrl(m.recipeUrl))}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">מתכון ↗</a>` : ''}
                           <button type="button" data-move-meal="${idx}" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2 py-1 rounded-lg cursor-pointer">${other.emoji} העבר ל${other.label}</button>
                           <button type="button" data-del-item="meals:${idx}" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
                         </div>
                       </div>
-                      ${m.ingredients ? `<p class="text-xs text-navy/70 mt-1.5">📝 מצרכים: ${escapeHtml(m.ingredients)}</p>` : ''}
+                      ${renderMealRecipe(m)}
 
                       <div class="mt-2.5 pt-2.5 border-t border-honey/30 flex flex-wrap items-center gap-2 text-xs">
                         ${activeTimer ? `
@@ -1634,8 +1921,8 @@
               ${neededItems.length ? `
                 <div class="mt-4 bg-cream border border-honey/50 rounded-2xl p-4">
                   <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-extrabold text-navy">🧺 מה צריך למתכונים שלכם (${neededItems.length})</span>
-                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">סנכרן למצרכים 🛒</button>
+                    <span class="text-xs font-extrabold text-navy">🛒 עדיין חסר לכל המנות (${neededItems.length})</span>
+                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ הוסף הכול לקניות</button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
@@ -1910,6 +2197,47 @@
         suggestTabFeatures();
         return;
       }
+      if (t.id === 'newMealPhotoBtn') { pickPhoto('new'); return; }
+      if (t.id === 'clearNewPhotoBtn') { pendingNewPhoto = null; refreshTabKeepingInputs(); return; }
+      if (t.dataset.pickPhoto) { pickPhoto(t.dataset.pickPhoto); return; }
+      if (t.dataset.viewPhoto) { openPhoto(t.dataset.viewPhoto); return; }
+      if (t.dataset.editLink) {
+        linkEditMealId = linkEditMealId === t.dataset.editLink ? null : t.dataset.editLink;
+        refreshTabKeepingInputs();
+        $(`link_${linkEditMealId}`)?.focus();
+        return;
+      }
+      if (t.dataset.saveLink) { saveMealLink(t.dataset.saveLink); return; }
+      if (t.dataset.addIngredient) { addIngredientsToMeal(t.dataset.addIngredient); return; }
+      if (t.dataset.buyMissing) {
+        const meal = getMeal(t.dataset.buyMissing);
+        const added = meal ? addToShopping(missingIngredients(meal)) : 0;
+        saveState();
+        refreshTabKeepingInputs();
+        showToast(`${added} מצרכים נוספו לקניות!`, '🛒');
+        return;
+      }
+      const ingredientRef = t.dataset.buyItem || t.dataset.haveItem || t.dataset.delIngredient;
+      if (ingredientRef) {
+        const [mealId, i] = ingredientRef.split(':');
+        const meal = getMeal(mealId);
+        const items = splitIngredients(meal?.ingredients);
+        const name = items[Number(i)];
+        if (!name) return;
+        if (t.dataset.buyItem) {
+          addToShopping([name]);
+          showToast(`"${name}" נוסף לקניות`, '🛒');
+        } else if (t.dataset.haveItem) {
+          meal.have = isAtHome(meal, name) ? meal.have.filter(x => !sameItem(x, name)) : [...(meal.have || []), name];
+        } else {
+          items.splice(Number(i), 1);
+          meal.ingredients = items.join(', ');
+          meal.have = (meal.have || []).filter(x => !sameItem(x, name));
+        }
+        saveState();
+        refreshTabKeepingInputs();
+        return;
+      }
       if (t.dataset.moveMeal !== undefined) {
         const meal = state.lists.meals[Number(t.dataset.moveMeal)];
         if (meal) {
@@ -1977,8 +2305,11 @@
       if (t.id === 'addMealBtn') {
         const title = $('mealTitleInput').value.trim();
         if (!title) return;
+        const mealId = `m_${Date.now()}`;
+        const newPhoto = pendingNewPhoto;
+        pendingNewPhoto = null;
         state.lists.meals.push({
-          id: `m_${Date.now()}`,
+          id: mealId,
           title,
           recipeUrl: $('mealRecipeInput').value.trim(),
           ingredients: $('mealIngredientsInput').value.trim(),
@@ -1989,22 +2320,14 @@
         saveState();
         renderTabContent();
         showToast('המנה נוספה! 🍽️');
+        if (newPhoto) attachPhoto(mealId, newPhoto);
         return;
       }
       if (t.id === 'syncIngredientsBtn') {
-        const existing = new Set((state.lists.shopping || []).map(x => String(x.title || '').toLowerCase()));
-        let added = 0;
-        (state.lists.meals || []).forEach(m => {
-          String(m.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
-            if (!existing.has(part.toLowerCase())) {
-              state.lists.shopping.push({ id: `s_${Date.now()}_${added}`, title: part, done: false, addedBy: currentUser });
-              existing.add(part.toLowerCase());
-              added++;
-            }
-          });
-        });
+        const added = addToShopping((state.lists.meals || []).flatMap(missingIngredients));
         saveState();
-        showToast(added ? `סונכרנו ${added} מצרכים לרשימת הקניות! 🛒` : 'כל המצרכים כבר מופיעים ברשימה', '✅');
+        renderTabContent();
+        showToast(added ? `${added} מצרכים נוספו לקניות! 🛒` : 'כל המצרכים כבר ברשימה', '✅');
         return;
       }
       if (t.id === 'archiveCurrentWeekBtn') {
@@ -2014,7 +2337,7 @@
         }
         state.archiveWeeks.unshift({
           label: `${state.shabbatInfo.parasha || 'שבוע'} (${new Date().toLocaleDateString('he-IL')})`,
-          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m) }))
+          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m), photoId: m.photoId || '' }))
         });
         saveState();
         renderTabContent();
@@ -2111,9 +2434,10 @@
         const [listKey, idx] = t.dataset.delItem.split(':');
         const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
         if (target) {
-          target.splice(Number(idx), 1);
+          const [removed] = target.splice(Number(idx), 1);
           saveState();
           renderTabContent();
+          if (listKey === 'meals') removePhotoIfUnused(removed?.photoId);
         }
       }
     });
