@@ -129,11 +129,14 @@
         </div>
         <div>
           <label class="block text-xs font-extrabold text-navy mb-1">אימייל</label>
-          <input id="authEmailInput" type="email" required placeholder="name@example.com" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
+          <input id="authEmailInput" type="email" autocomplete="username" required placeholder="name@example.com" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
         </div>
         <div>
           <label class="block text-xs font-extrabold text-navy mb-1">סיסמה (לפחות 6 תווים)</label>
-          <input id="authPasswordInput" type="password" required minlength="6" placeholder="••••••••" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white px-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
+          <div class="relative">
+            <input id="authPasswordInput" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••" dir="ltr" class="w-full rounded-xl border border-honey/60 bg-white pl-20 pr-4 py-3 text-sm text-left focus:outline-none focus:ring-2 focus:ring-honey" />
+            <button type="button" id="showPasswordBtn" aria-pressed="false" class="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-extrabold text-navy bg-cream border border-honey/60 px-3 py-1.5 rounded-lg cursor-pointer">הצג</button>
+          </div>
         </div>
         <p id="authErrorMsg" class="hidden text-xs font-bold text-burgundy bg-burgundy/10 border border-burgundy/30 rounded-xl px-3 py-2"></p>
         <button type="submit" id="authSubmitBtn" class="w-full bg-gradient-to-l from-navy to-burgundy hover:opacity-95 transition text-ivory font-extrabold py-3.5 rounded-2xl shadow-md cursor-pointer">
@@ -144,6 +147,15 @@
       <div class="flex items-center justify-between mt-4 text-xs">
         <button type="button" id="forgotPasswordBtn" class="text-burgundy hover:underline font-bold cursor-pointer">שכחתי סיסמה</button>
         <span class="text-navy/50">מאובטח עם Firebase</span>
+      </div>
+      <div id="resetPanel" class="hidden mt-3 bg-cream border border-honey/60 rounded-2xl p-3 text-xs text-navy leading-relaxed">
+        <p id="resetTitle" class="font-extrabold text-sm mb-1"></p>
+        <div id="resetText"></div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="button" id="resetSendBtn" class="bg-navy text-ivory font-extrabold px-4 py-2 rounded-xl cursor-pointer disabled:opacity-50"></button>
+          <button type="button" id="resetSignupBtn" class="hidden bg-white border border-navy/40 text-navy font-extrabold px-4 py-2 rounded-xl cursor-pointer">אין לי חשבון, להרשמה</button>
+          <button type="button" id="resetCloseBtn" class="text-burgundy font-extrabold px-3 py-2 cursor-pointer">סגור</button>
+        </div>
       </div>
       <details class="mt-3 text-xs text-navy/85 leading-relaxed">
         <summary class="font-extrabold text-navy cursor-pointer">מה זה שבת פלוס?</summary>
@@ -401,6 +413,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    auth.languageCode = 'he'; // המייל לאיפוס סיסמה יישלח בעברית
     let db;
     try {
       // מטמון מקומי: שינויים שנעשו בלי אינטרנט נשלחים כשהחיבור חוזר
@@ -913,6 +926,9 @@
       const submitBtn = $('authSubmitBtn');
       errBox.classList.add('hidden');
       submitBtn.disabled = true;
+      const submitLabel = submitBtn.textContent;
+      submitBtn.textContent = 'רק רגע...';
+      $('resetPanel').classList.add('hidden');
 
       try {
         // הטעינה עצמה מתבצעת במקום אחד בלבד: onAuthStateChanged
@@ -929,6 +945,7 @@
         showAuthError(authErrorText(err));
       } finally {
         submitBtn.disabled = false;
+        submitBtn.textContent = submitLabel;
       }
     });
 
@@ -942,7 +959,7 @@
       if (code.startsWith('auth/api-key-not-valid') || code === 'auth/invalid-api-key') return 'מפתח ה-API של Firebase שגוי. יש לעדכן את firebaseConfig בקובץ index.html.';
       const messages = {
         'auth/operation-not-allowed': 'יש להפעיל Email/Password ב-Firebase Console תחת Authentication → Sign-in method.',
-        'auth/invalid-credential': 'המייל או הסיסמה שגויים. אם אין לכם עדיין חשבון, עברו ל"משתמש חדש".',
+        'auth/invalid-credential': 'המייל או הסיסמה לא נכונים. לחצו "הצג" ליד הסיסמה לבדיקה, אפסו עם "שכחתי סיסמה", או עברו ל"משתמש חדש" אם עוד לא נרשמתם.',
         'auth/wrong-password': 'המייל או הסיסמה שגויים.',
         'auth/user-not-found': 'לא נמצא חשבון עם המייל הזה. עברו ל"משתמש חדש".',
         'auth/email-already-in-use': 'המייל כבר רשום. עברו ל"משתמש קיים".',
@@ -954,18 +971,86 @@
       return messages[code] || `הפעולה נכשלה (${code || err?.message || 'שגיאה לא ידועה'})`;
     }
 
-    $('forgotPasswordBtn')?.addEventListener('click', async () => {
-      const email = $('authEmailInput').value.trim();
-      if (!email) {
-        showToast('הקלידי מייל קודם כדי לאפס סיסמה', '⚠️');
+    // --- שכחתי סיסמה ---
+    let resetTimer = null;
+
+    function openResetPanel() {
+      $('authErrorMsg').classList.add('hidden');
+      $('resetPanel').classList.remove('hidden');
+      $('resetTitle').textContent = '🔑 איפוס סיסמה';
+      $('resetText').textContent = 'כתבו למעלה את המייל שאיתו נרשמתם ולחצו על הכפתור. נשלח אליו קישור לבחירת סיסמה חדשה.';
+      $('resetSignupBtn').classList.add('hidden');
+      if (!resetTimer) {
+        $('resetSendBtn').textContent = 'שלחו לי קישור';
+        $('resetSendBtn').disabled = false;
+      }
+      if (!$('authEmailInput').value.trim()) $('authEmailInput').focus();
+    }
+
+    function startResetCooldown() {
+      let left = 45;
+      const btn = $('resetSendBtn');
+      const show = () => { btn.textContent = `שליחה חוזרת בעוד ${left} שניות`; };
+      btn.disabled = true;
+      show();
+      clearInterval(resetTimer);
+      resetTimer = setInterval(() => {
+        left--;
+        if (left > 0) { show(); return; }
+        clearInterval(resetTimer);
+        resetTimer = null;
+        btn.disabled = false;
+        btn.textContent = 'שלחו שוב';
+      }, 1000);
+    }
+
+    async function sendReset() {
+      const input = $('authEmailInput');
+      const email = input.value.trim();
+      if (!email || !input.checkValidity()) {
+        $('resetTitle').textContent = '⚠️ חסר מייל תקין';
+        $('resetText').textContent = 'כתבו את המייל בשדה "אימייל" למעלה, ואז לחצו שוב.';
+        input.focus();
         return;
       }
+      const btn = $('resetSendBtn');
+      btn.disabled = true;
+      btn.textContent = 'שולחים...';
       try {
         await sendPasswordResetEmail(auth, email);
-        showToast('נשלח קישור לאיפוס סיסמה למייל שלך', '📧');
+        $('resetTitle').textContent = '📧 הבקשה נשלחה';
+        // Firebase לא מגלה אם המייל רשום, ולכן לא מבטיחים שנשלח
+        $('resetText').innerHTML = `
+          <p>אם יש חשבון עם <strong dir="ltr" class="inline-block break-all">${escapeHtml(email)}</strong>, יגיע אליו מייל תוך כמה דקות.</p>
+          <ol class="list-decimal pr-4 mt-1 space-y-0.5">
+            <li>חפשו גם ב<strong>ספאם</strong> ובקידומי מכירות. השולח: <span dir="ltr" class="inline-block break-all">noreply@${escapeHtml(firebaseConfig.authDomain)}</span></li>
+            <li>לחצו על הקישור ובחרו סיסמה חדשה.</li>
+            <li>חזרו לכאן והיכנסו איתה.</li>
+          </ol>
+          <p class="mt-1"><strong>לא הגיע כלום?</strong> כנראה אין חשבון עם המייל הזה. בדקו שהוא כתוב נכון, או הירשמו.</p>`;
+        $('resetSignupBtn').classList.remove('hidden');
+        startResetCooldown();
       } catch (err) {
-        showToast(authErrorText(err), '⚠️');
+        $('resetTitle').textContent = '⚠️ השליחה לא הצליחה';
+        $('resetText').textContent = authErrorText(err);
+        btn.disabled = false;
+        btn.textContent = 'נסו שוב';
       }
+    }
+
+    $('forgotPasswordBtn').addEventListener('click', openResetPanel);
+    $('resetSendBtn').addEventListener('click', sendReset);
+    $('resetCloseBtn').addEventListener('click', () => $('resetPanel').classList.add('hidden'));
+    $('resetSignupBtn').addEventListener('click', () => {
+      $('resetPanel').classList.add('hidden');
+      $('authModeSignupBtn').click();
+      $('familyNameInput').focus();
+    });
+    $('showPasswordBtn').addEventListener('click', () => {
+      const show = $('authPasswordInput').type === 'password';
+      $('authPasswordInput').type = show ? 'text' : 'password';
+      $('showPasswordBtn').textContent = show ? 'הסתר' : 'הצג';
+      $('showPasswordBtn').setAttribute('aria-pressed', String(show));
     });
 
     async function openAccount(user) {
