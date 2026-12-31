@@ -1727,45 +1727,40 @@
 
     const tint = (color) => `border-right-color:${color};background:${color}12`;
 
+    // כרטיס מנה: סגור הוא נקי לקריאה, וכל העריכה מופיעה רק כשפותחים
     function renderMealCard(m, idx) {
       const id = escapeHtml(m.id);
       const isOpen = openMeals.has(String(m.id));
       const activeTimer = runningTimers().find(t => t.mealId === m.id);
       const cat = MEAL_CATEGORIES.find(c => c.id === getMealCategory(m));
       const who = state.familyProfile.roles?.[cat.role] || '';
-      const small = 'bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer';
+      const items = splitIngredients(m.ingredients);
+      const toBuy = items.filter(x => { const shop = findInShopping(x); return shop && !shop.done; });
+      const url = safeUrl(m.recipeUrl);
+      const empty = !items.length && !url && !m.photoId;
       return `
-        <div data-meal-card="${id}" class="rounded-2xl p-3 border border-honey/40 border-r-8" style="${tint(getUserColor(m.addedBy))}">
-          <div class="flex items-center gap-2.5">
-            <input type="checkbox" aria-label="בוצע" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
-            <h4 class="flex-1 min-w-0 text-base font-black break-words ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</h4>
-            <button type="button" data-del-item="meals:${idx}" title="מחק מנה" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
-            <span class="text-xs font-bold text-navy/75">${cat.emoji} ${cat.label}${who ? `: ${escapeHtml(who)}` : ''}</span>
-            ${m.photoId ? '<span title="יש תמונה">📷</span>' : ''}${safeUrl(m.recipeUrl) ? '<span title="יש קישור">🔗</span>' : ''}
-            <button type="button" data-open-meal="${id}" aria-expanded="${isOpen}" class="mr-auto text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-lg cursor-pointer">${isOpen ? 'סגור ▲' : 'מתכון, מצרכים וטיימר ▼'}</button>
+        <article data-meal-card="${id}" class="bg-white rounded-2xl p-4 border border-honey/50 border-r-8 shadow-sm" style="border-right-color:${getUserColor(m.addedBy)}">
+          <div class="flex items-start gap-3">
+            <input type="checkbox" aria-label="${escapeHtml(m.title)} מוכן" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-6 h-6 mt-0.5 accent-navy shrink-0 cursor-pointer" />
+            <div class="flex-1 min-w-0">
+              <h4 class="font-title text-2xl leading-tight font-black break-words ${m.done ? 'line-through text-navy/45' : 'text-navy'}">${escapeHtml(m.title)}</h4>
+              ${!isOpen && items.length ? `<p data-meal-items class="text-sm text-navy/75 leading-relaxed mt-1 break-words">${items.map(escapeHtml).join(' · ')}</p>` : ''}
+              ${!isOpen && toBuy.length ? `<p class="text-xs font-bold text-burgundy mt-1 break-words">🛒 לקנות: ${toBuy.map(escapeHtml).join(', ')}</p>` : ''}
+              <p class="text-xs text-navy/65 mt-1.5">${cat.emoji} ${cat.label}${who ? ` · ${escapeHtml(who)}` : ''}</p>
+            </div>
+            ${m.photoId ? `<button type="button" data-view-photo="${id}" title="תמונת המתכון" aria-label="תמונת המתכון" class="shrink-0 w-14 h-14 rounded-xl overflow-hidden border border-honey/60 bg-cream text-xl cursor-pointer">${m.thumb ? `<img src="${escapeHtml(m.thumb)}" alt="" class="w-full h-full object-cover" />` : '📷'}</button>` : ''}
           </div>
           ${activeTimer ? `
-            <div class="mt-2 flex items-center gap-2 text-xs">
-              <span class="font-black text-burgundy bg-burgundy/10 px-3 py-1 rounded-xl" data-timer-display="${escapeHtml(activeTimer.id)}">⏱️ ${formatRemaining(activeTimer.endTime)}</span>
-              <button type="button" data-stop-timer="${escapeHtml(activeTimer.id)}" class="${small}">עצור</button>
+            <div class="mt-3 flex items-center gap-2">
+              <span class="text-base font-black text-burgundy" data-timer-display="${escapeHtml(activeTimer.id)}">⏱️ ${formatRemaining(activeTimer.endTime)}</span>
+              <button type="button" data-stop-timer="${escapeHtml(activeTimer.id)}" class="text-xs font-bold text-navy underline px-2 py-1 cursor-pointer">עצור</button>
             </div>` : ''}
-          ${isOpen ? `
-            ${renderMealRecipe(m)}
-            ${activeTimer ? '' : `
-              <div class="mt-3 pt-3 border-t border-honey/30 flex flex-wrap items-center gap-2 text-xs">
-                <span class="font-extrabold text-navy">⏱️ טיימר</span>
-                <input id="th_${id}" type="number" min="0" max="24" placeholder="שעות" class="w-20 rounded-lg border border-honey/60 px-2 py-1 text-center" />
-                <input id="tm_${id}" type="number" min="0" max="59" placeholder="דקות" class="w-20 rounded-lg border border-honey/60 px-2 py-1 text-center" />
-                <button type="button" data-start-timer="${id}" data-needs="th_${id},tm_${id}" data-timer-title="${escapeHtml(m.title)}" class="add-btn font-bold px-2.5 py-1 rounded-lg">הפעל</button>
-                ${[[10, '10 דק׳'], [30, '30 דק׳'], [60, 'שעה']].map(([mins, text]) => `<button type="button" data-quick-timer="${id}" data-timer-title="${escapeHtml(m.title)}" data-mins="${mins}" class="${small}">${text}</button>`).join('')}
-              </div>`}
-            <div class="mt-3 pt-3 border-t border-honey/30 flex flex-wrap items-center gap-3 text-xs font-bold text-navy">
-              <label class="flex items-center gap-1.5">מתי? <select data-meal-place="${id}" class="rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs">${mealPlaceOptions(getMealPlace(m))}</select></label>
-              <label class="flex items-center gap-1.5">סוג <select data-meal-cat="${id}" class="rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs">${MEAL_CATEGORIES.map(c => `<option value="${c.id}" ${c === cat ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}</select></label>
-            </div>` : ''}
-        </div>`;
+          ${isOpen ? renderMealEditor(m, idx, items, cat, activeTimer) : `
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-extrabold text-blue-800 bg-blue-50 px-3 py-2 rounded-lg">📖 למתכון ↗</a>` : ''}
+              <button type="button" data-open-meal="${id}" aria-expanded="false" class="text-xs font-extrabold text-navy ${empty ? 'border border-dashed border-navy/40' : 'bg-cream'} px-3 py-2 rounded-lg cursor-pointer">${empty ? '+ הוסף מצרכים ומתכון' : '✏️ עריכה וטיימר'}</button>
+            </div>`}
+        </article>`;
     }
 
     function renderMealSection(sec, meals) {
@@ -1780,20 +1775,20 @@
               const ideas = openIdeas === place && pool.length ? Array.from({ length: Math.min(5, pool.length) }, (_, i) => pool[(ideasOffset + i) % pool.length]) : [];
               return `
                 <div data-meal-group="${place}">
-                  <h3 class="text-sm font-black text-navy mb-1.5">${label}${rows.length ? ` (${rows.filter(x => x.m.done).length}/${rows.length})` : ''}</h3>
+                  <div class="flex items-center gap-3 mb-2">
+                    <h3 class="text-base font-black text-navy">${label}${rows.length ? ` (${rows.filter(x => x.m.done).length}/${rows.length})` : ''}</h3>
+                    <button type="button" data-ideas="${place}" aria-expanded="${openIdeas === place}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-xl cursor-pointer">💡 ${openIdeas === place ? 'סגור רעיונות' : 'רעיונות'}</button>
+                  </div>
                   <div class="flex gap-2 mb-2">
                     <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
                     <button type="button" id="mealadd_${place}" data-add-meal="${place}" data-needs="meal_${place}" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
-                  </div>
-                  <div class="mb-2">
-                    <button type="button" data-ideas="${place}" aria-expanded="${openIdeas === place}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-xl cursor-pointer">💡 ${openIdeas === place ? 'סגור רעיונות' : 'רעיונות'}</button>
                   </div>
                   ${ideas.length ? `
                     <div class="bg-cream border border-honey/50 rounded-2xl p-3 mb-2 flex flex-wrap gap-2">
                       ${ideas.map(([t]) => `<button type="button" data-idea-meal="${escapeHtml(t)}" data-place="${place}" class="bg-white border border-honey/60 hover:bg-honey/20 text-navy text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">+ ${escapeHtml(t)}</button>`).join('')}
                       ${pool.length > 5 ? '<button type="button" data-more-ideas="1" class="text-xs font-extrabold text-burgundy px-3 py-2 cursor-pointer">🔄 עוד רעיונות</button>' : ''}
                     </div>` : ''}
-                  <div class="space-y-2">${rows.map(x => renderMealCard(x.m, x.idx)).join('')}</div>
+                  <div class="space-y-3">${rows.map(x => renderMealCard(x.m, x.idx)).join('')}</div>
                 </div>`;
             }).join('')}
           </div>
@@ -2495,7 +2490,7 @@
                   ${sec.parts.map(part => `
                     <div class="mb-4">
                       ${sec.kinds.length > 1 ? `<p class="text-xs font-extrabold text-navy/70 mb-1">${part.label}</p>` : ''}
-                      <ul class="space-y-1.5">${part.meals.map(m => `<li class="text-base font-bold text-navy break-words">${escapeHtml(m.title)}</li>`).join('')}</ul>
+                      <ul class="space-y-3">${part.meals.map(m => `<li class="break-words"><p class="font-title text-xl font-black text-navy leading-tight">${escapeHtml(m.title)}</p>${splitIngredients(m.ingredients).length ? `<p class="text-xs text-navy/70 mt-0.5 leading-relaxed">${splitIngredients(m.ingredients).map(escapeHtml).join(' · ')}</p>` : ''}</li>`).join('')}</ul>
                     </div>`).join('')}
                 </section>`).join('')}
             </div>
@@ -2576,48 +2571,62 @@
       renderTabContent();
     }
 
-    function renderMealRecipe(m) {
+    function renderMealEditor(m, idx, items, cat, activeTimer) {
       const id = escapeHtml(m.id);
       const url = safeUrl(m.recipeUrl);
-      const btn = 'text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer';
-      const items = splitIngredients(m.ingredients);
+      const btn = 'text-xs font-bold px-3 py-2 rounded-lg cursor-pointer';
+      const outline = `bg-white border border-navy/30 text-navy ${btn}`;
+      const field = 'rounded-lg border border-honey/60 bg-white px-3 py-2 text-sm';
+      const section = (title, body) => `<div class="mt-4 pt-4 border-t border-honey/40"><h5 class="text-sm font-black text-navy mb-2">${title}</h5>${body}</div>`;
       return `
-        <div class="mt-3 pt-3 border-t border-honey/30">
-          <p class="text-xs font-extrabold text-navy mb-2">📖 המתכון</p>
+        ${section('🧺 מצרכים', `
+          ${items.length ? `
+            <p class="text-xs text-navy/75 mb-2">משהו לא נמצא בבית? לחצו "+ לקניות".</p>
+            <ul class="mb-3 divide-y divide-honey/30">
+              ${items.map((x, i) => {
+                const shop = findInShopping(x);
+                return `
+                  <li class="flex items-center gap-2 py-1.5">
+                    <span class="flex-1 min-w-0 text-base text-navy break-words">${escapeHtml(x)}</span>
+                    ${shop
+                      ? `<span class="text-xs font-bold text-emerald-800 whitespace-nowrap">${shop.done ? '✓ נקנה' : '✓ ברשימת הקניות'}</span>`
+                      : `<button type="button" data-buy-item="${id}:${i}" class="${outline} whitespace-nowrap">+ לקניות</button>`}
+                    <button type="button" data-del-ingredient="${id}:${i}" title="הסר מצרך" aria-label="הסר ${escapeHtml(x)}" class="text-burgundy font-bold text-xs px-2 py-1.5 cursor-pointer">✕</button>
+                  </li>`;
+              }).join('')}
+            </ul>` : ''}
+          <div class="flex gap-2">
+            <input id="ing_${id}" data-enter-ingredient="${id}" type="text" placeholder="למשל: קמח, ביצים, סוכר" class="flex-1 min-w-0 ${field}" />
+            <button type="button" data-add-ingredient="${id}" data-needs="ing_${id}" class="add-btn text-xs font-bold px-4 py-2 rounded-lg">+ הוסף</button>
+          </div>`)}
+        ${section('📖 מתכון', `
           <div class="flex flex-wrap items-center gap-2">
-            ${m.photoId
-              ? `<button type="button" data-view-photo="${id}" class="flex items-center gap-2 bg-cream border border-honey/60 text-navy ${btn}">${m.thumb ? `<img src="${escapeHtml(m.thumb)}" alt="" class="w-10 h-10 object-cover rounded-md" />` : '📷'} הצג תמונה</button>`
-              : `<button type="button" data-pick-photo="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">📷 הוסף תמונה</button>`}
-            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg">🔗 פתח מתכון באתר ↗</a>` : ''}
-            <button type="button" data-edit-link="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">${url ? '✏️ שנה קישור' : '🔗 הוסף קישור'}</button>
+            ${m.photoId ? '' : `<button type="button" data-pick-photo="${id}" class="${outline}">📷 הוסף תמונה</button>`}
+            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-lg">פתח את המתכון ↗</a>` : ''}
+            <button type="button" data-edit-link="${id}" class="${outline}">${url ? '✏️ שנה קישור' : '🔗 הוסף קישור לאתר'}</button>
           </div>
           ${linkEditMealId === String(m.id) ? `
             <div class="flex gap-2 mt-2">
-              <input id="link_${id}" data-enter-link="${id}" type="text" dir="ltr" value="${escapeHtml(m.recipeUrl || '')}" placeholder="https://..." class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-3 py-2 text-xs text-left" />
+              <input id="link_${id}" data-enter-link="${id}" type="text" dir="ltr" value="${escapeHtml(m.recipeUrl || '')}" placeholder="https://..." class="flex-1 min-w-0 text-left ${field}" />
               <button type="button" data-save-link="${id}" class="bg-navy text-ivory ${btn}">שמור</button>
-            </div>` : ''}
-        </div>
-        <div class="mt-3 pt-3 border-t border-honey/30">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="text-xs font-extrabold text-navy">🧺 מה צריך למנה?</p>
-          </div>
-          ${items.length ? `<ul class="space-y-1.5 mb-2">
-            ${items.map((x, i) => {
-              const shop = findInShopping(x);
-              return `
-                <li class="flex flex-wrap items-center gap-2 bg-cream/70 border border-honey/40 rounded-xl px-3 py-1.5">
-                  <span class="flex-1 min-w-[90px] text-sm font-bold text-navy break-words">${escapeHtml(x)}</span>
-                  ${shop
-                    ? `<span class="text-xs font-bold text-emerald-800 px-1">${shop.done ? '✓ נקנה' : '✓ ברשימת הקניות'}</span>`
-                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-white text-navy border border-navy/40 ${btn}">+ אין בבית? לקניות</button>`}
-                  <button type="button" data-del-ingredient="${id}:${i}" title="הסר מצרך" class="text-burgundy font-bold text-xs px-1.5 py-1 cursor-pointer">✕</button>
-                </li>`;
-            }).join('')}
-          </ul>` : ''}
-          <div class="flex gap-2">
-            <input id="ing_${id}" data-enter-ingredient="${id}" type="text" placeholder="הוסף מצרך (אפשר כמה, עם פסיק)" class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-3 py-2 text-xs" />
-            <button type="button" data-add-ingredient="${id}" data-needs="ing_${id}" class="add-btn text-xs font-bold px-2.5 py-1.5 rounded-lg">+ הוסף מצרך</button>
-          </div>
+            </div>` : ''}`)}
+        ${activeTimer ? '' : section('⏱️ טיימר', `
+          <div class="flex flex-wrap items-center gap-2">
+            ${[[10, '10 דק׳'], [30, '30 דק׳'], [60, 'שעה']].map(([mins, text]) => `<button type="button" data-quick-timer="${id}" data-timer-title="${escapeHtml(m.title)}" data-mins="${mins}" class="${outline}">${text}</button>`).join('')}
+            <span class="flex items-center gap-1.5">
+              <input id="th_${id}" type="number" min="0" max="24" placeholder="שעות" aria-label="שעות" class="w-20 text-center ${field}" />
+              <input id="tm_${id}" type="number" min="0" max="59" placeholder="דקות" aria-label="דקות" class="w-20 text-center ${field}" />
+              <button type="button" data-start-timer="${id}" data-needs="th_${id},tm_${id}" data-timer-title="${escapeHtml(m.title)}" class="add-btn text-xs font-bold px-3 py-2 rounded-lg">הפעל</button>
+            </span>
+          </div>`)}
+        ${section('🍽️ איפה בתפריט', `
+          <div class="flex flex-wrap items-center gap-2">
+            <select data-meal-place="${id}" aria-label="מתי אוכלים" class="${field} font-bold">${mealPlaceOptions(getMealPlace(m))}</select>
+            <select data-meal-cat="${id}" aria-label="בישול או אפייה" class="${field} font-bold">${MEAL_CATEGORIES.map(c => `<option value="${c.id}" ${c === cat ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}</select>
+          </div>`)}
+        <div class="mt-5 flex items-center justify-between gap-2">
+          <button type="button" data-open-meal="${id}" aria-expanded="true" class="bg-navy text-ivory text-sm font-extrabold px-8 py-2.5 rounded-xl cursor-pointer">סיום</button>
+          <button type="button" data-del-item="meals:${idx}" class="text-burgundy text-xs font-bold px-3 py-2 rounded-lg hover:bg-burgundy/10 cursor-pointer">🗑️ מחק מנה</button>
         </div>`;
     }
 
