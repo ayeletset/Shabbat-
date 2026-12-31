@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>שבת פלוס Shabbat+</title>
+  <link rel="manifest" href="manifest.webmanifest?v=2" />
+  <link rel="icon" type="image/png" href="icon-192.png?v=2" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
+  <meta name="apple-mobile-web-app-title" content="שבת פלוס" />
+  <meta name="theme-color" content="#14213D" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,6 +56,16 @@
       box-shadow: 0 5px 14px rgba(20, 33, 61, 0.26);
     }
     .hidden { display: none !important; }
+    .min-h-screen { min-height: 100dvh; }
+    /* בטלפון: שדה עם כתב קטן מ-16px גורם לדפדפן להגדיל את כל המסך */
+    @media (pointer: coarse) {
+      input, select, textarea { font-size: max(16px, 1rem) !important; }
+    }
+    /* כפתור הוספה: מסגרת בלבד, ונצבע רק אחרי שהקלידו */
+    .add-btn { background: #14213D; color: #FFFDF9; border: 1.5px solid #14213D; cursor: pointer; }
+    .add-btn:disabled { background: transparent; color: rgba(20, 33, 61, 0.55); border-color: rgba(20, 33, 61, 0.28); cursor: default; }
+    #tabsScroll { scrollbar-width: none; }
+    #tabsScroll::-webkit-scrollbar { display: none; }
     @keyframes popIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -65,37 +80,44 @@
     <span id="toastMsg"></span>
   </div>
 
+  <!-- מסך פתיחה: עד שבודקים אם כבר מחוברים במכשיר הזה -->
+  <section id="splash" class="min-h-screen flex items-center justify-center p-4 text-center">
+    <div>
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-navy to-burgundy text-3xl shadow-lg mb-3">🕯️</div>
+      <p class="font-title text-3xl font-black text-navy">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></p>
+      <p id="splashMsg" class="text-sm font-bold text-navy/75 mt-2 max-w-sm">רק רגע...</p>
+      <div id="splashActions" class="hidden mt-4 flex justify-center gap-2">
+        <button type="button" onclick="location.reload()" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">נסו שוב</button>
+        <button type="button" id="splashLogoutBtn" class="text-burgundy text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">יציאה מהחשבון</button>
+      </div>
+    </div>
+  </section>
+  <script>
+    setTimeout(function () {
+      if (document.getElementById('splash').classList.contains('hidden')) return;
+      if (!document.getElementById('splashActions').classList.contains('hidden')) return;
+      document.getElementById('splashMsg').textContent = 'הטעינה לוקחת יותר מהרגיל. בדקו את החיבור לאינטרנט.';
+      document.getElementById('splashActions').classList.remove('hidden');
+    }, 12000);
+  </script>
+
   <!-- STEP 0: Login / Sign up -->
-  <section id="step0" class="min-h-screen flex items-center justify-center p-4">
-    <div class="glass-card rounded-3xl p-7 w-full max-w-md animate-pop">
-      <div class="text-center mb-5">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-navy to-burgundy text-honey text-3xl shadow-lg mb-3">🕯️</div>
-        <h1 class="font-title text-3xl sm:text-4xl font-black text-navy tracking-tight">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></h1>
+  <section id="step0" class="hidden min-h-screen flex items-center justify-center p-3">
+    <div class="glass-card rounded-3xl p-5 w-full max-w-md animate-pop">
+      <div class="text-center mb-3">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-navy to-burgundy text-honey text-3xl shadow-lg mb-2">🕯️</div>
+        <h1 class="font-title text-3xl font-black text-navy tracking-tight">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></h1>
         <p class="text-sm text-navy/75 mt-1 font-medium">הסדר המשפחתי המושלם לשבת — מסונכרן לכולם</p>
       </div>
 
-      <!-- About / Purpose Box -->
-      <div class="bg-cream/90 border border-honey/55 rounded-2xl p-3.5 mb-5 text-xs text-navy/85 leading-relaxed">
-        <p class="font-extrabold text-navy mb-1">למה האפליקציה טובה ולמי היא מיועדת? ✨</p>
-        <p>
-          <strong>שבת פלוס Shabbat+</strong> מיועדת למשפחות, זוגות ושותפים שרוצים להתכונן לשבת בנחת ובלי לשכוח כלום. במקום רשימות מפוזרות בוואטסאפ ובפתקים, הכל מרוכז ומסונכרן במקום אחד:
-        </p>
-        <ul class="mt-1.5 space-y-0.5 pr-1 font-medium">
-          <li>• תפריט ארוחות, קישורי מתכונים, מצרכים מסונכרנים וטיימרים לבישול</li>
-          <li>• זמני כניסת/יציאת שבת, פרשת השבוע ותזכורות אירוח</li>
-          <li>• ניווט מהיר ב-Waze ורשימת בגדים אישית כשמתארחים אצל ההורים</li>
-          <li>• צבע אישי לכל בן בית ומוזיקה מועדפת מ-Spotify ו-YouTube</li>
-        </ul>
-      </div>
-
       <!-- Existing vs New User toggle -->
-      <div class="grid grid-cols-2 gap-2 p-1 bg-cream rounded-2xl border border-honey/45 mb-5">
+      <div class="grid grid-cols-2 gap-2 p-1 bg-cream rounded-2xl border border-honey/45 mb-3">
         <button type="button" id="authModeLoginBtn" class="py-2.5 rounded-xl text-sm font-extrabold transition bg-navy text-ivory cursor-pointer">משתמש קיים</button>
         <button type="button" id="authModeSignupBtn" class="py-2.5 rounded-xl text-sm font-extrabold transition text-navy/70 hover:text-navy cursor-pointer">משתמש חדש</button>
       </div>
 
       <!-- הסבר: חשבון אחד לכל המשפחה -->
-      <div class="bg-honey/20 border-2 border-honey rounded-2xl p-3.5 mb-4 text-sm text-navy leading-relaxed">
+      <div class="bg-honey/20 border-2 border-honey rounded-2xl p-3 mb-3 text-xs text-navy leading-relaxed">
         <p class="font-extrabold mb-1">👨‍👩‍👧‍👦 חשבון אחד לכל המשפחה</p>
         <p id="sharedAccountNote"></p>
       </div>
@@ -123,6 +145,10 @@
         <button type="button" id="forgotPasswordBtn" class="text-burgundy hover:underline font-bold cursor-pointer">שכחתי סיסמה</button>
         <span class="text-navy/50">מאובטח עם Firebase</span>
       </div>
+      <details class="mt-3 text-xs text-navy/85 leading-relaxed">
+        <summary class="font-extrabold text-navy cursor-pointer">מה זה שבת פלוס?</summary>
+        <p class="mt-1">מקום אחד לכל ההכנות לשבת: תפריט ומתכונים, קניות, מטלות בית, זמני שבת, ורשימות לשבת אצל ההורים. הכול מסונכרן בין כל בני הבית.</p>
+      </details>
     </div>
   </section>
 
@@ -142,22 +168,24 @@
         <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
           <label class="block text-sm font-extrabold text-navy mb-2">🏡 איפה הבית שלי? (עיר / יישוב לזמני שבת)</label>
           <input id="homeLocationInput" type="text" placeholder="למשל: ברוכין, ירושלים, תל אביב..." class="w-full rounded-xl border border-honey/60 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+          <button type="button" data-save-section="1" class="mt-3 bg-navy text-ivory text-xs font-extrabold px-5 py-2 rounded-xl cursor-pointer">💾 שמור</button>
         </div>
 
         <!-- Members -->
         <div class="bg-cream/85 border border-honey/45 rounded-2xl p-4">
           <h3 class="text-sm font-extrabold text-navy mb-2">👨‍👩‍👧‍👦 בני הבית (לכל אחד צבע ואייקון משלו)</h3>
           <div class="flex flex-wrap gap-2 mb-3">
-            <input id="newMemberNameInput" type="text" placeholder="שם בן/בת המשפחה" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
+            <input id="newMemberNameInput" data-enter-click="addMemberBtn" type="text" placeholder="שם בן/בת המשפחה" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
             <select id="newMemberRoleInput" class="rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm font-bold">
               <option value="👨">👨 אבא</option>
               <option value="👩">👩 אמא</option>
               <option value="👦">👦 בן</option>
               <option value="👧">👧 בת</option>
             </select>
-            <button type="button" id="addMemberBtn" class="bg-navy text-ivory text-sm font-extrabold px-4 py-2 rounded-xl cursor-pointer">+ הוסף</button>
+            <button type="button" id="addMemberBtn" data-needs="newMemberNameInput" class="add-btn text-sm font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
           </div>
           <div id="setupMembersList" class="flex flex-wrap gap-2"></div>
+          <button type="button" data-save-section="1" class="mt-3 bg-navy text-ivory text-xs font-extrabold px-5 py-2 rounded-xl cursor-pointer">💾 שמור</button>
         </div>
 
         <!-- Parents / hosting locations -->
@@ -167,8 +195,9 @@
             <input id="newParentNameInput" type="text" placeholder="למשל: הורים של אמא" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
             <input id="newParentAddressInput" type="text" placeholder="כתובת ל-Waze (מומלץ!)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-honey" />
           </div>
-          <button type="button" id="addParentBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer mb-3">+ הוסף הורים / מיקום</button>
+          <button type="button" id="addParentBtn" data-needs="newParentNameInput" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl mb-3">+ הוסף הורים / מיקום</button>
           <div id="setupParentsList" class="space-y-2"></div>
+          <button type="button" data-save-section="1" class="mt-3 bg-navy text-ivory text-xs font-extrabold px-5 py-2 rounded-xl cursor-pointer">💾 שמור</button>
         </div>
 
         <!-- Household roles -->
@@ -204,10 +233,11 @@
             <div class="flex flex-wrap gap-2 mb-2">
               <input id="customRoleLabelInput" type="text" placeholder="למשל: מקפל כביסה" class="flex-1 min-w-[140px] rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm" />
               <input id="customRolePersonInput" type="text" placeholder="מי?" class="w-28 rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm" />
-              <button type="button" id="addCustomRoleBtn" class="bg-navy text-ivory text-xs font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">+ הוסף</button>
+              <button type="button" id="addCustomRoleBtn" data-needs="customRoleLabelInput" class="add-btn text-xs font-extrabold px-3.5 py-2 rounded-xl">+ הוסף</button>
             </div>
             <div id="customRolesList" class="space-y-1.5"></div>
           </div>
+          <button type="button" data-save-section="1" class="mt-3 bg-navy text-ivory text-xs font-extrabold px-5 py-2 rounded-xl cursor-pointer">💾 שמור</button>
         </div>
 
         <!-- Custom Tabs -->
@@ -216,13 +246,14 @@
           <div class="flex flex-wrap gap-2 mb-3">
             <input id="newTabEmojiInput" type="text" value="📌" class="w-14 text-center rounded-xl border border-honey/60 bg-white py-2 text-sm" />
             <input id="newTabLabelInput" type="text" placeholder="שם הלשונית (למשל: משחקים לשבת)" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
-            <button type="button" id="addCustomTabBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">+ הוסף לשונית</button>
+            <button type="button" id="addCustomTabBtn" data-needs="newTabLabelInput" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף לשונית</button>
           </div>
           <div id="setupCustomTabsList" class="flex flex-wrap gap-2"></div>
+          <button type="button" data-save-section="1" class="mt-3 bg-navy text-ivory text-xs font-extrabold px-5 py-2 rounded-xl cursor-pointer">💾 שמור</button>
         </div>
 
         <button type="button" id="saveSetupBtn" class="w-full bg-gradient-to-l from-navy to-burgundy hover:opacity-95 transition text-ivory font-extrabold py-3.5 rounded-2xl shadow-md text-base cursor-pointer">
-          שמור והמשך לשבת פלוס ✨
+          סיום וחזרה לשבת פלוס ✨
         </button>
       </div>
     </div>
@@ -249,11 +280,11 @@
   <div id="step2" class="hidden min-h-screen flex flex-col">
     <!-- Top Header -->
     <header class="sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b-2 border-honey/45 shadow-sm">
-      <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-1 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy to-burgundy text-honey flex items-center justify-center text-xl shadow-sm">🕯️</div>
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1 class="font-title text-xl font-black text-navy leading-none">שבת פלוס <span dir="ltr" class="inline-block text-burgundy">Shabbat+</span></h1>
               <span id="currentUserBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-cream border border-honey/60"></span>
             </div>
@@ -261,25 +292,35 @@
               <span id="headerLocationBadge" class="text-[0.6875rem] font-bold text-navy/70"></span>
               <a id="headerWazeBtn" href="#" target="_blank" rel="noopener" class="hidden text-[0.6875rem] font-extrabold bg-[#33CCFF]/20 text-[#005f87] border border-[#33CCFF]/60 px-2 py-0.5 rounded-lg hover:bg-[#33CCFF]/30">🚗 Waze</a>
             </div>
+            <div id="onlineRow" class="hidden flex flex-wrap items-center gap-1.5 mt-1 text-[0.6875rem] font-bold text-navy/80"></div>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <!-- Font Size Control -->
-          <div class="flex items-center bg-cream border border-honey/60 rounded-xl overflow-hidden" title="הגדלה והקטנה של הכתב">
-            <button id="fontSizeDecBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א-</button>
-            <span id="fontSizeLabel" class="text-[0.6875rem] font-bold text-navy/60 px-1 select-none">100%</span>
-            <button id="fontSizeIncBtn" type="button" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2.5 py-1.5 cursor-pointer">א+</button>
+        <div class="relative z-20 self-start">
+          <button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="תפריט והגדרות" title="תפריט והגדרות" class="w-9 h-9 rounded-xl bg-cream hover:bg-honey/20 border border-honey/60 text-base cursor-pointer">⚙️</button>
+          <div id="menuPanel" class="hidden absolute z-20 left-0 top-11 w-52 bg-ivory border border-honey/60 rounded-2xl shadow-xl p-2 space-y-1 text-right">
+            <button id="editProfileBtn" type="button" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">⚙️ הגדרות המשפחה</button>
+            <button id="switchUserBtn" type="button" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">👥 החלף משתמש</button>
+            <div class="flex items-center justify-between px-3 py-1.5">
+              <span class="text-sm font-bold text-navy">גודל כתב</span>
+              <div class="flex items-center border border-honey/60 rounded-xl overflow-hidden">
+                <button id="fontSizeDecBtn" type="button" aria-label="הקטנת הכתב" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2 py-1.5 cursor-pointer">א-</button>
+                <span id="fontSizeLabel" class="text-[0.6875rem] font-bold text-navy/60 select-none">100%</span>
+                <button id="fontSizeIncBtn" type="button" aria-label="הגדלת הכתב" class="hover:bg-honey/20 text-navy text-xs font-extrabold px-2 py-1.5 cursor-pointer">א+</button>
+              </div>
+            </div>
+            <button id="logoutBtn" type="button" class="w-full text-right hover:bg-burgundy/10 text-burgundy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">יציאה מהחשבון</button>
           </div>
-          <button id="editProfileBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">⚙️ הגדרות</button>
-          <button id="switchUserBtn" class="bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">החלף משתמש</button>
-          <button id="logoutBtn" class="bg-burgundy/10 hover:bg-burgundy/20 text-burgundy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">יציאה</button>
         </div>
       </div>
 
       <!-- Tabs Bar -->
-      <div class="max-w-5xl mx-auto px-3 sm:px-5 pb-2.5 overflow-x-auto">
-        <div id="tabsBar" class="flex items-center gap-2 min-w-max"></div>
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 pb-2 relative">
+        <div id="tabsScroll" class="overflow-x-auto pt-2">
+          <div id="tabsBar" class="flex items-center gap-2 min-w-max"></div>
+        </div>
+        <button type="button" id="tabsPrev" aria-label="הלשוניות הקודמות" class="hidden absolute right-0 top-2 bottom-2 pr-1 pl-6 bg-gradient-to-l from-ivory via-ivory to-transparent cursor-pointer"><span class="w-7 h-7 rounded-full bg-navy text-ivory font-black flex items-center justify-center shadow">→</span></button>
+        <button type="button" id="tabsNext" aria-label="עוד לשוניות" class="hidden absolute left-0 top-2 bottom-2 pl-1 pr-6 bg-gradient-to-r from-ivory via-ivory to-transparent cursor-pointer"><span class="flex items-center gap-1 h-7 px-2 rounded-full bg-navy text-ivory text-xs font-black shadow">עוד ←</span></button>
       </div>
     </header>
 
@@ -295,13 +336,13 @@
       <h2 id="tabModalTitle" class="font-title text-2xl font-black text-navy mb-3"></h2>
       <div class="flex gap-2 mb-4">
         <input id="tabModalEmoji" type="text" aria-label="אייקון" class="w-14 text-center rounded-xl border border-honey/60 bg-white py-2.5 text-sm" />
-        <input id="tabModalName" type="text" placeholder="שם הלשונית (למשל: משחקים לשבת)" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+        <input id="tabModalName" data-enter-click="tabModalSave" type="text" placeholder="שם הלשונית (למשל: משחקים לשבת)" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
       </div>
       <p class="text-sm font-extrabold text-navy">מה הלשונית תדע לעשות?</p>
       <p id="tabModalHint" class="text-xs text-navy/70 mb-2"></p>
       <div id="tabModalFeatures" class="grid sm:grid-cols-2 gap-2 mb-4"></div>
       <div class="flex gap-2">
-        <button type="button" id="tabModalSave" class="flex-1 bg-navy text-ivory text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">שמור</button>
+        <button type="button" id="tabModalSave" data-needs="tabModalName" class="flex-1 add-btn text-sm font-extrabold px-4 py-3 rounded-xl">שמור</button>
         <button type="button" id="tabModalCancel" class="bg-cream border border-honey/60 text-navy text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">ביטול</button>
       </div>
     </div>
@@ -449,8 +490,11 @@
           meals: [],
           shopping: [],
           cleaning: [],
-          clothes: []
+          clothes: [],
+          reminders: []
         },
+        nextWeek: {},        // רשימות שהועתקו לשבוע הבא
+        shabbatPlaces: {},   // איפה היינו בכל שבת, לפי תאריך השבת
         customLists: {},
         archiveWeeks: [],
         musicByUser: {},
@@ -467,14 +511,19 @@
     let timerInterval = null;
 
     // --- סנכרון ענן ---
-    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
+    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
     let cloudReady = false;      // לא כותבים לענן לפני שקראנו ממנו, כדי לא לדרוס נתונים
     let lastSynced = {};
     let unsubscribeCloud = null;
     let accountOpened = false;
     let pendingFamilyName = '';
     const photoCache = new Map();
-    let pendingNewPhoto = null;
+    let presence = {};
+    let autoLogin = true;        // true רק אם המשתמש היה מחובר כבר כשהאפליקציה נפתחה
+    const openMeals = new Set();
+    let openIdeas = '';
+    let ideasOffset = 0;
+    let guideOpen = false;
     let setupBackup = null;      // קיים רק בזמן שמסך ההגדרות פתוח
 
     const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -550,6 +599,8 @@
         },
         shabbatInfo: { ...base.shabbatInfo, ...(d.shabbatInfo || {}) },
         lists: { ...base.lists, ...(d.lists || {}) },
+        nextWeek: d.nextWeek || {},
+        shabbatPlaces: d.shabbatPlaces || {},
         customLists: d.customLists || {},
         archiveWeeks: d.archiveWeeks || [],
         musicByUser: d.musicByUser || {},
@@ -626,17 +677,18 @@
       accountOpened = false;
       setupBackup = null;
       photoCache.clear();
-      pendingNewPhoto = null;
+      presence = {};
+      openMeals.clear();
       closePhotoModal();
     }
 
     // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
     function activeTabData() {
       const fp = state.familyProfile;
-      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning]);
+      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning, state.shabbatPlaces]);
       if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
-      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp.members, fp.roles, fp.customTabs]);
+      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, state.nextWeek, state.shabbatInfo.locationType]);
     }
 
     // ציור מחדש ביוזמת המערכת, בלי למחוק את מה שמקלידים כרגע
@@ -651,6 +703,7 @@
         .map(el => [el.id, el.value]);
       renderTabContent();
       typed.forEach(([id, value]) => { const el = $(id); if (el) el.value = value; });
+      updateAddButtons();
       if (focusId && $(focusId)) {
         $(focusId).focus({ preventScroll: true });
         try { if (range && range[0] !== null) $(focusId).setSelectionRange(range[0], range[1]); } catch (e) {}
@@ -665,6 +718,8 @@
         saveState();
         return;
       }
+      presence = snap.data().presence || {};
+      renderOnline();
       const before = activeTabData();
       const legacy = isLegacyData(snap.data());
       applyCloudData(snap.data());
@@ -689,7 +744,7 @@
     }
 
     function showStep(stepId) {
-      ['step0', 'stepSetup', 'step1', 'step2'].forEach(id => {
+      ['splash', 'step0', 'stepSetup', 'step1', 'step2'].forEach(id => {
         const el = $(id);
         if (el) el.classList.toggle('hidden', id !== stepId);
       });
@@ -918,6 +973,9 @@
       const uid = user.uid;
       currentUid = uid;
       currentUser = null;
+      $('splashMsg').textContent = autoLogin ? 'נכנסים אוטומטית לחשבון שלכם 👋' : 'טוענים את השבת שלכם...';
+      $('splashActions').classList.add('hidden');
+      showStep('splash');
       activeTab = 'info';
       clothesFilter = 'all';
       state = loadLocalState(user.email);
@@ -939,8 +997,8 @@
         if (uid !== currentUid) return;
         console.warn('Firestore read failed:', e);
         const text = cloudErrorText(e, 'לא הצלחנו לטעון את הנתונים');
-        showToast(text, '⚠️');
-        showAuthError(text);
+        $('splashMsg').textContent = text;
+        $('splashActions').classList.remove('hidden');
       }
 
       // בלי ענן ובלי עותק מקומי לא פותחים מסך הקמה ריק: הנתונים קיימים, רק לא נטענו
@@ -965,10 +1023,11 @@
       if (savedUser && members.some(m => m.name === savedUser)) {
         currentUser = savedUser;
         openMainApp();
-        showToast(`נכנסת אוטומטית למשתמש: ${savedUser} 👋`, '✨');
+        if (autoLogin) showToast(`נכנסת אוטומטית: ${savedUser}`, '👋');
       } else {
         renderStep1();
         showStep('step1');
+        if (autoLogin) showToast('נכנסת אוטומטית לחשבון המשפחתי', '👋');
       }
     }
 
@@ -977,6 +1036,7 @@
         openAccount(user);
         return;
       }
+      autoLogin = false;
       stopCloudSync();
       clearInterval(timerInterval);
       timerInterval = null;
@@ -1059,6 +1119,7 @@
       `).join('') || '<span class="text-xs text-navy/50">אין לשוניות נוספות</span>';
 
       $('cancelSetupBtn').classList.toggle('hidden', !currentUser);
+      updateAddButtons();
     }
 
     $('addMemberBtn')?.addEventListener('click', () => {
@@ -1106,12 +1167,8 @@
         showToast('הוסיפו לפחות בן בית אחד כדי להמשיך', '⚠️');
         return;
       }
+      commitSetup();
       setupBackup = null;
-      const tabIds = state.familyProfile.customTabs.map(t => t.id);
-      Object.keys(state.customLists).forEach(id => { if (!tabIds.includes(id)) delete state.customLists[id]; });
-      const where = state.shabbatInfo.locationType;
-      if (where !== 'home' && where !== 'other' && !state.familyProfile.parents.some(p => p.id === where)) state.shabbatInfo.locationType = 'home';
-      saveState();
       showToast('הגדרות המשפחה נשמרו! ✅');
       if (currentUser && state.familyProfile.members.some(m => m.name === currentUser)) {
         openMainApp();
@@ -1121,10 +1178,26 @@
       }
     });
 
+    // שומר את הטיוטה בלי לצאת ממסך ההגדרות
+    function commitSetup() {
+      setupBackup = clone(state.familyProfile);
+      const tabIds = state.familyProfile.customTabs.map(t => t.id);
+      Object.keys(state.customLists).forEach(id => { if (!tabIds.includes(id)) delete state.customLists[id]; });
+      const where = state.shabbatInfo.locationType;
+      if (where !== 'home' && where !== 'other' && !state.familyProfile.parents.some(p => p.id === where)) state.shabbatInfo.locationType = 'home';
+      saveState();
+    }
+
     $('cancelSetupBtn')?.addEventListener('click', () => {
       if (setupBackup) state.familyProfile = setupBackup;
       setupBackup = null;
-      openMainApp();
+      if (state.familyProfile.members.some(m => m.name === currentUser)) {
+        openMainApp();
+      } else {
+        currentUser = null;
+        renderStep1();
+        showStep('step1');
+      }
     });
 
     function renderStep1() {
@@ -1144,6 +1217,7 @@
 
     const handleLogout = async () => {
       localStorage.removeItem('shabbat_plus_last_user');
+      sendPresence(false);
       try {
         await signOut(auth); // הניקוי והמעבר למסך הכניסה נעשים ב-onAuthStateChanged
       } catch (e) {
@@ -1152,6 +1226,7 @@
     };
     $('logoutFromStep1Btn')?.addEventListener('click', handleLogout);
     $('logoutBtn')?.addEventListener('click', handleLogout);
+    $('splashLogoutBtn')?.addEventListener('click', handleLogout);
 
     $('editProfileBtn')?.addEventListener('click', () => {
       openSetup();
@@ -1174,6 +1249,9 @@
       renderTabContent();
       showStep('step2');
       startTimerLoop();
+      updateTabArrows();
+      weeklyTick();
+      sendPresence(true);
       refreshShabbatTimes();
     }
 
@@ -1186,7 +1264,7 @@
         return { isHome: false, name: info.otherName || 'מקום אחר', address: info.otherAddress || '' };
       }
       const parent = (state.familyProfile.parents || []).find(p => p.id === info.locationType);
-      if (parent) return { isHome: false, name: parent.name, address: parent.address || '' };
+      if (parent) return { isHome: false, isParents: true, id: parent.id, name: parent.name, address: parent.address || '' };
       return { isHome: true, name: state.familyProfile.homeLocation || 'בבית', address: '' };
     }
 
@@ -1210,7 +1288,8 @@
         { id: 'shopping', emoji: '🛒', label: 'קניות', builtin: true },
         { id: 'cleaning', emoji: '🧹', label: 'מטלות בית', builtin: true }
       ];
-      if (!loc.isHome) {
+      if (loc.isParents) {
+        base.push({ id: 'reminders', emoji: '🔔', label: 'תזכורות מיוחדות', builtin: true });
         base.push({ id: 'clothes', emoji: '🧳', label: 'בגדים לשבת', builtin: true });
       }
       base.push({ id: 'calendar', emoji: '📅', label: 'לוח שנה', builtin: true });
@@ -1231,6 +1310,374 @@
           ${!t.builtin ? `<button type="button" data-remove-tab="${escapeHtml(t.id)}" title="מחק לשונית" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-burgundy text-white text-[0.625rem] font-black leading-none flex items-center justify-center shadow cursor-pointer">×</button>` : ''}
         </div>
       `).join('') + `<button type="button" data-new-tab="1" class="px-3.5 py-2 rounded-xl border-2 border-dashed border-honey text-xs font-extrabold text-navy hover:bg-honey/20 cursor-pointer whitespace-nowrap">➕ הוסף לשונית</button>`;
+      $('tabsBar').querySelector(`[data-tab="${activeTab}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      updateTabArrows();
+    }
+
+    // חצים שמראים שיש עוד לשוניות בצדדים
+    function updateTabArrows() {
+      const box = $('tabsScroll');
+      const max = box.scrollWidth - box.clientWidth;
+      const pos = Math.abs(box.scrollLeft);
+      $('tabsPrev').classList.toggle('hidden', max < 8 || pos < 8);
+      $('tabsNext').classList.toggle('hidden', max < 8 || pos > max - 8);
+    }
+    $('tabsScroll').addEventListener('scroll', updateTabArrows, { passive: true });
+    window.addEventListener('resize', updateTabArrows);
+    $('tabsNext').addEventListener('click', () => $('tabsScroll').scrollBy({ left: -220, behavior: 'smooth' }));
+    $('tabsPrev').addEventListener('click', () => $('tabsScroll').scrollBy({ left: 220, behavior: 'smooth' }));
+
+    function toggleMenu(open) {
+      $('menuPanel').classList.toggle('hidden', !open);
+      $('menuBtn').setAttribute('aria-expanded', String(open));
+    }
+    $('menuBtn').addEventListener('click', () => toggleMenu($('menuPanel').classList.contains('hidden')));
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#menuBtn') && !e.target.closest('#fontSizeDecBtn') && !e.target.closest('#fontSizeIncBtn')) toggleMenu(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
+
+    // --- כפתורי הוספה נדלקים רק כשיש מה להוסיף ---
+    function updateAddButtons() {
+      document.querySelectorAll('[data-needs]').forEach(btn => {
+        btn.disabled = !btn.dataset.needs.split(',').some(id => ($(id)?.value || '').trim());
+      });
+    }
+    document.addEventListener('input', updateAddButtons);
+
+    // --- מי מחובר עכשיו ---
+    const PRESENCE_BEAT = 60000;
+    const PRESENCE_TTL = 150000;
+    const deviceId = (() => {
+      let id = localStorage.getItem('shabbat_plus_device');
+      if (!/^d[a-z0-9]+$/.test(id || '')) {
+        id = `d${Math.random().toString(36).slice(2, 12)}`;
+        localStorage.setItem('shabbat_plus_device', id);
+      }
+      return id;
+    })();
+    let lastBeat = 0;
+
+    function sendPresence(online) {
+      if (!currentUid || !cloudReady || !currentUser) return;
+      lastBeat = online ? Date.now() : 0;
+      setDoc(doc(db, 'families', currentUid), { presence: { [deviceId]: { user: currentUser, at: lastBeat } } }, { mergeFields: [`presence.${deviceId}`] })
+        .catch(e => console.warn('Presence failed:', e));
+    }
+
+    function renderOnline() {
+      const row = $('onlineRow');
+      const names = new Set(Object.entries(presence)
+        .filter(([id, p]) => id !== deviceId && p?.at && Math.abs(Date.now() - p.at) < PRESENCE_TTL)
+        .map(([, p]) => p.user));
+      names.delete(currentUser);
+      const members = state.familyProfile.members.filter(m => names.has(m.name));
+      row.classList.toggle('hidden', !members.length);
+      row.innerHTML = members.length ? `<span>🟢 מחוברים עכשיו:</span>${members.map(m => `<span class="text-white px-2 py-0.5 rounded-full" style="background:${getUserColor(m.name)}">${escapeHtml(m.emoji || '👤')} ${escapeHtml(m.name)}</span>`).join('')}` : '';
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      sendPresence(!document.hidden);
+      if (!document.hidden) weeklyTick();
+    });
+    window.addEventListener('pagehide', () => sendPresence(false));
+    setInterval(() => {
+      if (!currentUser || document.hidden) return;
+      if (Date.now() - lastBeat >= PRESENCE_BEAT) sendPresence(true);
+      renderOnline();
+      weeklyTick();
+    }, 20000);
+
+    // --- תאריך עברי באותיות ---
+    function hebrewNumber(n) {
+      const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+      const tens = ['', 'י', 'כ', 'ל'];
+      const text = n === 15 ? 'טו' : n === 16 ? 'טז' : tens[Math.floor(n / 10)] + ones[n % 10];
+      return text.length > 1 ? `${text.slice(0, -1)}״${text.slice(-1)}` : `${text}׳`;
+    }
+    const hebrewFormat = new Intl.DateTimeFormat('he-IL-u-ca-hebrew-nu-latn', { day: 'numeric', month: 'long' });
+    const hebrewDate = (d) => hebrewFormat.formatToParts(d).map(x => (x.type === 'day' ? hebrewNumber(Number(x.value)) : x.value)).join('');
+    const parseDay = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+
+    // --- דברים שקורים לפי השבוע ---
+    const minutesOf = (time, fallback) => { const m = String(time || '').match(/^(\d\d):(\d\d)/); return m ? Number(m[1]) * 60 + Number(m[2]) : fallback; };
+    const nowMinutes = () => new Date().getHours() * 60 + new Date().getMinutes();
+    function shabbatStarted() {
+      const day = new Date().getDay();
+      return day === 6 || (day === 5 && nowMinutes() >= minutesOf(state.shabbatInfo.candleTime, 16 * 60));
+    }
+    function shabbatEnded(key) {
+      const today = getWeekDate(new Date().getDay());
+      return today > key || (today === key && nowMinutes() >= minutesOf(state.shabbatInfo.havdalahTime, 20 * 60));
+    }
+
+    // שומר איפה השבת. מרגע שנכנסה שבת הרישום ננעל לפי מה שמילאו עד אז
+    function recordShabbatPlace() {
+      const key = getWeekDate(6);
+      if (state.shabbatPlaces[key] && shabbatStarted()) return false;
+      const loc = getActiveLocationDetails();
+      const next = { type: loc.isHome ? 'home' : loc.isParents ? 'parents' : 'other', name: loc.isHome ? 'בבית' : loc.name, parasha: state.shabbatInfo.parasha || '' };
+      if (stable(next) === stable(state.shabbatPlaces[key])) return false;
+      state.shabbatPlaces[key] = next;
+      Object.keys(state.shabbatPlaces).sort().slice(0, -60).forEach(k => { delete state.shabbatPlaces[k]; });
+      return true;
+    }
+
+    function nextShabbatKey() {
+      const d = parseDay(getWeekDate(6));
+      d.setDate(d.getDate() + 7);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // כשמגיע השבוע החדש: הרשימה שהועתקה נכנסת נקייה מסימונים, ומה שלא סומן נשאר
+    function applyNextWeek() {
+      let changed = false;
+      ['shopping', 'clothes'].forEach(k => {
+        const copy = state.nextWeek[k];
+        if (!copy || copy.forWeek > getWeekDate(6)) return;
+        const items = copy.items.map((x, i) => ({ ...x, id: `${k[0]}_${copy.forWeek}_${i}`, done: false }));
+        const same = (a, b) => sameItem(a.title, b.title) && (a.forMember || '') === (b.forMember || '');
+        state.lists[k] = [...items, ...state.lists[k].filter(x => !x.done && !items.some(y => same(x, y)))];
+        delete state.nextWeek[k];
+        changed = true;
+      });
+      return changed;
+    }
+
+    let tickWeek = '';
+    function weeklyTick() {
+      if (!cloudReady || !currentUser || setupBackup) return;
+      const before = activeTabData();
+      const placed = recordShabbatPlace();
+      const copied = applyNextWeek();
+      if (placed || copied) saveState();
+      if (activeTabData() !== before) refreshTabKeepingInputs();
+      const week = getWeekDate(6);
+      if (tickWeek && tickWeek !== week) refreshShabbatTimes();
+      tickWeek = week;
+    }
+
+    function renderCopyNextWeek(kind) {
+      const copy = state.nextWeek[kind];
+      const list = state.lists[kind];
+      if (!copy && !list.length) return '';
+      const btn = 'bg-white border border-navy/40 text-navy text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer';
+      return `
+        <div class="mt-4 bg-cream border border-honey/50 rounded-2xl p-3 flex flex-wrap items-center gap-2">
+          ${copy ? `
+            <span class="text-xs font-bold text-navy flex-1 min-w-[180px]">✓ ${copy.items.length} פריטים יופיעו שוב, בלי סימונים, לקראת שבת ${hebrewDate(parseDay(copy.forWeek))}</span>
+            <button type="button" data-copy-next="${kind}" class="${btn}">עדכן לפי הרשימה עכשיו</button>
+            <button type="button" data-cancel-next="${kind}" class="text-burgundy text-xs font-extrabold px-2 py-2 cursor-pointer">בטל</button>
+          ` : `
+            <span class="text-xs text-navy/80 flex-1 min-w-[180px]">רוצים את אותה רשימה גם בשבוע הבא?</span>
+            <button type="button" data-copy-next="${kind}" class="${btn}">📋 העתק לשבוע הבא</button>
+          `}
+        </div>`;
+    }
+
+    // --- רעיונות ---
+    const MEAL_IDEAS = {
+      fri_main: [
+        ['מרק עוף עם קניידלך', 'עוף למרק, גזר, קישוא, סלרי, קמח מצה, ביצים'], ['דג חריימה', 'פילה דג, רסק עגבניות, שום, פפריקה, כוסברה'],
+        ['עוף בתנור עם תפוחי אדמה', 'כרעיים עוף, תפוחי אדמה, בצל, פפריקה'], ['אסאדו בבישול ארוך', 'אסאדו, בצל, שום, יין אדום'],
+        ['קציצות ברוטב עגבניות', 'בשר טחון, בצל, רסק עגבניות, ביצים'], ['אורז עם שקדים וצימוקים', 'אורז, שקדים, צימוקים'],
+        ['ממולאים', 'קישואים, פלפלים, בשר טחון, אורז'], ['שניצל', 'חזה עוף, פירורי לחם, ביצים'],
+        ['סלמון בדבש וחרדל', 'פילה סלמון, דבש, חרדל, שום'], ['ירקות שורש בתנור', 'בטטה, גזר, סלק, בצל, שמן זית']
+      ],
+      sat_main: [
+        ['חמין / צ׳ולנט', 'בשר לחמין, שעועית, גריסים, תפוחי אדמה, ביצים'], ['קוגל ירושלמי', 'אטריות דקות, סוכר, פלפל שחור, ביצים'],
+        ['קוגל תפוחי אדמה', 'תפוחי אדמה, בצל, ביצים, שמן'], ['פשטידת ירקות פרווה', 'קישואים, ביצים, קמח, בצל'],
+        ['ג׳חנון', 'ג׳חנון, ביצים, עגבניות, סחוג'], ['אורז עם עוף על הפלטה', 'אורז, פרגיות, בצל, תבלין לאורז'],
+        ['ביצים חומות', 'ביצים, קליפות בצל'], ['כבד קצוץ', 'כבד עוף, בצל, ביצים'],
+        ['רוסטביף קר', 'רוסטביף, חרדל, פלפל שחור'], ['קיגל אטריות מתוק', 'אטריות, ביצים, סוכר, צימוקים']
+      ],
+      dessert: [
+        ['עוגת שוקולד פרווה', 'קמח, קקאו, סוכר, ביצים, שמן'], ['סלט פירות', 'תפוחים, בננות, תפוזים, ענבים'],
+        ['מוס שוקולד פרווה', 'שוקולד מריר, ביצים, סוכר'], ['עוגיות שוקולד צ׳יפס פרווה', 'קמח, סוכר, שוקולד צ׳יפס, ביצים, שמן'],
+        ['קרמבל תפוחים', 'תפוחי עץ, קמח, סוכר, קינמון, מרגרינה'], ['סורבה פירות', 'פירות קפואים, סוכר, לימון'],
+        ['עוגת גזר', 'גזר, קמח, סוכר, ביצים, שמן, קינמון'], ['בראוניז פרווה', 'שוקולד מריר, קמח, סוכר, ביצים, שמן'],
+        ['אגסים ביין', 'אגסים, יין אדום, סוכר, קינמון'], ['עוגת תפוזים', 'תפוזים, קמח, סוכר, ביצים, שמן']
+      ],
+      all_main: [
+        ['חלות', 'קמח, שמרים, סוכר, ביצים, שמן, שומשום'], ['חומוס', 'חומוס, טחינה, לימון, שום'], ['טחינה', 'טחינה גולמית, לימון, שום, פטרוזיליה'],
+        ['סלט חצילים', 'חצילים, שום, לימון, מיונז'], ['סלט מטבוחה', 'עגבניות, פלפלים, שום, פפריקה'], ['סלט ירקות קצוץ', 'עגבניות, מלפפונים, בצל, לימון'],
+        ['סלט כרוב', 'כרוב, גזר, מיונז, לימון'], ['סלק מבושל', 'סלק, לימון, שמן זית, כמון'], ['גזר מרוקאי', 'גזר, שום, כמון, לימון'],
+        ['סלט ביצים', 'ביצים, מיונז, בצל ירוק'], ['חסה עם רוטב מתוק', 'חסה, חמוציות, אגוזים, דבש, חרדל'], ['סלט טונה לסעודה שלישית', 'טונה, מיונז, מלפפון חמוץ, תירס']
+      ]
+    };
+    const SHOPPING_IDEAS = [
+      ['לשולחן', ['יין לקידוש', 'מיץ ענבים', 'חלות', 'שתייה קלה', 'מים', 'מפיות', 'צלחות חד פעמיות']],
+      ['לשבת עצמה', ['נרות שבת', 'גפרורים', 'בשמים להבדלה', 'נר הבדלה', 'נייר טואלט חתוך', 'מגבונים']],
+      ['למטבח', ['ביצים', 'שמן', 'קמח', 'סוכר', 'בצל', 'תפוחי אדמה', 'גזר', 'עוף', 'אורז', 'נייר אפייה', 'רדיד אלומיניום', 'שקיות אשפה']],
+      ['סלטים וירקות', ['עגבניות', 'מלפפונים', 'חסה', 'לימונים', 'חומוס', 'טחינה', 'זיתים', 'מלפפון חמוץ']],
+      ['פינוקים', ['פירות', 'פיצוחים', 'שוקולד', 'חטיפים לילדים', 'עוגיות', 'פרחים לשבת', 'קפה ותה']]
+    ];
+
+    // --- מתי אוכלים כל מנה ---
+    const MEAL_SECTIONS = [
+      { slot: 'fri', emoji: '🌙', label: 'שישי בערב', kinds: [['main', 'מנות'], ['dessert', 'קינוח']] },
+      { slot: 'sat', emoji: '☀️', label: 'שבת בבוקר', kinds: [['main', 'מנות'], ['dessert', 'קינוח']] },
+      { slot: 'all', emoji: '🥗', label: 'כללי לכל השבת', kinds: [['main', 'חלות, סלטים ועוד']] }
+    ];
+    const getMealPlace = (m) => {
+      const slot = ['fri', 'sat'].includes(m.slot) ? m.slot : 'all';
+      return `${slot}_${slot !== 'all' && m.kind === 'dessert' ? 'dessert' : 'main'}`;
+    };
+    const mealPlaceOptions = (selected) => MEAL_SECTIONS.flatMap(sec => sec.kinds.map(([kind, label]) => {
+      const id = `${sec.slot}_${kind}`;
+      return `<option value="${id}" ${id === selected ? 'selected' : ''}>${sec.label}${sec.kinds.length > 1 ? ` · ${label}` : ''}</option>`;
+    })).join('');
+
+    function addMeal(place, title, ingredients = '') {
+      const [slot, kind] = place.split('_');
+      const id = `m_${Date.now()}`;
+      state.lists.meals.push({ id, title, slot, kind, recipeUrl: '', ingredients, category: guessMealCategory(title), done: false, addedBy: currentUser });
+      saveState();
+      return id;
+    }
+
+    const tint = (color) => `border-right-color:${color};background:${color}12`;
+
+    function renderMealCard(m, idx) {
+      const id = escapeHtml(m.id);
+      const isOpen = openMeals.has(String(m.id));
+      const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
+      const cat = MEAL_CATEGORIES.find(c => c.id === getMealCategory(m));
+      const who = state.familyProfile.roles?.[cat.role] || '';
+      const missing = missingIngredients(m).length;
+      const small = 'bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer';
+      return `
+        <div data-meal-card="${id}" class="rounded-2xl p-3 border border-honey/40 border-r-8" style="${tint(getUserColor(m.addedBy))}">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" aria-label="בוצע" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
+            <button type="button" data-open-meal="${id}" aria-expanded="${isOpen}" class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-right cursor-pointer">
+              <span class="font-extrabold text-sm break-words ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
+              <span class="text-[0.6875rem] font-bold text-navy/70">${cat.emoji} ${cat.label}${who ? `: ${escapeHtml(who)}` : ''}</span>
+              ${m.photoId ? '<span title="יש תמונה">📷</span>' : ''}${safeUrl(m.recipeUrl) ? '<span title="יש קישור">🔗</span>' : ''}
+              ${missing ? `<span class="text-[0.6875rem] font-bold text-burgundy">חסרים ${missing}</span>` : ''}
+              <span class="mr-auto text-navy/60 text-xs font-black">${isOpen ? '▲' : '▼'}</span>
+            </button>
+            <button type="button" data-del-item="meals:${idx}" title="מחק מנה" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
+          </div>
+          ${activeTimer ? `
+            <div class="mt-2 flex items-center gap-2 text-xs">
+              <span class="font-black text-burgundy bg-burgundy/10 px-3 py-1 rounded-xl" data-timer-display="${escapeHtml(activeTimer.id)}">⏱️ ${formatRemaining(activeTimer.endTime)}</span>
+              <button type="button" data-stop-timer="${escapeHtml(activeTimer.id)}" class="${small}">עצור</button>
+            </div>` : ''}
+          ${isOpen ? `
+            ${renderMealRecipe(m)}
+            ${activeTimer ? '' : `
+              <div class="mt-3 pt-3 border-t border-honey/30 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold text-navy">⏱️ טיימר</span>
+                <input id="th_${id}" type="number" min="0" max="24" placeholder="שעות" class="w-20 rounded-lg border border-honey/60 px-2 py-1 text-center" />
+                <input id="tm_${id}" type="number" min="0" max="59" placeholder="דקות" class="w-20 rounded-lg border border-honey/60 px-2 py-1 text-center" />
+                <button type="button" data-start-timer="${id}" data-needs="th_${id},tm_${id}" data-timer-title="${escapeHtml(m.title)}" class="add-btn font-bold px-2.5 py-1 rounded-lg">הפעל</button>
+                ${[[10, '10 דק׳'], [30, '30 דק׳'], [60, 'שעה']].map(([mins, text]) => `<button type="button" data-quick-timer="${id}" data-timer-title="${escapeHtml(m.title)}" data-mins="${mins}" class="${small}">${text}</button>`).join('')}
+              </div>`}
+            <div class="mt-3 pt-3 border-t border-honey/30 flex flex-wrap items-center gap-3 text-xs font-bold text-navy">
+              <label class="flex items-center gap-1.5">מתי? <select data-meal-place="${id}" class="rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs">${mealPlaceOptions(getMealPlace(m))}</select></label>
+              <label class="flex items-center gap-1.5">סוג <select data-meal-cat="${id}" class="rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs">${MEAL_CATEGORIES.map(c => `<option value="${c.id}" ${c === cat ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}</select></label>
+            </div>` : ''}
+        </div>`;
+    }
+
+    function renderMealSection(sec, meals) {
+      return `
+        <section data-meal-slot="${sec.slot}" class="glass-card rounded-3xl p-4">
+          <h2 class="font-title text-2xl font-black text-navy mb-3">${sec.emoji} ${sec.label}</h2>
+          <div class="space-y-5">
+            ${sec.kinds.map(([kind, label]) => {
+              const place = `${sec.slot}_${kind}`;
+              const rows = meals.map((m, idx) => ({ m, idx })).filter(x => getMealPlace(x.m) === place);
+              const pool = (MEAL_IDEAS[place] || MEAL_IDEAS.dessert).filter(([t]) => !meals.some(m => sameItem(m.title, t)));
+              const ideas = openIdeas === place && pool.length ? Array.from({ length: Math.min(5, pool.length) }, (_, i) => pool[(ideasOffset + i) % pool.length]) : [];
+              return `
+                <div data-meal-group="${place}">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <h3 class="text-sm font-black text-navy">${label}${rows.length ? ` (${rows.filter(x => x.m.done).length}/${rows.length})` : ''}</h3>
+                    <button type="button" data-ideas="${place}" aria-expanded="${openIdeas === place}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-xl cursor-pointer">💡 ${openIdeas === place ? 'סגור רעיונות' : 'רעיונות'}</button>
+                  </div>
+                  ${ideas.length ? `
+                    <div class="bg-cream border border-honey/50 rounded-2xl p-3 mb-2 flex flex-wrap gap-2">
+                      ${ideas.map(([t]) => `<button type="button" data-idea-meal="${escapeHtml(t)}" data-place="${place}" class="bg-white border border-honey/60 hover:bg-honey/20 text-navy text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">+ ${escapeHtml(t)}</button>`).join('')}
+                      ${pool.length > 5 ? '<button type="button" data-more-ideas="1" class="text-xs font-extrabold text-burgundy px-3 py-2 cursor-pointer">🔄 עוד רעיונות</button>' : ''}
+                    </div>` : ''}
+                  <div class="space-y-2">${rows.map(x => renderMealCard(x.m, x.idx)).join('')}</div>
+                  <div class="flex gap-2 mt-2">
+                    <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
+                    <button type="button" id="mealadd_${place}" data-add-meal="${place}" data-needs="meal_${place}" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </section>`;
+    }
+
+    // --- תזכורות לשבת אצל ההורים ---
+    const REMINDER_KINDS = [['bring', '🎁', 'להביא'], ['return', '↩️', 'להחזיר'], ['other', '🔔', 'לזכור']];
+    function renderReminders(loc) {
+      const all = (state.lists.reminders || []).map((item, idx) => ({ item, idx }));
+      const here = all.filter(x => !x.item.parentId || x.item.parentId === loc.id);
+      const elsewhere = all.filter(x => !here.includes(x));
+      const parentName = (id) => state.familyProfile.parents.find(p => p.id === id)?.name || 'מקום שהוסר';
+      const row = ({ item, idx }, suffix = '') => `
+        <div class="flex items-center justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(getUserColor(item.addedBy))}">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" data-toggle-item="reminders:${idx}" ${item.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
+            <span class="text-sm font-bold break-words ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}${suffix}</span>
+          </label>
+          <button type="button" data-del-item="reminders:${idx}" title="מחק" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
+        </div>`;
+      return `
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="font-title text-2xl font-black text-navy">🔔 תזכורות מיוחדות</h2>
+          <p class="text-xs text-navy/75 mb-4">לשבת אצל ${escapeHtml(loc.name)}: מה להביא, מה להחזיר ומה לא לשכוח.</p>
+          <div class="flex flex-wrap gap-2 mb-5">
+            <select id="reminderKindInput" aria-label="סוג תזכורת" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">${REMINDER_KINDS.map(([id, e, l]) => `<option value="${id}">${e} ${l}</option>`).join('')}</select>
+            <input id="reminderInput" data-enter-click="addReminderBtn" type="text" placeholder="למשל: את הסיר של סבתא" class="flex-1 min-w-[150px] rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+            <button type="button" id="addReminderBtn" data-needs="reminderInput" class="add-btn text-xs font-extrabold px-5 py-2.5 rounded-xl">+ הוסף</button>
+          </div>
+          <div class="space-y-4">
+            ${REMINDER_KINDS.map(([id, e, l]) => {
+              const rows = here.filter(x => (x.item.kind || 'other') === id);
+              return rows.length ? `<div><h3 class="text-sm font-black text-navy mb-2">${e} ${l}</h3><div class="space-y-2">${rows.map(x => row(x)).join('')}</div></div>` : '';
+            }).join('') || '<p class="text-sm text-navy/60 text-center py-4">אין עדיין תזכורות לשבת הזאת</p>'}
+            ${elsewhere.length ? `<div class="pt-3 border-t border-honey/40"><h3 class="text-xs font-black text-navy/70 mb-2">תזכורות להורים אחרים</h3><div class="space-y-2">${elsewhere.map(x => row(x, ` <span class="text-xs text-navy/60">(${escapeHtml(parentName(x.item.parentId))})</span>`)).join('')}</div></div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function renderPlacesHistory() {
+      const keys = Object.keys(state.shabbatPlaces).filter(shabbatEnded).sort().reverse().slice(0, 12);
+      if (!keys.length) return '<p class="text-xs text-navy/70">במוצאי שבת יופיע כאן איפה הייתם, לפי מה שמילאתם במידע כללי עד כניסת שבת.</p>';
+      return `<div class="space-y-2">${keys.map(k => {
+        const p = state.shabbatPlaces[k];
+        const names = [...new Set(['בבית', ...state.familyProfile.parents.map(x => x.name), p.name])];
+        return `
+          <div class="flex flex-wrap items-center gap-2 bg-white border border-honey/40 rounded-xl px-3 py-2">
+            <span class="text-sm font-black text-navy">${hebrewDate(parseDay(k))}</span>
+            <span class="text-xs text-navy/70 flex-1">${escapeHtml(p.parasha || '')}</span>
+            <label class="text-xs font-bold text-navy flex items-center gap-1.5">היינו: <select data-fix-place="${k}" class="rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs font-bold">${names.map(n => `<option ${n === p.name ? 'selected' : ''} value="${escapeHtml(n)}">${n === 'בבית' ? '🏡' : '📍'} ${escapeHtml(n)}</option>`).join('')}</select></label>
+          </div>`;
+      }).join('')}</div>`;
+    }
+
+    function renderGuide() {
+      const items = [
+        ['👨‍👩‍👧‍👦 נכנסים', 'כל בני הבית נכנסים עם אותו מייל ואותה סיסמה, וכל אחד בוחר את השם שלו. בפעם הבאה הכניסה אוטומטית.'],
+        ['🎨 צבעים', 'לכל אחד יש צבע, כמו שמופיע ליד השם שלו למעלה. הצבע בצד של כל שורה מראה מי הוסיף אותה.'],
+        ['📍 איפה השבת', 'בוחרים כאן במידע כללי. כשבוחרים שבת אצל ההורים נפתחות גם תזכורות מיוחדות ורשימת בגדים.'],
+        ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. לחיצה על מנה פותחת מתכון, מצרכים וטיימר.'],
+        ['🛒 קניות', 'מצרך שחסר במנה מוסיפים עם "+ לקניות". אפשר להעתיק את הרשימה לשבוע הבא.'],
+        ['🧹 מטלות בית', 'מטלות מוצעות לפי התפקידים שהגדרתם, כולל שואב שוטף אם יש.'],
+        ['⚙️ הגדרות', 'בגלגל השיניים למעלה משמאל: בני הבית, הורים, תפקידים, גודל כתב והחלפת משתמש.'],
+        ['📱 אייקון במסך הבית', 'באייפון: כפתור השיתוף ואז "הוספה למסך הבית". באנדרואיד: תפריט הדפדפן ואז "הוספה למסך הבית".']
+      ];
+      return `
+        <div class="md:col-span-2">
+          <button type="button" data-toggle-guide="1" aria-expanded="${guideOpen}" class="text-xs font-bold text-navy/80 underline cursor-pointer px-2 py-1">${guideOpen ? 'סגור הסבר' : 'ℹ️ איך משתמשים באפליקציה?'}</button>
+          ${guideOpen ? `<dl class="glass-card rounded-2xl p-4 mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-3 text-xs leading-relaxed">${items.map(([a, b]) => `<div><dt class="font-extrabold text-navy">${a}</dt><dd class="text-navy/80">${b}</dd></div>`).join('')}</dl>` : ''}
+        </div>`;
     }
 
     // --- מה לשונית מותאמת יודעת לעשות ---
@@ -1274,6 +1721,7 @@
       $('tabModalEmoji').value = tab?.emoji || emoji || '📌';
       suggestTabFeatures();
       $('tabModal').classList.remove('hidden');
+      updateAddButtons();
       $('tabModalName').focus();
     }
 
@@ -1338,8 +1786,6 @@
       return ['כולם', ...names].map(n => `<option value="${escapeHtml(n)}" ${n === selected ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
     }
 
-    const personBadge = (name) => name ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${getUserColor(name)}">👤 ${escapeHtml(name)}</span>` : '';
-
     function renderCustomTab(tab) {
       const list = state.customLists[tab.id] || [];
       const has = Object.fromEntries(getTabFeatures(tab).map(f => [f, true]));
@@ -1357,21 +1803,21 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-2 mb-4">
-            <input id="customTitleInput" type="text" placeholder="הוסף פריט חדש..." class="${field} flex-1 min-w-[180px]" />
+            <input id="customTitleInput" data-enter-click="addCustomItemBtn" type="text" placeholder="הוסף פריט חדש..." class="${field} flex-1 min-w-[180px]" />
             ${has.time ? `<input id="customTimeInput" type="time" aria-label="שעה" class="${field}" />` : ''}
             ${has.qty ? `<input id="customQtyInput" type="number" min="1" placeholder="כמות" class="${field} w-24" />` : ''}
             ${has.price ? `<input id="customPriceInput" type="number" min="0" step="0.01" placeholder="מחיר ₪" class="${field} w-28" />` : ''}
             ${has.person ? `<select id="customPersonInput" aria-label="מי אחראי" class="${field} font-bold">${memberOptions('כולם')}</select>` : ''}
             ${has.link ? `<input id="customLinkInput" type="text" dir="ltr" placeholder="קישור" class="${field} flex-1 min-w-[160px] text-left" />` : ''}
             ${has.note ? `<textarea id="customNoteInput" rows="2" placeholder="הערות..." class="${field} w-full"></textarea>` : ''}
-            <button type="button" id="addCustomItemBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+            <button type="button" id="addCustomItemBtn" data-needs="customTitleInput" class="add-btn text-xs font-extrabold px-5 py-2.5 rounded-xl">+ הוסף</button>
           </div>
           <div class="space-y-2">
             ${rows.map(({ item, idx }) => {
               const url = has.link ? safeUrl(item.link) : '';
               const done = has.check && item.done;
               return `
-                <div class="flex items-start justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${getUserColor((has.person && item.person) || item.addedBy)}">
+                <div class="flex items-start justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(getUserColor(item.addedBy))}">
                   <div class="flex-1 min-w-0">
                     <label class="flex flex-wrap items-center gap-2 ${has.check ? 'cursor-pointer' : ''}">
                       ${has.check ? `<input type="checkbox" data-toggle-item="${escapeHtml(tab.id)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />` : ''}
@@ -1379,7 +1825,7 @@
                       <span class="text-sm font-bold ${done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
                       ${has.qty && item.qty ? `<span class="text-xs font-bold bg-cream border border-honey/50 rounded-lg px-2">×${escapeHtml(item.qty)}</span>` : ''}
                       ${has.price && item.price ? `<span class="text-xs font-bold bg-cream border border-honey/50 rounded-lg px-2">₪${escapeHtml(item.price)}</span>` : ''}
-                      ${has.person ? personBadge(item.person) : ''}
+                      ${has.person && item.person && item.person !== 'כולם' ? `<span class="text-[0.6875rem] font-bold text-navy/70">באחריות ${escapeHtml(item.person)}</span>` : ''}
                     </label>
                     ${has.note && item.note ? `<p class="text-xs text-navy/70 mt-1 whitespace-pre-line break-words">${escapeHtml(item.note)}</p>` : ''}
                     ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="inline-block mt-1 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">פתח קישור ↗</a>` : ''}
@@ -1464,7 +1910,7 @@
         <div class="mt-3 pt-3 border-t border-honey/30">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <p class="text-xs font-extrabold text-navy">🧺 מה צריך למנה?</p>
-            ${missing.length > 1 ? `<button type="button" data-buy-missing="${id}" class="bg-navy text-ivory ${btn}">+ הוסף את כל החסרים לקניות (${missing.length})</button>` : ''}
+            ${missing.length > 1 ? `<button type="button" data-buy-missing="${id}" class="bg-white text-navy border border-navy/40 ${btn}">+ הוסף את כל החסרים לקניות (${missing.length})</button>` : ''}
           </div>
           ${items.length ? `<ul class="space-y-1.5 mb-2">
             ${items.map((x, i) => {
@@ -1476,14 +1922,14 @@
                   <button type="button" data-have-item="${id}:${i}" aria-pressed="${home}" class="border ${home ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-navy border-honey/60'} ${btn}">${home ? '✓ יש בבית' : 'יש בבית?'}</button>
                   ${home ? '' : shop
                     ? `<span class="text-xs font-bold text-emerald-800 px-1">${shop.done ? '✓ נקנה' : '✓ ברשימת הקניות'}</span>`
-                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-burgundy text-white ${btn}">+ לקניות</button>`}
+                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-white text-navy border border-navy/40 ${btn}">+ לקניות</button>`}
                   <button type="button" data-del-ingredient="${id}:${i}" title="הסר מצרך" class="text-burgundy font-bold text-xs px-1.5 py-1 cursor-pointer">✕</button>
                 </li>`;
             }).join('')}
           </ul>` : ''}
           <div class="flex gap-2">
             <input id="ing_${id}" data-enter-ingredient="${id}" type="text" placeholder="הוסף מצרך (אפשר כמה, עם פסיק)" class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-3 py-2 text-xs" />
-            <button type="button" data-add-ingredient="${id}" class="bg-cream border border-honey/60 text-navy ${btn}">+ הוסף מצרך</button>
+            <button type="button" data-add-ingredient="${id}" data-needs="ing_${id}" class="add-btn text-xs font-bold px-2.5 py-1.5 rounded-lg">+ הוסף מצרך</button>
           </div>
         </div>`;
     }
@@ -1493,11 +1939,13 @@
       const { enterIngredient, enterLink } = e.target.dataset || {};
       if (enterIngredient) addIngredientsToMeal(enterIngredient);
       if (enterLink) saveMealLink(enterLink);
+      const target = $(e.target.dataset?.enterClick || '');
+      if (target && !target.disabled) target.click();
     });
 
     // --- תמונות מתכון: כל תמונה במסמך נפרד, כי מסמך ב-Firestore מוגבל ל-1MB ---
     const photoRef = (id) => doc(db, 'families', currentUid, 'photos', id);
-    let photoTarget = null;   // מזהה מנה, או 'new' למנה שעוד לא נוספה
+    let photoTarget = null;
     let viewedMealId = null;
 
     function pickPhoto(target) {
@@ -1552,12 +2000,7 @@
       try {
         const photo = await compressPhoto(file);
         if (uid !== currentUid) return;
-        if (target === 'new') {
-          pendingNewPhoto = photo;
-          if (activeTab === 'meals') refreshTabKeepingInputs();
-        } else {
-          attachPhoto(target, photo);
-        }
+        attachPhoto(target, photo);
       } catch (e) {
         console.warn('Photo failed:', e);
         showToast('לא הצלחנו לפתוח את התמונה. נסו קובץ JPG או PNG', '⚠️');
@@ -1741,6 +2184,11 @@
     }
 
     function renderTabContent() {
+      drawTabContent();
+      updateAddButtons();
+    }
+
+    function drawTabContent() {
       const container = $('tabContent');
       const loc = getActiveLocationDetails();
 
@@ -1811,6 +2259,7 @@
               <h2 class="font-title text-2xl font-black text-navy mb-3">⏳ מתי להתחיל בהכנות?</h2>
               <div id="prepBox"></div>
             </div>
+            ${renderGuide()}
           </div>
         `;
         renderPrepBox();
@@ -1824,6 +2273,20 @@
 
         container.innerHTML = `
           <div class="space-y-4">
+            ${MEAL_SECTIONS.map(sec => renderMealSection(sec, meals)).join('')}
+
+              ${neededItems.length ? `
+                <div class="glass-card rounded-3xl p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-navy">🛒 עדיין חסר לכל המנות (${neededItems.length})</span>
+                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ הוסף הכול לקניות</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
             <div class="glass-card rounded-3xl p-4">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 class="text-sm font-extrabold text-navy">📚 משיכת ארוחות משבועות קודמים</h3>
@@ -1847,91 +2310,13 @@
                 </div>
               ` : '<p class="text-xs text-navy/60">עדיין לא שמרתם שבועות בארכיון. לחצו "שמור שבוע זה לארכיון" כדי למשוך ארוחות בשבועות הבאים!</p>'}
             </div>
-
-            <div class="glass-card rounded-3xl p-5">
-              <h2 class="font-title text-2xl font-black text-navy mb-3">🍽️ תפריט שבת (${meals.filter(x => x.done).length}/${meals.length})</h2>
-              <div class="grid sm:grid-cols-2 gap-2 mb-2">
-                <input id="mealTitleInput" type="text" placeholder="שם המנה (למשל: עוף בתנור)" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
-                <input id="mealRecipeInput" type="text" placeholder="קישור למתכון באתר (אופציונלי)" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
-                <input id="mealIngredientsInput" type="text" placeholder="מצרכים מופרדים בפסיק" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
-                <select id="mealCategoryInput" aria-label="בישול או אפייה" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
-                  <option value="">🪄 בישול או אפייה? זיהוי לפי השם</option>
-                  <option value="cook">🍳 בישול</option>
-                  <option value="bake">🍰 אפייה</option>
-                </select>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 mb-4">
-                <button type="button" id="addMealBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף מנה</button>
-                ${pendingNewPhoto ? `
-                  <span class="flex items-center gap-2 bg-cream border border-honey/60 rounded-xl px-2 py-1 text-xs font-bold text-navy"><img src="${pendingNewPhoto.thumb}" alt="" class="w-8 h-8 object-cover rounded-md" /> תמונה מצורפת <button type="button" id="clearNewPhotoBtn" title="הסר תמונה" class="text-burgundy px-1.5 py-1 cursor-pointer">✕</button></span>
-                ` : '<button type="button" id="newMealPhotoBtn" class="bg-cream border border-honey/60 text-navy text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">📷 צרף תמונת מתכון</button>'}
-              </div>
-
-              <div class="space-y-5">
-                ${MEAL_CATEGORIES.map(cat => {
-                  const inCat = meals.map((m, idx) => ({ m, idx })).filter(x => getMealCategory(x.m) === cat.id);
-                  const who = state.familyProfile.roles?.[cat.role] || '';
-                  const other = MEAL_CATEGORIES.find(c => c.id !== cat.id);
-                  return `
-                  <section data-meal-category="${cat.id}">
-                    <div class="flex flex-wrap items-center gap-2 mb-2">
-                      <h3 class="text-base font-black text-navy">${cat.emoji} ${cat.label} (${inCat.filter(x => x.m.done).length}/${inCat.length})</h3>
-                      ${who ? personBadge(who) : '<span class="text-xs text-navy/60">אפשר לבחור אחראי/ת בהגדרות</span>'}
-                    </div>
-                    <div class="space-y-2.5">
-                ${inCat.map(({ m, idx }) => {
-                  const color = getUserColor(m.addedBy);
-                  const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
-                  return `
-                    <div class="rounded-2xl p-3.5 border-r-4 bg-white border border-honey/40" style="border-right-color:${color}">
-                      <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="flex items-center gap-2.5 cursor-pointer flex-1">
-                          <input type="checkbox" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
-                          <span class="font-extrabold text-sm ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
-                          ${m.addedBy ? `<span class="text-[0.625rem] font-bold text-navy/60">הוסיף/ה: ${escapeHtml(m.addedBy)}</span>` : ''}
-                        </label>
-                        <div class="flex items-center gap-2">
-                          <button type="button" data-move-meal="${idx}" class="text-xs font-bold text-navy bg-cream border border-honey/60 px-2 py-1 rounded-lg cursor-pointer">${other.emoji} העבר ל${other.label}</button>
-                          <button type="button" data-del-item="meals:${idx}" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
-                        </div>
-                      </div>
-                      ${renderMealRecipe(m)}
-
-                      <div class="mt-2.5 pt-2.5 border-t border-honey/30 flex flex-wrap items-center gap-2 text-xs">
-                        ${activeTimer ? `
-                          <span class="font-black text-burgundy bg-burgundy/10 px-3 py-1 rounded-xl" data-timer-display="${escapeHtml(activeTimer.id)}">⏱️ ${formatRemaining(activeTimer.endTime)}</span>
-                          <button type="button" data-stop-timer="${escapeHtml(activeTimer.id)}" class="bg-cream border border-honey/60 px-2.5 py-1 rounded-lg font-bold cursor-pointer">עצור</button>
-                        ` : `
-                          <input id="th_${m.id}" type="number" min="0" max="24" placeholder="שעות" class="w-16 rounded-lg border border-honey/60 px-2 py-1 text-center" />
-                          <input id="tm_${m.id}" type="number" min="0" max="59" placeholder="דקות" class="w-16 rounded-lg border border-honey/60 px-2 py-1 text-center" />
-                          <button type="button" data-start-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" class="bg-navy text-ivory font-bold px-2.5 py-1 rounded-lg cursor-pointer">⏱️ הפעל</button>
-                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="10" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+10 דק׳</button>
-                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="30" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+30 דק׳</button>
-                          <button type="button" data-quick-timer="${escapeHtml(m.id)}" data-timer-title="${escapeHtml(m.title)}" data-mins="60" class="bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer">+שעה</button>
-                        `}
-                      </div>
-                    </div>
-                  `;
-                }).join('') || `<p class="text-xs text-navy/50 py-2">אין עדיין מנות ב${cat.label}</p>`}
-                    </div>
-                  </section>`;
-                }).join('')}
-              </div>
-
-              ${neededItems.length ? `
-                <div class="mt-4 bg-cream border border-honey/50 rounded-2xl p-4">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-extrabold text-navy">🛒 עדיין חסר לכל המנות (${neededItems.length})</span>
-                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ הוסף הכול לקניות</button>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
-                  </div>
-                </div>
-              ` : ''}
-            </div>
           </div>
         `;
+        return;
+      }
+
+      if (activeTab === 'reminders') {
+        container.innerHTML = renderReminders(loc);
         return;
       }
 
@@ -1945,7 +2330,7 @@
 
         container.innerHTML = `
           <div class="glass-card rounded-3xl p-5">
-            <h2 class="font-title text-2xl font-black text-navy mb-2">🧳 בגדים וציוד להורים / שבת</h2>
+            <h2 class="font-title text-2xl font-black text-navy mb-2">🧳 בגדים לשבת אצל ${escapeHtml(loc.name)}</h2>
             <div class="flex flex-wrap gap-1.5 mb-4">
               <button type="button" data-clothes-filter="all" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${clothesFilter === 'all' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60'}">👨‍👩‍👧‍👦 כל המשפחה</button>
               <button type="button" data-clothes-filter="mine" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${clothesFilter === 'mine' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60'}">👤 הרשימה שלי</button>
@@ -1954,30 +2339,31 @@
               `).join('')}
             </div>
             <div class="flex flex-wrap gap-2 mb-4">
-              <input id="clothesItemInput" type="text" placeholder="פריט (למשל: חולצה לבנה)" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+              <input id="clothesItemInput" data-enter-click="addClothesBtn" type="text" placeholder="פריט (למשל: חולצה לבנה)" class="flex-1 min-w-[160px] rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
               <select id="clothesForInput" class="rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
                 <option value="${escapeHtml(currentUser)}">עבור: ${escapeHtml(currentUser)}</option>
                 ${(state.familyProfile.members || []).filter(m => m.name !== currentUser).map(m => `<option value="${escapeHtml(m.name)}">עבור: ${escapeHtml(m.name)}</option>`).join('')}
                 <option value="כולם">עבור: כולם</option>
               </select>
-              <button type="button" id="addClothesBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+              <button type="button" id="addClothesBtn" data-needs="clothesItemInput" class="add-btn text-xs font-extrabold px-4 py-2.5 rounded-xl">+ הוסף</button>
             </div>
             <div class="space-y-2">
               ${filtered.map(item => {
                 const realIdx = list.indexOf(item);
                 const color = getUserColor(item.forMember || item.addedBy);
                 return `
-                  <div class="flex items-center justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${color}">
+                  <div class="flex items-center justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(color)}">
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                       <input type="checkbox" data-toggle-item="clothes:${realIdx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                       <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                      <span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.forMember || item.addedBy || 'כולם')}</span>
+                      <span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.forMember || 'כולם')}</span>
                     </label>
                     <button type="button" data-del-item="clothes:${realIdx}" class="text-burgundy font-bold text-xs cursor-pointer">✕</button>
                   </div>
                 `;
               }).join('') || '<p class="text-sm text-navy/50 text-center py-6">אין פריטים ברשימה זו</p>'}
             </div>
+            ${renderCopyNextWeek('clothes')}
           </div>
         `;
         return;
@@ -1988,7 +2374,8 @@
         const sunday = new Date(now);
         sunday.setDate(now.getDate() - now.getDay());
         const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-        const heFmt = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' });
+        const thisShabbat = getWeekDate(6);
+        const place = state.shabbatPlaces[thisShabbat];
 
         container.innerHTML = `
           <div class="glass-card rounded-3xl p-5">
@@ -2012,13 +2399,16 @@
                   <div class="rounded-2xl p-3 border text-center ${isShabbat ? 'bg-navy text-ivory border-navy' : isToday ? 'bg-honey/25 border-honey border-2' : 'bg-white border-honey/40'}">
                     <div class="text-xs font-extrabold ${isShabbat ? 'text-honey' : 'text-navy/70'}">${dn}</div>
                     <div class="text-xl font-black my-1">${d.getDate()}/${d.getMonth() + 1}</div>
-                    <div class="text-[0.6875rem] font-bold ${isShabbat ? 'text-ivory/85' : 'text-navy/70'}">${heFmt.format(d)}</div>
+                    <div class="text-[0.6875rem] font-bold ${isShabbat ? 'text-ivory/85' : 'text-navy/70'}">${hebrewDate(d)}</div>
                     ${isToday ? '<span class="inline-block mt-1 text-[0.625rem] font-black bg-navy text-white px-2 py-0.5 rounded-full">היום</span>' : ''}
                     ${isShabbat ? '<span class="inline-block mt-1 text-[0.625rem] font-black bg-honey text-navy px-2 py-0.5 rounded-full">🕯️ שבת</span>' : ''}
+                    ${isShabbat && place ? `<div class="mt-1 text-[0.6875rem] font-bold">${shabbatEnded(thisShabbat) ? 'היינו' : 'מתוכנן'}: ${escapeHtml(place.name)}</div>` : ''}
                   </div>
                 `;
               }).join('')}
             </div>
+            <h3 class="font-title text-xl font-black text-navy mt-6 mb-2">📍 איפה היינו בשבתות</h3>
+            ${renderPlacesHistory()}
           </div>
         `;
         return;
@@ -2039,7 +2429,7 @@
               <input id="musicTitleInput" type="text" placeholder="שם השיר / הפלייליסט" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
               <input id="musicUrlInput" type="url" placeholder="קישור ישיר מ-Spotify או YouTube" dir="ltr" class="rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm text-left" />
             </div>
-            <button type="button" id="addMusicBtn" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer mb-5">+ הוסף שיר / פלייליסט</button>
+            <button type="button" id="addMusicBtn" data-needs="musicTitleInput" class="add-btn text-xs font-extrabold px-4 py-2.5 rounded-xl mb-5">+ הוסף שיר / פלייליסט</button>
 
             <div class="space-y-4">
               ${userSongs.map((s, idx) => {
@@ -2085,26 +2475,35 @@
               </div>
             </div>
           ` : ''}
+          ${activeTab === 'shopping' ? `
+            <button type="button" data-ideas="shopping" aria-expanded="${openIdeas === 'shopping'}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-2 rounded-xl cursor-pointer mb-3">💡 ${openIdeas === 'shopping' ? 'סגור רעיונות' : 'רעיונות לקניות'}</button>
+            ${openIdeas === 'shopping' ? `<div class="bg-cream border border-honey/50 rounded-2xl p-3 mb-4 space-y-3">
+              ${SHOPPING_IDEAS.map(([title, items]) => {
+                const free = items.filter(x => !findInShopping(x));
+                return free.length ? `<div><p class="text-xs font-extrabold text-navy mb-1.5">${title}</p><div class="flex flex-wrap gap-2">${free.map(x => `<button type="button" data-idea-shop="${escapeHtml(x)}" class="bg-white border border-honey/60 hover:bg-honey/20 text-navy text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">+ ${escapeHtml(x)}</button>`).join('')}</div></div>` : '';
+              }).join('')}
+            </div>` : ''}
+          ` : ''}
           <div class="flex gap-2 mb-4">
             ${activeTab === 'cleaning' ? `<select id="chorePersonInput" aria-label="מי אחראי" class="rounded-xl border border-honey/60 bg-white px-2 py-2.5 text-sm font-bold">${memberOptions('כולם')}</select>` : ''}
-            <input id="genericItemInput" type="text" placeholder="הוסף פריט חדש..." class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
-            <button type="button" id="addGenericItemBtn" class="bg-navy text-ivory text-xs font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">+ הוסף</button>
+            <input id="genericItemInput" data-enter-click="addGenericItemBtn" type="text" placeholder="הוסף פריט חדש..." class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+            <button type="button" id="addGenericItemBtn" data-needs="genericItemInput" class="add-btn text-xs font-extrabold px-5 py-2.5 rounded-xl">+ הוסף</button>
           </div>
           <div class="space-y-2">
             ${list.map((item, idx) => {
-              const color = getUserColor(item.person || item.addedBy);
               return `
-                <div class="flex items-center justify-between gap-2 bg-white border border-honey/40 border-r-4 rounded-xl px-3.5 py-2.5" style="border-right-color:${color}">
+                <div class="flex items-center justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(getUserColor(item.addedBy))}">
                   <label class="flex items-center gap-2.5 cursor-pointer flex-1">
                     <input type="checkbox" data-toggle-item="${escapeHtml(activeTab)}:${idx}" ${item.done ? 'checked' : ''} class="w-4 h-4 accent-navy" />
                     <span class="text-sm font-bold ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
-                    ${item.person ? personBadge(item.person) : (item.addedBy ? `<span class="text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full" style="background:${color}">${escapeHtml(item.addedBy)}</span>` : '')}
+                    ${item.person && item.person !== 'כולם' ? `<span class="text-[0.6875rem] font-bold text-navy/70">באחריות ${escapeHtml(item.person)}</span>` : ''}
                   </label>
                   <button type="button" data-del-item="${escapeHtml(activeTab)}:${idx}" class="text-burgundy font-bold text-xs px-2 cursor-pointer">✕</button>
                 </div>
               `;
             }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע</p>'}
           </div>
+          ${activeTab === 'shopping' ? renderCopyNextWeek('shopping') : ''}
         </div>
       `;
     }
@@ -2197,8 +2596,6 @@
         suggestTabFeatures();
         return;
       }
-      if (t.id === 'newMealPhotoBtn') { pickPhoto('new'); return; }
-      if (t.id === 'clearNewPhotoBtn') { pendingNewPhoto = null; refreshTabKeepingInputs(); return; }
       if (t.dataset.pickPhoto) { pickPhoto(t.dataset.pickPhoto); return; }
       if (t.dataset.viewPhoto) { openPhoto(t.dataset.viewPhoto); return; }
       if (t.dataset.editLink) {
@@ -2236,15 +2633,6 @@
         }
         saveState();
         refreshTabKeepingInputs();
-        return;
-      }
-      if (t.dataset.moveMeal !== undefined) {
-        const meal = state.lists.meals[Number(t.dataset.moveMeal)];
-        if (meal) {
-          meal.category = getMealCategory(meal) === 'bake' ? 'cook' : 'bake';
-          saveState();
-          renderTabContent();
-        }
         return;
       }
       if (t.dataset.addChore) {
@@ -2288,7 +2676,9 @@
         return;
       }
       if (t.dataset.setLoc) {
+        recordShabbatPlace(); // לפני השינוי: אם שבת כבר נכנסה, נרשם מה שמילאו עד עכשיו
         state.shabbatInfo.locationType = t.dataset.setLoc;
+        recordShabbatPlace();
         saveState();
         renderHeaderLocation();
         renderTabsBar();
@@ -2302,25 +2692,78 @@
         renderTabContent();
         return;
       }
-      if (t.id === 'addMealBtn') {
-        const title = $('mealTitleInput').value.trim();
+      if (t.dataset.addMeal) {
+        const input = $(`meal_${t.dataset.addMeal}`);
+        const title = input.value.trim();
         if (!title) return;
-        const mealId = `m_${Date.now()}`;
-        const newPhoto = pendingNewPhoto;
-        pendingNewPhoto = null;
-        state.lists.meals.push({
-          id: mealId,
-          title,
-          recipeUrl: $('mealRecipeInput').value.trim(),
-          ingredients: $('mealIngredientsInput').value.trim(),
-          category: $('mealCategoryInput').value || guessMealCategory(title),
-          done: false,
-          addedBy: currentUser
-        });
+        openMeals.add(addMeal(t.dataset.addMeal, title));
+        input.value = '';
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.openMeal) {
+        const id = t.dataset.openMeal;
+        if (!openMeals.delete(id)) openMeals.add(id);
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.ideas) {
+        openIdeas = openIdeas === t.dataset.ideas ? '' : t.dataset.ideas;
+        ideasOffset = 0;
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.moreIdeas) {
+        ideasOffset += 5;
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.ideaMeal) {
+        const idea = Object.values(MEAL_IDEAS).flat().find(([title]) => title === t.dataset.ideaMeal);
+        if (idea) {
+          addMeal(t.dataset.place, idea[0], idea[1]);
+          refreshTabKeepingInputs();
+          showToast(`"${idea[0]}" נוספה עם רשימת מצרכים`, '🍽️');
+        }
+        return;
+      }
+      if (t.dataset.ideaShop) {
+        addToShopping([t.dataset.ideaShop]);
+        saveState();
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.toggleGuide) {
+        guideOpen = !guideOpen;
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.copyNext) {
+        const kind = t.dataset.copyNext;
+        state.nextWeek[kind] = { forWeek: nextShabbatKey(), items: state.lists[kind].map(({ id, done, ...rest }) => rest) };
+        saveState();
+        refreshTabKeepingInputs();
+        showToast('הרשימה תופיע שוב בשבוע הבא', '📋');
+        return;
+      }
+      if (t.dataset.cancelNext) {
+        delete state.nextWeek[t.dataset.cancelNext];
+        saveState();
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.id === 'addReminderBtn') {
+        const title = $('reminderInput').value.trim();
+        if (!title) return;
+        state.lists.reminders.push({ id: `r_${Date.now()}`, title, kind: $('reminderKindInput').value, parentId: getActiveLocationDetails().id || '', done: false, addedBy: currentUser });
         saveState();
         renderTabContent();
-        showToast('המנה נוספה! 🍽️');
-        if (newPhoto) attachPhoto(mealId, newPhoto);
+        return;
+      }
+      if (t.dataset.saveSection) {
+        refreshSetupUI();
+        commitSetup();
+        showToast('נשמר', '✅');
         return;
       }
       if (t.id === 'syncIngredientsBtn') {
@@ -2336,8 +2779,8 @@
           return;
         }
         state.archiveWeeks.unshift({
-          label: `${state.shabbatInfo.parasha || 'שבוע'} (${new Date().toLocaleDateString('he-IL')})`,
-          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m), photoId: m.photoId || '' }))
+          label: `${state.shabbatInfo.parasha || 'שבוע'} (${hebrewDate(new Date())})`,
+          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m), slot: getMealPlace(m).split('_')[0], kind: getMealPlace(m).split('_')[1], photoId: m.photoId || '' }))
         });
         saveState();
         renderTabContent();
@@ -2453,6 +2896,24 @@
           renderTabContent();
         }
         return;
+      }
+      if (el.dataset.mealPlace) {
+        const meal = getMeal(el.dataset.mealPlace);
+        if (meal) [meal.slot, meal.kind] = el.value.split('_');
+        saveState();
+        refreshTabKeepingInputs();
+      }
+      if (el.dataset.mealCat) {
+        const meal = getMeal(el.dataset.mealCat);
+        if (meal) meal.category = el.value;
+        saveState();
+        refreshTabKeepingInputs();
+      }
+      if (el.dataset.fixPlace) {
+        const name = el.value;
+        const entry = state.shabbatPlaces[el.dataset.fixPlace];
+        if (entry) Object.assign(entry, { name, type: name === 'בבית' ? 'home' : state.familyProfile.parents.some(p => p.name === name) ? 'parents' : 'other' });
+        saveState();
       }
       if (el.id === 'prepHoursInput') { state.shabbatInfo.prepHours = el.value; saveState(); renderPrepBox(); }
       if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); renderPrepBox(); }
