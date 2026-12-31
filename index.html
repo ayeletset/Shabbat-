@@ -78,6 +78,7 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-navy text-ivory px-5 py-3 rounded-2xl shadow-xl border border-honey/70 text-sm font-bold flex items-center gap-2 max-w-[92vw]">
     <span id="toastIcon">✨</span>
     <span id="toastMsg"></span>
+    <button type="button" id="toastAction" class="hidden bg-ivory text-navy text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap"></button>
   </div>
 
   <!-- מסך פתיחה: עד שבודקים אם כבר מחוברים במכשיר הזה -->
@@ -308,7 +309,12 @@
           </div>
         </div>
 
-        <div class="relative z-20 self-start">
+        <div class="relative z-20 self-start flex gap-1.5">
+          <button id="trashBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="החזרת דברים שנמחקו" title="החזרת דברים שנמחקו" class="w-9 h-9 rounded-xl bg-cream hover:bg-honey/20 border border-honey/60 text-navy text-lg font-black cursor-pointer">↩</button>
+          <div id="trashPanel" class="hidden absolute left-0 top-11 w-72 max-w-[88vw] bg-ivory border border-honey/60 rounded-2xl shadow-xl p-3 text-right">
+            <p class="text-sm font-black text-navy mb-2">נמחקו לאחרונה</p>
+            <div id="trashList" class="space-y-1.5 max-h-[50vh] overflow-y-auto"></div>
+          </div>
           <button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="תפריט והגדרות" title="תפריט והגדרות" class="w-9 h-9 rounded-xl bg-cream hover:bg-honey/20 border border-honey/60 text-base cursor-pointer">⚙️</button>
           <div id="menuPanel" class="hidden absolute z-20 left-0 top-11 w-52 bg-ivory border border-honey/60 rounded-2xl shadow-xl p-2 space-y-1 text-right">
             <button id="editProfileBtn" type="button" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">⚙️ הגדרות המשפחה</button>
@@ -337,7 +343,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-5">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 pt-5 pb-24">
       <div id="tabContent" class="animate-pop"></div>
     </main>
   </div>
@@ -357,6 +363,38 @@
         <button type="button" id="tabModalSave" data-needs="tabModalName" class="flex-1 add-btn text-sm font-extrabold px-4 py-3 rounded-xl">שמור</button>
         <button type="button" id="tabModalCancel" class="bg-cream border border-honey/60 text-navy text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">ביטול</button>
       </div>
+    </div>
+  </div>
+
+  <!-- טיימר כללי -->
+  <div id="timerDock" class="hidden fixed bottom-4 left-4 z-30">
+    <div id="timerPanel" class="hidden absolute bottom-14 left-0 w-72 max-w-[88vw] bg-ivory border border-honey/60 rounded-2xl shadow-xl p-4 text-right">
+      <p class="text-sm font-black text-navy mb-2">⏱️ טיימר חדש</p>
+      <input id="freeTimerName" type="text" placeholder="למה? (לא חובה)" class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm mb-2" />
+      <div class="flex gap-2 mb-2">
+        <input id="freeTimerHours" type="number" min="0" max="24" placeholder="שעות" aria-label="שעות" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-2 py-2 text-sm text-center" />
+        <input id="freeTimerMins" data-enter-click="freeTimerStart" type="number" min="0" max="59" placeholder="דקות" aria-label="דקות" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-2 py-2 text-sm text-center" />
+        <button type="button" id="freeTimerStart" data-needs="freeTimerHours,freeTimerMins" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">הפעל</button>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-free-timer="5" class="flex-1 bg-cream border border-honey/60 text-navy text-xs font-bold py-2 rounded-xl cursor-pointer">5 דק׳</button>
+        <button type="button" data-free-timer="15" class="flex-1 bg-cream border border-honey/60 text-navy text-xs font-bold py-2 rounded-xl cursor-pointer">15 דק׳</button>
+        <button type="button" data-free-timer="30" class="flex-1 bg-cream border border-honey/60 text-navy text-xs font-bold py-2 rounded-xl cursor-pointer">30 דק׳</button>
+        <button type="button" data-free-timer="60" class="flex-1 bg-cream border border-honey/60 text-navy text-xs font-bold py-2 rounded-xl cursor-pointer">שעה</button>
+      </div>
+      <div id="timerList" class="space-y-1.5 mt-3"></div>
+      <p class="text-[0.6875rem] text-navy/70 mt-2">הטיימר מצלצל כשהאפליקציה פתוחה.</p>
+    </div>
+    <button type="button" id="timerBtn" aria-haspopup="true" aria-expanded="false" aria-label="טיימר" title="טיימר" class="h-11 min-w-[2.75rem] px-3 rounded-full bg-navy text-ivory border-2 border-honey shadow-lg text-sm font-black cursor-pointer">⏱️</button>
+  </div>
+
+  <!-- הסבר בכניסה הראשונה -->
+  <div id="welcomeModal" class="hidden fixed inset-0 z-40 bg-navy/60 flex items-center justify-center p-3">
+    <div role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" class="bg-ivory rounded-3xl p-5 w-full max-w-lg max-h-[92vh] flex flex-col">
+      <h2 id="welcomeTitle" class="font-title text-2xl font-black text-navy">ברוכים הבאים לשבת פלוס 🕯️</h2>
+      <p class="text-sm text-navy/80 mt-1 mb-3">כל ההכנות לשבת במקום אחד, מסונכרן לכל המשפחה. ככה זה עובד:</p>
+      <div id="welcomeBody" class="overflow-y-auto flex-1"></div>
+      <button type="button" id="welcomeClose" class="mt-4 bg-navy text-ivory text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">הבנתי, בואו נתחיל</button>
     </div>
   </div>
 
@@ -435,14 +473,19 @@
     }
 
     let toastTimer = null;
-    function showToast(msg, icon = '✨') {
+    // action: { label, run } מוסיף כפתור להודעה
+    function showToast(msg, icon = '✨', action = null, ms = 0) {
       const el = $('toast');
       if (!el) return;
+      const hide = () => el.classList.add('hidden');
       $('toastMsg').textContent = msg;
       $('toastIcon').textContent = icon;
+      $('toastAction').classList.toggle('hidden', !action);
+      $('toastAction').textContent = action?.label || '';
+      $('toastAction').onclick = () => { hide(); action?.run?.(); };
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      toastTimer = setTimeout(hide, ms || (action ? 6000 : 3200));
     }
 
     function getUserColor(name) {
@@ -507,6 +550,7 @@
           reminders: []
         },
         nextWeek: {},        // רשימות שהועתקו לשבוע הבא
+        trash: [],           // מה שנמחק לאחרונה, להחזרה
         shabbatPlaces: {},   // איפה היינו בכל שבת, לפי תאריך השבת
         customLists: {},
         archiveWeeks: [],
@@ -524,7 +568,7 @@
     let timerInterval = null;
 
     // --- סנכרון ענן ---
-    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
+    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'trash', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
     let cloudReady = false;      // לא כותבים לענן לפני שקראנו ממנו, כדי לא לדרוס נתונים
     let lastSynced = {};
     let unsubscribeCloud = null;
@@ -613,6 +657,7 @@
         shabbatInfo: { ...base.shabbatInfo, ...(d.shabbatInfo || {}) },
         lists: { ...base.lists, ...(d.lists || {}) },
         nextWeek: d.nextWeek || {},
+        trash: d.trash || [],
         shabbatPlaces: d.shabbatPlaces || {},
         customLists: d.customLists || {},
         archiveWeeks: d.archiveWeeks || [],
@@ -628,6 +673,7 @@
     // שומר מיד במכשיר ושולח לענן ברקע, רק את החלקים שהשתנו
     function saveState() {
       if (!currentUid) return;
+      renderFloating();
       const data = clone(state);
       if (setupBackup) data.familyProfile = clone(setupBackup);
       try {
@@ -749,6 +795,7 @@
         showStep('step1');
         return;
       }
+      renderFloating();
       const tabBefore = activeTab;
       renderHeaderLocation();
       renderTabsBar();
@@ -761,6 +808,7 @@
         const el = $(id);
         if (el) el.classList.toggle('hidden', id !== stepId);
       });
+      $('timerDock').classList.toggle('hidden', stepId !== 'step2');
     }
 
     // קואורדינטות לחישוב זמני שבת לפי יישוב
@@ -1098,6 +1146,7 @@
 
     function routeAfterLoad() {
       accountOpened = true;
+      showWelcomeOnce();
       $('authErrorMsg').classList.add('hidden');
       const members = state.familyProfile.members;
       if (!members.length) {
@@ -1265,6 +1314,9 @@
 
     // שומר את הטיוטה בלי לצאת ממסך ההגדרות
     function commitSetup() {
+      (setupBackup?.customTabs || []).forEach((tab, index) => {
+        if (!state.familyProfile.customTabs.some(t => t.id === tab.id)) moveToTrash({ type: 'tab', index, label: tab.label, tab, list: state.customLists[tab.id] || [] });
+      });
       setupBackup = clone(state.familyProfile);
       const tabIds = state.familyProfile.customTabs.map(t => t.id);
       Object.keys(state.customLists).forEach(id => { if (!tabIds.includes(id)) delete state.customLists[id]; });
@@ -1335,6 +1387,7 @@
       showStep('step2');
       startTimerLoop();
       updateTabArrows();
+      renderFloating();
       weeklyTick();
       sendPresence(true);
       refreshShabbatTimes();
@@ -1629,20 +1682,18 @@
       const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
       const cat = MEAL_CATEGORIES.find(c => c.id === getMealCategory(m));
       const who = state.familyProfile.roles?.[cat.role] || '';
-      const missing = missingIngredients(m).length;
       const small = 'bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer';
       return `
         <div data-meal-card="${id}" class="rounded-2xl p-3 border border-honey/40 border-r-8" style="${tint(getUserColor(m.addedBy))}">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2.5">
             <input type="checkbox" aria-label="בוצע" data-toggle-item="meals:${idx}" ${m.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
-            <button type="button" data-open-meal="${id}" aria-expanded="${isOpen}" class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-right cursor-pointer">
-              <span class="font-extrabold text-sm break-words ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</span>
-              <span class="text-[0.6875rem] font-bold text-navy/70">${cat.emoji} ${cat.label}${who ? `: ${escapeHtml(who)}` : ''}</span>
-              ${m.photoId ? '<span title="יש תמונה">📷</span>' : ''}${safeUrl(m.recipeUrl) ? '<span title="יש קישור">🔗</span>' : ''}
-              ${missing ? `<span class="text-[0.6875rem] font-bold text-burgundy">חסרים ${missing}</span>` : ''}
-              <span class="mr-auto text-navy/60 text-xs font-black">${isOpen ? '▲' : '▼'}</span>
-            </button>
+            <h4 class="flex-1 min-w-0 text-base font-black break-words ${m.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(m.title)}</h4>
             <button type="button" data-del-item="meals:${idx}" title="מחק מנה" class="text-burgundy font-extrabold text-xs px-2 py-1 hover:bg-burgundy/10 rounded-lg cursor-pointer">✕</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+            <span class="text-xs font-bold text-navy/75">${cat.emoji} ${cat.label}${who ? `: ${escapeHtml(who)}` : ''}</span>
+            ${m.photoId ? '<span title="יש תמונה">📷</span>' : ''}${safeUrl(m.recipeUrl) ? '<span title="יש קישור">🔗</span>' : ''}
+            <button type="button" data-open-meal="${id}" aria-expanded="${isOpen}" class="mr-auto text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-lg cursor-pointer">${isOpen ? 'סגור ▲' : 'מתכון, מצרכים וטיימר ▼'}</button>
           </div>
           ${activeTimer ? `
             <div class="mt-2 flex items-center gap-2 text-xs">
@@ -1678,8 +1729,12 @@
               const ideas = openIdeas === place && pool.length ? Array.from({ length: Math.min(5, pool.length) }, (_, i) => pool[(ideasOffset + i) % pool.length]) : [];
               return `
                 <div data-meal-group="${place}">
-                  <div class="flex items-center justify-between gap-2 mb-2">
-                    <h3 class="text-sm font-black text-navy">${label}${rows.length ? ` (${rows.filter(x => x.m.done).length}/${rows.length})` : ''}</h3>
+                  <h3 class="text-sm font-black text-navy mb-1.5">${label}${rows.length ? ` (${rows.filter(x => x.m.done).length}/${rows.length})` : ''}</h3>
+                  <div class="flex gap-2 mb-2">
+                    <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
+                    <button type="button" id="mealadd_${place}" data-add-meal="${place}" data-needs="meal_${place}" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
+                  </div>
+                  <div class="mb-2">
                     <button type="button" data-ideas="${place}" aria-expanded="${openIdeas === place}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-xl cursor-pointer">💡 ${openIdeas === place ? 'סגור רעיונות' : 'רעיונות'}</button>
                   </div>
                   ${ideas.length ? `
@@ -1688,10 +1743,6 @@
                       ${pool.length > 5 ? '<button type="button" data-more-ideas="1" class="text-xs font-extrabold text-burgundy px-3 py-2 cursor-pointer">🔄 עוד רעיונות</button>' : ''}
                     </div>` : ''}
                   <div class="space-y-2">${rows.map(x => renderMealCard(x.m, x.idx)).join('')}</div>
-                  <div class="flex gap-2 mt-2">
-                    <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
-                    <button type="button" id="mealadd_${place}" data-add-meal="${place}" data-needs="meal_${place}" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
-                  </div>
                 </div>`;
             }).join('')}
           </div>
@@ -1747,21 +1798,27 @@
       }).join('')}</div>`;
     }
 
-    function renderGuide() {
+    function guideList(cls) {
       const items = [
         ['👨‍👩‍👧‍👦 נכנסים', 'כל בני הבית נכנסים עם אותו מייל ואותה סיסמה, וכל אחד בוחר את השם שלו. בפעם הבאה הכניסה אוטומטית.'],
         ['🎨 צבעים', 'לכל אחד יש צבע, כמו שמופיע ליד השם שלו למעלה. הצבע בצד של כל שורה מראה מי הוסיף אותה.'],
         ['📍 איפה השבת', 'בוחרים כאן במידע כללי. כשבוחרים שבת אצל ההורים נפתחות גם תזכורות מיוחדות ורשימת בגדים.'],
-        ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. לחיצה על מנה פותחת מתכון, מצרכים וטיימר.'],
-        ['🛒 קניות', 'מצרך שחסר במנה מוסיפים עם "+ לקניות". אפשר להעתיק את הרשימה לשבוע הבא.'],
+        ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. בסוף לוחצים "שמור" ומקבלים תפריט מסודר.'],
+        ['🛒 קניות', 'הרשימה מסתדרת לבד לפי מחלקות בסופר. מצרך שאין בבית מוסיפים ישר מהמנה, ואפשר להעתיק את הרשימה לשבוע הבא.'],
+        ['↩ מחקתם בטעות?', 'החץ הקטן למעלה משמאל מחזיר דברים שנמחקו.'],
+        ['⏱️ טיימר', 'העיגול למטה משמאל: טיימר לכל דבר, לא רק לארוחות.'],
         ['🧹 מטלות בית', 'מטלות מוצעות לפי התפקידים שהגדרתם, כולל שואב שוטף אם יש.'],
         ['⚙️ הגדרות', 'בגלגל השיניים למעלה משמאל: בני הבית, הורים, תפקידים, גודל כתב והחלפת משתמש.'],
         ['📱 אייקון במסך הבית', 'באייפון: כפתור השיתוף ואז "הוספה למסך הבית". באנדרואיד: תפריט הדפדפן ואז "הוספה למסך הבית".']
       ];
+      return `<dl class="${cls} text-sm leading-relaxed">${items.map(([a, b]) => `<div><dt class="font-extrabold text-navy">${a}</dt><dd class="text-navy/80">${b}</dd></div>`).join('')}</dl>`;
+    }
+
+    function renderGuide() {
       return `
         <div class="md:col-span-2">
           <button type="button" data-toggle-guide="1" aria-expanded="${guideOpen}" class="text-xs font-bold text-navy/80 underline cursor-pointer px-2 py-1">${guideOpen ? 'סגור הסבר' : 'ℹ️ איך משתמשים באפליקציה?'}</button>
-          ${guideOpen ? `<dl class="glass-card rounded-2xl p-4 mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-3 text-xs leading-relaxed">${items.map(([a, b]) => `<div><dt class="font-extrabold text-navy">${a}</dt><dd class="text-navy/80">${b}</dd></div>`).join('')}</dl>` : ''}
+          ${guideOpen ? `<div class="glass-card rounded-2xl p-4 mt-2">${guideList('grid sm:grid-cols-2 gap-x-6 gap-y-3')}</div>` : ''}
         </div>`;
     }
 
@@ -1925,12 +1982,287 @@
       `;
     }
 
+    // --- החזרת דברים שנמחקו ---
+    const TRASH_LIMIT = 25;
+    const LIST_NAMES = { meals: 'ארוחות', shopping: 'קניות', cleaning: 'מטלות בית', clothes: 'בגדים', reminders: 'תזכורות' };
+
+    // קוראים לזה לפני saveState, אחרי שהפריט הוסר מהרשימה
+    function moveToTrash(entry) {
+      const id = `x_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      state.trash.unshift(clone({ id, at: Date.now(), ...entry }));
+      const dropped = state.trash.splice(TRASH_LIMIT);
+      dropped.forEach(x => removePhotoIfUnused(x.item?.photoId));
+      return id;
+    }
+
+    function offerUndo(id, label) {
+      showToast(`"${label}" נמחק`, '🗑️', { label: '↩ החזר', run: () => restoreFromTrash(id) });
+    }
+
+    function restoreFromTrash(id) {
+      const entry = state.trash.find(x => x.id === id);
+      if (!entry) return;
+      const putBack = (list, item) => list.splice(Math.min(entry.index ?? list.length, list.length), 0, item);
+      if (entry.type === 'list') {
+        const tabExists = entry.key in state.lists || state.familyProfile.customTabs.some(t => t.id === entry.key);
+        if (!tabExists) {
+          showToast('הלשונית נמחקה. החזירו קודם את הלשונית', '⚠️');
+          return;
+        }
+        putBack(entry.key in state.lists ? state.lists[entry.key] : (state.customLists[entry.key] = state.customLists[entry.key] || []), entry.item);
+      } else if (entry.type === 'ingredient') {
+        const meal = getMeal(entry.mealId);
+        if (!meal) {
+          showToast('המנה נמחקה. החזירו קודם את המנה', '⚠️');
+          return;
+        }
+        const items = splitIngredients(meal.ingredients);
+        if (!items.some(x => sameItem(x, entry.label))) putBack(items, entry.label);
+        meal.ingredients = items.join(', ');
+      } else if (entry.type === 'music') {
+        putBack(state.musicByUser[entry.user] = state.musicByUser[entry.user] || [], entry.item);
+      } else if (entry.type === 'tab') {
+        if (!state.familyProfile.customTabs.some(t => t.id === entry.tab.id)) putBack(state.familyProfile.customTabs, entry.tab);
+        state.customLists[entry.tab.id] = entry.list || [];
+      }
+      state.trash = state.trash.filter(x => x.id !== id);
+      saveState();
+      renderTabsBar();
+      refreshTabKeepingInputs();
+      showToast(`"${entry.label}" חזר למקום`, '↩️');
+    }
+
+    function renderTrash() {
+      const where = (x) => (x.type === 'tab' ? 'לשונית' : x.type === 'music' ? 'מוזיקה' : x.type === 'ingredient' ? 'מצרך במנה'
+        : LIST_NAMES[x.key] || state.familyProfile.customTabs.find(t => t.id === x.key)?.label || 'לשונית שנמחקה');
+      $('trashList').innerHTML = state.trash.map(x => `
+        <div class="flex items-center gap-2 bg-white border border-honey/40 rounded-xl px-3 py-2">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-navy break-words">${escapeHtml(x.label)}</p>
+            <p class="text-[0.6875rem] text-navy/70">${escapeHtml(where(x))}</p>
+          </div>
+          <button type="button" data-restore="${escapeHtml(x.id)}" class="bg-white border border-navy/40 text-navy text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">↩ החזר</button>
+        </div>`).join('') || '<p class="text-xs text-navy/70">לא נמחק כלום. דברים שתמחקו יופיעו כאן.</p>';
+    }
+
+    // --- טיימר כללי ---
+    let audioCtx = null;
+    // הדפדפן מרשה צליל רק אחרי לחיצה, לכן מכינים אותו בזמן ההפעלה
+    function prepareSound() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+      } catch (e) {}
+    }
+    function playBell() {
+      if (!audioCtx) return;
+      try {
+        for (let i = 0; i < 6; i++) {
+          const start = audioCtx.currentTime + i * 0.5;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = i % 2 ? 660 : 880;
+          gain.gain.setValueAtTime(0.25, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.42);
+        }
+      } catch (e) {}
+    }
+
+    function startFreeTimer(mins) {
+      if (mins <= 0) return;
+      prepareSound();
+      state.timers.push({ id: `t_${Date.now()}`, mealId: '', title: $('freeTimerName').value.trim() || 'טיימר', endTime: Date.now() + mins * 60000 });
+      ['freeTimerName', 'freeTimerHours', 'freeTimerMins'].forEach(id => { $(id).value = ''; });
+      saveState();
+      updateAddButtons();
+    }
+
+    function renderTimers() {
+      const timers = [...state.timers].sort((a, b) => a.endTime - b.endTime);
+      $('timerBtn').innerHTML = timers.length ? `⏱️ <span data-timer-clock="${escapeHtml(timers[0].id)}">${formatRemaining(timers[0].endTime)}</span>${timers.length > 1 ? ` +${timers.length - 1}` : ''}` : '⏱️';
+      $('timerList').innerHTML = timers.map(t => `
+        <div class="flex items-center gap-2 bg-white border border-honey/40 rounded-xl px-3 py-2 text-xs">
+          <span class="flex-1 min-w-0 font-bold text-navy break-words">${escapeHtml(t.title)}</span>
+          <span class="font-black text-burgundy" data-timer-clock="${escapeHtml(t.id)}">${formatRemaining(t.endTime)}</span>
+          <button type="button" data-stop-timer="${escapeHtml(t.id)}" class="text-burgundy font-extrabold px-1.5 py-1 cursor-pointer">עצור</button>
+        </div>`).join('');
+    }
+
+    function renderFloating() {
+      renderTrash();
+      renderTimers();
+    }
+
+    function togglePanel(name, open) {
+      $(`${name}Panel`).classList.toggle('hidden', !open);
+      $(`${name}Btn`).setAttribute('aria-expanded', String(open));
+    }
+    ['trash', 'timer'].forEach(name => {
+      $(`${name}Btn`).addEventListener('click', () => togglePanel(name, $(`${name}Panel`).classList.contains('hidden')));
+    });
+    // composedPath: גם אם הכפתור שנלחץ כבר הוחלף בציור מחדש
+    document.addEventListener('click', (e) => {
+      const path = e.composedPath();
+      ['trash', 'timer'].forEach(name => {
+        if (!path.includes($(`${name}Panel`)) && !path.includes($(`${name}Btn`))) togglePanel(name, false);
+      });
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ['trash', 'timer'].forEach(name => togglePanel(name, false)); });
+    $('freeTimerStart').addEventListener('click', () => startFreeTimer((Number($('freeTimerHours').value) || 0) * 60 + (Number($('freeTimerMins').value) || 0)));
+
+    // --- הסבר בכניסה הראשונה במכשיר ---
+    function showWelcomeOnce() {
+      const key = `shabbat_plus_welcome_${currentUid}`;
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+      $('welcomeBody').innerHTML = guideList('space-y-3');
+      $('welcomeModal').classList.remove('hidden');
+      $('welcomeClose').focus();
+    }
+    $('welcomeClose').addEventListener('click', () => $('welcomeModal').classList.add('hidden'));
+
+    // --- מיון קניות לפי מחלקות בסופר ---
+    const SHOP_CATEGORIES = [
+      ['produce', '🥬', 'ירקות ופירות'], ['bread', '🍞', 'לחם ומאפים'], ['meat', '🍗', 'בשר, עוף ודגים'], ['dairy', '🥚', 'חלב, ביצים וסלטים'],
+      ['frozen', '🧊', 'קפואים'], ['pantry', '🥫', 'מזווה, תבלינים ואפייה'], ['drinks', '🍷', 'שתייה ויין'], ['snacks', '🍫', 'חטיפים ומתוקים'],
+      ['home', '🧻', 'ניקיון, נייר וחד פעמי'], ['shabbat', '🕯️', 'נרות ודברים לשבת'], ['other', '🛒', 'אחר']
+    ];
+    // הסדר חשוב: מהמדויק לכללי. "=" לפני מילה: רק המילה השלמה. בלי "=": כל מילה שמתחילה כך
+    const SHOP_RULES = [
+      ['produce', 'שעועית ירוקה,בצל ירוק,קליפות בצל,עלי דפנה טר'],
+      ['frozen', 'קפוא,גליד,ארטיק,סורבה,בצק עלים,ג׳חנון,ג\'חנון,מלאווח,מלוואח,בורקס'],
+      ['home', 'נייר,מגבונ,מגבת,שקיות,שקית,חד פעמי,צלחות,מפיות,מפת,סכו"ם,סבון,שמפו,מרכך,אקונומיקה,ניקוי,כביסה,ספוג,סקוטש,רדיד,ניילון,טיטול,חיתול,תבניות,משחת שיניים,דאודורנט,מטלי,קיסמ,כוסות חד,=כוסות,מזלגות,כפיות'],
+      ['shabbat', '=נר,נרות,גפרור,בשמים,הבדלה,פתיל,פרחים,=זר'],
+      ['pantry', 'אבקת,רסק,רוטב,=שמן,חומץ,תבלי,פלפל שחור,פלפל לבן,פלפל אנגלי,פפריקה,כמון,כורכום,קינמון,=מלח,סוכר,קמח,שמרים,קקאו,וניל,=אורז,פסטה,ספגטי,אטריות,פתיתים,קוסקוס,בורגול,קינואה,עדשים,שעועית,גריס,גרגירי,=טחינה,דבש,סילאן,ריבה,שימור,טונה,תירס,זית,מלפפון חמוץ,מלפפונים חמוצים,חמוצ,מיונז,קטשופ,חרדל,פירורי,=מצה,מצות,דגני,קורנפלקס,קורנפלור,שקדים,אגוז,צימוק,חמוציות,שומשום,חלב קוקוס,קרם קוקוס,סודה לשתיה,סודה לשתייה,בייקינג,מרק'],
+      ['drinks', '=יין,יינות,=מיץ,מיצים,שתיה,שתייה,=מים,=סודה,קולה,ספרייט,בירה,בירות,ליקר,וודקה,ערק,ויסקי,=קפה,=תה,נקטר,משקה,תירוש'],
+      ['dairy', '=חלב,גבינ,קוטג,שמנת,יוגורט,חמאה,=לבנה,ביצ,מעדן,מרגרינה,חומוס,סחוג,מטבוחה,סלט,טופו'],
+      ['meat', 'עוף,עופות,חזה,כרעי,=שוק,=שוקיים,=שוקי,פרגי,בשר,בקר,אסאדו,=כבד,קציצ,נקניק,פסטרמה,=דג,דגים,דגי,פילה,סלמון,אמנון,רוסטביף,הודו,=טלה,כתף,המבורגר,שניצל,קבב,=צלי,דניס,לברק,מושט,הרינג,עצמות,כנפיים'],
+      ['snacks', 'שוקולד,חטיפ,ביסלי,במבה,עוגיות,עוגיה,וופל,ופל,סוכרי,פיצוח,גרעינ,בוטנ,קרקר,צ׳יפס,צ\'יפס,תפוצ,חלבה,מסטיק,מרשמלו,ממתק'],
+      ['bread', '=חלה,=חלות,לחם,לחמני,פיתה,פיתות,=פיתה,באגט,עוגה,עוגת,עוגות,מאפ,טורטי,לאפ,קרואסון'],
+      ['produce', 'עגבני,מלפפונ,פלפל,בצל,שום,גזר,קישוא,תפוח,תפוד,בטטה,בטטות,חציל,כרוב,חסה,סלק,סלרי,פטרוזיל,כוסבר,שמיר,נענע,לימונ,לימון,=ליים,תפוז,בננ,ענבים,אבוקדו,פטריו,אגס,אבטיח,מלון,מנגו,אננס,קלמנטינ,תות,רימונ,רימון,ברוקולי,דלעת,צנונ,צנון,קולרבי,פירות,פרי,ירקות,ירק,=עלי,בזיליקום,רוקט,תרד,שומר,ג׳ינג׳ר,ג\'ינג\'ר,אפרסק,שזיפ,נקטרינ,קיווי,תמרים,פומל,אשכולי,לפת,כרישה,אפונה']
+    ].map(([cat, words]) => [cat, new RegExp(words.split(',').map(w => {
+      const exact = w.startsWith('=');
+      const text = (exact ? w.slice(1) : w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return `(?<![א-ת])ו?${text}${exact ? '(?![א-ת])' : ''}`;
+    }).join('|'))]);
+    const guessShopCategory = (title) => SHOP_RULES.find(([, re]) => re.test(String(title || '')))?.[0] || 'other';
+    const getShopCategory = (x) => (SHOP_CATEGORIES.some(([id]) => id === x.category) ? x.category : guessShopCategory(x.title));
+    let shopCategoryEditId = '';
+
+    function renderShoppingGroups() {
+      const all = state.lists.shopping.map((item, idx) => ({ item, idx }));
+      if (!all.length) return '<p class="text-sm text-navy/60 text-center py-6">הרשימה ריקה כרגע</p>';
+      return SHOP_CATEGORIES.map(([cat, emoji, label]) => {
+        const rows = all.filter(x => getShopCategory(x.item) === cat).sort((a, b) => Number(a.item.done) - Number(b.item.done));
+        if (!rows.length) return '';
+        const left = rows.filter(x => !x.item.done).length;
+        return `
+          <section data-shop-group="${cat}">
+            <h3 class="text-sm font-black text-navy mb-1.5">${emoji} ${label} <span class="text-xs font-bold text-navy/70">${left ? `(${left})` : '✓'}</span></h3>
+            <div class="space-y-1.5">
+              ${rows.map(({ item, idx }) => `
+                <div class="border border-honey/40 border-r-8 rounded-xl px-3 py-2" style="${tint(getUserColor(item.addedBy))}">
+                  <div class="flex items-center gap-2">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                      <input type="checkbox" data-toggle-item="shopping:${idx}" ${item.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
+                      <span class="text-sm font-bold break-words min-w-0 ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                    </label>
+                    <button type="button" data-shop-move="${escapeHtml(item.id)}" aria-label="שינוי מחלקה" title="שינוי מחלקה" class="text-navy/60 text-sm font-black px-2 cursor-pointer">⋯</button>
+                    <button type="button" data-del-item="shopping:${idx}" title="מחק" class="text-burgundy font-bold text-xs px-2 py-1 cursor-pointer">✕</button>
+                  </div>
+                  ${shopCategoryEditId === String(item.id) ? `
+                    <label class="flex items-center gap-2 mt-2 text-xs font-bold text-navy">העבר למחלקה
+                      <select data-shop-category="${escapeHtml(item.id)}" class="flex-1 min-w-0 rounded-lg border border-honey/60 bg-white px-2 py-1.5 text-xs">${SHOP_CATEGORIES.map(([id, e, l]) => `<option value="${id}" ${id === cat ? 'selected' : ''}>${e} ${l}</option>`).join('')}</select>
+                    </label>` : ''}
+                </div>`).join('')}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    // --- תפריט מסודר אחרי ששומרים ---
+    const MENU_KEY = 'shabbat_plus_menu_week';
+    const isMenuView = () => state.lists.meals.length > 0 && localStorage.getItem(MENU_KEY) === `${currentUid}|${getWeekDate(6)}`;
+    const menuTitle = () => (state.shabbatInfo.parasha && state.shabbatInfo.parasha !== 'פרשת השבוע' ? `תפריט שבת ${state.shabbatInfo.parasha}` : 'תפריט שבת');
+
+    function menuGroups() {
+      return MEAL_SECTIONS.map(sec => ({
+        ...sec,
+        parts: sec.kinds.map(([kind, label]) => ({ label, meals: state.lists.meals.filter(m => getMealPlace(m) === `${sec.slot}_${kind}`) })).filter(x => x.meals.length)
+      })).filter(sec => sec.parts.length);
+    }
+
+    function menuText() {
+      const lines = [`🕯️ ${menuTitle()}`];
+      menuGroups().forEach(sec => {
+        lines.push('', `${sec.emoji} ${sec.label}`);
+        sec.parts.forEach(part => {
+          if (sec.parts.length > 1 || part.label === 'קינוח') lines.push(`${part.label}:`);
+          part.meals.forEach(m => lines.push(`• ${m.title}`));
+        });
+      });
+      return lines.join('\n');
+    }
+
+    function renderMenu() {
+      return `
+        <div class="space-y-4">
+          <article class="glass-card rounded-3xl px-5 py-7 text-center">
+            <p class="text-3xl" aria-hidden="true">🕯️</p>
+            <h2 class="font-title text-3xl font-black text-navy">${escapeHtml(menuTitle())}</h2>
+            <p class="text-sm text-navy/75 mt-1">${hebrewDate(parseDay(getWeekDate(6)))}</p>
+            <div class="grid ${menuGroups().length > 1 ? 'sm:grid-cols-2 md:grid-cols-3' : ''} gap-6 mt-6">
+              ${menuGroups().map(sec => `
+                <section>
+                  <h3 class="font-title text-xl font-black text-burgundy border-b border-honey/60 pb-1.5 mb-3">${sec.emoji} ${sec.label}</h3>
+                  ${sec.parts.map(part => `
+                    <div class="mb-4">
+                      ${sec.kinds.length > 1 ? `<p class="text-xs font-extrabold text-navy/70 mb-1">${part.label}</p>` : ''}
+                      <ul class="space-y-1.5">${part.meals.map(m => `<li class="text-base font-bold text-navy break-words">${escapeHtml(m.title)}</li>`).join('')}</ul>
+                    </div>`).join('')}
+                </section>`).join('')}
+            </div>
+          </article>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button type="button" id="editMenuBtn" class="bg-navy text-ivory text-sm font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">✏️ חזרה לעריכה</button>
+            <button type="button" id="shareMenuBtn" class="bg-white border border-navy/40 text-navy text-sm font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">📤 שיתוף התפריט</button>
+          </div>
+        </div>`;
+    }
+
+    async function shareMenu() {
+      const text = menuText();
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: menuTitle(), text });
+        } else {
+          await navigator.clipboard.writeText(text);
+          showToast('התפריט הועתק. אפשר להדביק בוואטסאפ', '📋');
+        }
+      } catch (e) {
+        if (e?.name !== 'AbortError') showToast('השיתוף לא הצליח', '⚠️');
+      }
+    }
+
     // --- מצרכים של מנה ---
     const splitIngredients = (text) => String(text || '').split(/(?<!\d),|,(?!\d)|\n/).map(x => x.trim()).filter(Boolean);
     const sameItem = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-    const isAtHome = (m, item) => (m.have || []).some(x => sameItem(x, item));
     const findInShopping = (item) => (state.lists.shopping || []).find(x => sameItem(x.title, item));
-    const missingIngredients = (m) => splitIngredients(m.ingredients).filter(x => !isAtHome(m, x) && !findInShopping(x));
+    // מצרכים שהוספו לקניות ועוד לא סומנו כנקנו, עם המנות שצריכות אותם
+    function getItemsToBuy() {
+      const found = new Map();
+      (state.lists.meals || []).forEach(m => splitIngredients(m.ingredients).forEach(x => {
+        const shop = findInShopping(x);
+        if (!shop || shop.done) return;
+        const key = shop.title.trim().toLowerCase();
+        if (!found.has(key)) found.set(key, { title: shop.title, meals: [] });
+        if (!found.get(key).meals.includes(m.title)) found.get(key).meals.push(m.title);
+      }));
+      return [...found.values()];
+    }
     const getMeal = (id) => (state.lists.meals || []).find(m => String(m.id) === String(id));
     let linkEditMealId = null;
 
@@ -1938,7 +2270,7 @@
       let added = 0;
       titles.forEach(title => {
         if (findInShopping(title)) return;
-        state.lists.shopping.push({ id: `s_${Date.now()}_${added}`, title, done: false, addedBy: currentUser });
+        state.lists.shopping.push({ id: `s_${Date.now()}_${added}`, title, category: guessShopCategory(title), done: false, addedBy: currentUser });
         added++;
       });
       return added;
@@ -1975,7 +2307,6 @@
       const url = safeUrl(m.recipeUrl);
       const btn = 'text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer';
       const items = splitIngredients(m.ingredients);
-      const missing = missingIngredients(m);
       return `
         <div class="mt-3 pt-3 border-t border-honey/30">
           <p class="text-xs font-extrabold text-navy mb-2">📖 המתכון</p>
@@ -1995,19 +2326,16 @@
         <div class="mt-3 pt-3 border-t border-honey/30">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <p class="text-xs font-extrabold text-navy">🧺 מה צריך למנה?</p>
-            ${missing.length > 1 ? `<button type="button" data-buy-missing="${id}" class="bg-white text-navy border border-navy/40 ${btn}">+ הוסף את כל החסרים לקניות (${missing.length})</button>` : ''}
           </div>
           ${items.length ? `<ul class="space-y-1.5 mb-2">
             ${items.map((x, i) => {
-              const home = isAtHome(m, x);
               const shop = findInShopping(x);
               return `
                 <li class="flex flex-wrap items-center gap-2 bg-cream/70 border border-honey/40 rounded-xl px-3 py-1.5">
                   <span class="flex-1 min-w-[90px] text-sm font-bold text-navy break-words">${escapeHtml(x)}</span>
-                  <button type="button" data-have-item="${id}:${i}" aria-pressed="${home}" class="border ${home ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-navy border-honey/60'} ${btn}">${home ? '✓ יש בבית' : 'יש בבית?'}</button>
-                  ${home ? '' : shop
+                  ${shop
                     ? `<span class="text-xs font-bold text-emerald-800 px-1">${shop.done ? '✓ נקנה' : '✓ ברשימת הקניות'}</span>`
-                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-white text-navy border border-navy/40 ${btn}">+ לקניות</button>`}
+                    : `<button type="button" data-buy-item="${id}:${i}" class="bg-white text-navy border border-navy/40 ${btn}">+ אין בבית? לקניות</button>`}
                   <button type="button" data-del-ingredient="${id}:${i}" title="הסר מצרך" class="text-burgundy font-bold text-xs px-1.5 py-1 cursor-pointer">✕</button>
                 </li>`;
             }).join('')}
@@ -2127,7 +2455,7 @@
 
     function removePhotoIfUnused(id) {
       if (!id || !cloudReady) return;
-      const used = [...state.lists.meals, ...state.archiveWeeks.flatMap(w => w.meals || [])].some(m => m.photoId === id);
+      const used = [...state.lists.meals, ...state.archiveWeeks.flatMap(w => w.meals || []), ...state.trash.map(x => x.item || {})].some(m => m.photoId === id);
       if (used) return;
       photoCache.delete(id);
       deleteDoc(photoRef(id)).catch(e => console.warn('Photo delete failed:', e));
@@ -2354,23 +2682,29 @@
       if (activeTab === 'meals') {
         const meals = state.lists.meals || [];
         const archives = state.archiveWeeks || [];
-        const neededItems = meals.flatMap(m => missingIngredients(m).map(item => ({ meal: m.title, item })));
+        if (isMenuView()) {
+          container.innerHTML = renderMenu();
+          return;
+        }
+        const toBuy = getItemsToBuy();
 
         container.innerHTML = `
           <div class="space-y-4">
             ${MEAL_SECTIONS.map(sec => renderMealSection(sec, meals)).join('')}
 
-              ${neededItems.length ? `
-                <div class="glass-card rounded-3xl p-4">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-extrabold text-navy">🛒 עדיין חסר לכל המנות (${neededItems.length})</span>
-                    <button type="button" id="syncIngredientsBtn" class="bg-navy text-ivory text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">+ הוסף הכול לקניות</button>
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${neededItems.map(n => `<span class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs">${escapeHtml(n.item)} <span class="text-navy/50">(${escapeHtml(n.meal)})</span></span>`).join('')}
-                  </div>
+            ${toBuy.length ? `
+              <div id="toBuyBox" class="glass-card rounded-3xl p-4">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="text-sm font-black text-navy">🛒 צריך לקנות למנות (${toBuy.length})</h3>
+                  <button type="button" data-tab="shopping" class="bg-white border border-navy/40 text-navy text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">לרשימת הקניות</button>
                 </div>
-              ` : ''}
+                <ul class="flex flex-wrap gap-1.5">
+                  ${toBuy.map(x => `<li class="bg-white border border-honey/50 rounded-lg px-2 py-1 text-xs font-bold text-navy">${escapeHtml(x.title)} <span class="font-normal text-navy/70">(${escapeHtml(x.meals.join(', '))})</span></li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
+            ${meals.length ? `<button type="button" id="saveMenuBtn" class="w-full bg-gradient-to-l from-navy to-burgundy text-ivory text-base font-extrabold py-3.5 rounded-2xl shadow-md cursor-pointer">💾 שמור והצג תפריט מסודר</button>` : ''}
 
             <div class="glass-card rounded-3xl p-4">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -2574,8 +2908,8 @@
             <input id="genericItemInput" data-enter-click="addGenericItemBtn" type="text" placeholder="הוסף פריט חדש..." class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
             <button type="button" id="addGenericItemBtn" data-needs="genericItemInput" class="add-btn text-xs font-extrabold px-5 py-2.5 rounded-xl">+ הוסף</button>
           </div>
-          <div class="space-y-2">
-            ${list.map((item, idx) => {
+          <div class="${activeTab === 'shopping' ? 'space-y-4' : 'space-y-2'}">
+            ${activeTab === 'shopping' ? renderShoppingGroups() : list.map((item, idx) => {
               return `
                 <div class="flex items-center justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(getUserColor(item.addedBy))}">
                   <label class="flex items-center gap-2.5 cursor-pointer flex-1">
@@ -2609,13 +2943,15 @@
         let changed = false;
         state.timers = state.timers.filter(t => {
           if (Date.now() >= t.endTime) {
-            showToast(`הטיימר של "${t.title}" הסתיים! 🔔`, '⏰');
+            showToast(t.mealId ? `הטיימר של "${t.title}" הסתיים!` : `${t.title}: הזמן נגמר!`, '⏰', { label: 'סגור' }, 30000);
+            playBell();
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
             changed = true;
             return false;
           }
           const el = document.querySelector(`[data-timer-display="${t.id}"]`);
           if (el) el.textContent = `⏱️ ${formatRemaining(t.endTime)}`;
+          document.querySelectorAll(`[data-timer-clock="${t.id}"]`).forEach(x => { x.textContent = formatRemaining(t.endTime); });
           return true;
         });
         if (changed) {
@@ -2691,15 +3027,7 @@
       }
       if (t.dataset.saveLink) { saveMealLink(t.dataset.saveLink); return; }
       if (t.dataset.addIngredient) { addIngredientsToMeal(t.dataset.addIngredient); return; }
-      if (t.dataset.buyMissing) {
-        const meal = getMeal(t.dataset.buyMissing);
-        const added = meal ? addToShopping(missingIngredients(meal)) : 0;
-        saveState();
-        refreshTabKeepingInputs();
-        showToast(`${added} מצרכים נוספו לקניות!`, '🛒');
-        return;
-      }
-      const ingredientRef = t.dataset.buyItem || t.dataset.haveItem || t.dataset.delIngredient;
+      const ingredientRef = t.dataset.buyItem || t.dataset.delIngredient;
       if (ingredientRef) {
         const [mealId, i] = ingredientRef.split(':');
         const meal = getMeal(mealId);
@@ -2709,12 +3037,10 @@
         if (t.dataset.buyItem) {
           addToShopping([name]);
           showToast(`"${name}" נוסף לקניות`, '🛒');
-        } else if (t.dataset.haveItem) {
-          meal.have = isAtHome(meal, name) ? meal.have.filter(x => !sameItem(x, name)) : [...(meal.have || []), name];
         } else {
           items.splice(Number(i), 1);
           meal.ingredients = items.join(', ');
-          meal.have = (meal.have || []).filter(x => !sameItem(x, name));
+          offerUndo(moveToTrash({ type: 'ingredient', mealId, index: Number(i), label: name }), name);
         }
         saveState();
         refreshTabKeepingInputs();
@@ -2751,13 +3077,16 @@
       }
       if (t.dataset.removeTab) {
         const id = t.dataset.removeTab;
-        state.familyProfile.customTabs = state.familyProfile.customTabs.filter(x => x.id !== id);
+        const tabIndex = state.familyProfile.customTabs.findIndex(x => x.id === id);
+        const [removedTab] = state.familyProfile.customTabs.splice(tabIndex, tabIndex < 0 ? 0 : 1);
+        if (!removedTab) return;
+        const undoId = moveToTrash({ type: 'tab', index: tabIndex, label: removedTab.label, tab: removedTab, list: state.customLists[id] || [] });
         delete state.customLists[id];
         if (activeTab === id) activeTab = 'info';
         saveState();
         renderTabsBar();
         renderTabContent();
-        showToast('הלשונית הוסרה', '🗑️');
+        offerUndo(undoId, removedTab.label);
         return;
       }
       if (t.dataset.setLoc) {
@@ -2851,13 +3180,6 @@
         showToast('נשמר', '✅');
         return;
       }
-      if (t.id === 'syncIngredientsBtn') {
-        const added = addToShopping((state.lists.meals || []).flatMap(missingIngredients));
-        saveState();
-        renderTabContent();
-        showToast(added ? `${added} מצרכים נוספו לקניות! 🛒` : 'כל המצרכים כבר ברשימה', '✅');
-        return;
-      }
       if (t.id === 'archiveCurrentWeekBtn') {
         if (!state.lists.meals.length) {
           showToast('אין מנות לשמירה בארכיון', '⚠️');
@@ -2893,7 +3215,25 @@
         }
         return;
       }
+      if (t.dataset.freeTimer) { startFreeTimer(Number(t.dataset.freeTimer)); return; }
+      if (t.dataset.restore) { restoreFromTrash(t.dataset.restore); return; }
+      if (t.id === 'saveMenuBtn') {
+        localStorage.setItem(MENU_KEY, `${currentUid}|${getWeekDate(6)}`);
+        saveState();
+        renderTabContent();
+        window.scrollTo({ top: 0 });
+        showToast('התפריט נשמר', '✅');
+        return;
+      }
+      if (t.id === 'editMenuBtn') { localStorage.removeItem(MENU_KEY); renderTabContent(); return; }
+      if (t.id === 'shareMenuBtn') { shareMenu(); return; }
+      if (t.dataset.shopMove) {
+        shopCategoryEditId = shopCategoryEditId === t.dataset.shopMove ? '' : t.dataset.shopMove;
+        refreshTabKeepingInputs();
+        return;
+      }
       if (t.dataset.startTimer) {
+        prepareSound();
         const id = t.dataset.startTimer;
         const hrs = parseInt($(`th_${id}`)?.value || '0', 10) || 0;
         const mins = parseInt($(`tm_${id}`)?.value || '0', 10) || 0;
@@ -2908,6 +3248,7 @@
         return;
       }
       if (t.dataset.quickTimer) {
+        prepareSound();
         const mins = Number(t.dataset.mins || 10);
         state.timers.push({ id: `t_${Date.now()}`, mealId: t.dataset.quickTimer, title: t.dataset.timerTitle, endTime: Date.now() + mins * 60000 });
         saveState();
@@ -2917,7 +3258,7 @@
       if (t.dataset.stopTimer) {
         state.timers = state.timers.filter(x => x.id !== t.dataset.stopTimer);
         saveState();
-        renderTabContent();
+        if (activeTab === 'meals') refreshTabKeepingInputs();
         return;
       }
       if (t.dataset.clothesFilter) {
@@ -2944,16 +3285,19 @@
         return;
       }
       if (t.dataset.delMusic !== undefined) {
-        state.musicByUser[currentUser].splice(Number(t.dataset.delMusic), 1);
+        const [song] = state.musicByUser[currentUser].splice(Number(t.dataset.delMusic), 1);
+        if (!song) return;
+        const undoId = moveToTrash({ type: 'music', user: currentUser, index: Number(t.dataset.delMusic), label: song.title, item: song });
         saveState();
         renderTabContent();
+        offerUndo(undoId, song.title);
         return;
       }
       if (t.id === 'addGenericItemBtn') {
         const title = $('genericItemInput').value.trim();
         if (!title) return;
         const target = (activeTab in state.lists) ? state.lists[activeTab] : (state.customLists[activeTab] = state.customLists[activeTab] || []);
-        target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser, ...($('chorePersonInput') ? { person: $('chorePersonInput').value } : {}) });
+        target.push({ id: `i_${Date.now()}`, title, done: false, addedBy: currentUser, ...(activeTab === 'shopping' ? { category: guessShopCategory(title) } : {}), ...($('chorePersonInput') ? { person: $('chorePersonInput').value } : {}) });
         saveState();
         renderTabContent();
         return;
@@ -2963,9 +3307,11 @@
         const target = (listKey in state.lists) ? state.lists[listKey] : state.customLists[listKey];
         if (target) {
           const [removed] = target.splice(Number(idx), 1);
+          if (!removed) return;
+          const undoId = moveToTrash({ type: 'list', key: listKey, index: Number(idx), label: removed.title || 'פריט', item: removed });
           saveState();
-          renderTabContent();
-          if (listKey === 'meals') removePhotoIfUnused(removed?.photoId);
+          refreshTabKeepingInputs();
+          offerUndo(undoId, removed.title || 'פריט');
         }
       }
     });
@@ -2981,6 +3327,13 @@
           renderTabContent();
         }
         return;
+      }
+      if (el.dataset.shopCategory) {
+        const item = state.lists.shopping.find(x => String(x.id) === el.dataset.shopCategory);
+        if (item) item.category = el.value;
+        shopCategoryEditId = '';
+        saveState();
+        refreshTabKeepingInputs();
       }
       if (el.dataset.mealPlace) {
         const meal = getMeal(el.dataset.mealPlace);
