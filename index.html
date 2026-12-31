@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>שבת פלוס Shabbat+</title>
-  <link rel="manifest" href="manifest.webmanifest?v=2" />
+  <link rel="manifest" href="manifest.webmanifest?v=3" />
   <link rel="icon" type="image/png" href="icon-192.png?v=2" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
-  <meta name="apple-mobile-web-app-title" content="שבת פלוס" />
+  <meta name="apple-mobile-web-app-title" content="Shabbat+" />
   <meta name="theme-color" content="#14213D" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -610,7 +610,11 @@
           parasha: 'פרשת השבוע',
           timesKey: '',
           manualKey: '',
-          prepHours: ''
+          prepHours: '',
+          hostName: '',
+          hostAddress: '',
+          hostSleep: false,
+          bringing: false
         },
         lists: {
           meals: [],
@@ -621,6 +625,7 @@
         },
         nextWeek: {},        // רשימות שהועתקו לשבוע הבא
         weeklyReminders: {}, // תזכורת שבועית לכל בן בית
+        shopTrip: {},        // מתי ומי היה בקניות השבוע
         trash: [],           // מה שנמחק לאחרונה, להחזרה
         shabbatPlaces: {},   // איפה היינו בכל שבת, לפי תאריך השבת
         customLists: {},
@@ -639,7 +644,7 @@
     let timerInterval = null;
 
     // --- סנכרון ענן ---
-    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'weeklyReminders', 'trash', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
+    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'weeklyReminders', 'shopTrip', 'trash', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
     let cloudReady = false;      // לא כותבים לענן לפני שקראנו ממנו, כדי לא לדרוס נתונים
     let lastSynced = {};
     let unsubscribeCloud = null;
@@ -729,6 +734,7 @@
         lists: { ...base.lists, ...(d.lists || {}) },
         nextWeek: d.nextWeek || {},
         weeklyReminders: d.weeklyReminders || {},
+        shopTrip: d.shopTrip || {},
         trash: d.trash || [],
         shabbatPlaces: d.shabbatPlaces || {},
         customLists: d.customLists || {},
@@ -818,9 +824,9 @@
     function activeTabData() {
       const fp = state.familyProfile;
       if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning, state.shabbatPlaces, state.weeklyReminders]);
-      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping]);
+      if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping, state.shabbatInfo]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
-      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, state.nextWeek, state.shabbatInfo.locationType]);
+      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, state.nextWeek, state.shopTrip, state.shabbatInfo.locationType]);
     }
 
     // ציור מחדש ביוזמת המערכת, בלי למחוק את מה שמקלידים כרגע
@@ -923,7 +929,7 @@
       const home = state.familyProfile.homeLocation || 'ברוכין';
       let found = '';
       if (!loc.isHome) {
-        found = findPlace(loc.address) || (state.shabbatInfo.locationType === 'other' ? findPlace(loc.name) : '');
+        found = findPlace(loc.address) || (['other', 'guest'].includes(state.shabbatInfo.locationType) ? findPlace(loc.name) : '');
       }
       if (found) return { label: found, calc: found };
       return { label: home, calc: findPlace(home) || 'תל אביב' };
@@ -1471,7 +1477,7 @@
       const tabIds = state.familyProfile.customTabs.map(t => t.id);
       Object.keys(state.customLists).forEach(id => { if (!tabIds.includes(id)) delete state.customLists[id]; });
       const where = state.shabbatInfo.locationType;
-      if (where !== 'home' && where !== 'other' && !state.familyProfile.parents.some(p => p.id === where)) state.shabbatInfo.locationType = 'home';
+      if (where !== 'home' && where !== 'other' && where !== 'guest' && !state.familyProfile.parents.some(p => p.id === where)) state.shabbatInfo.locationType = 'home';
       saveState();
     }
 
@@ -1554,6 +1560,9 @@
       if (info.locationType === 'other') {
         return { isHome: false, name: info.otherName || 'מקום אחר', address: info.otherAddress || '' };
       }
+      if (info.locationType === 'guest') {
+        return { isHome: false, isGuest: true, id: 'guest', sleeps: Boolean(info.hostSleep), name: info.hostName || 'מארחים', address: info.hostAddress || '' };
+      }
       const parent = (state.familyProfile.parents || []).find(p => p.id === info.locationType);
       if (parent) return { isHome: false, isParents: true, id: parent.id, name: parent.name, address: parent.address || '' };
       return { isHome: true, name: state.familyProfile.homeLocation || 'בבית', address: '' };
@@ -1579,7 +1588,7 @@
         { id: 'shopping', emoji: '🛒', label: 'קניות', builtin: true },
         { id: 'cleaning', emoji: '🧹', label: 'מטלות בית', builtin: true }
       ];
-      if (loc.isParents) {
+      if (loc.isParents || loc.sleeps) {
         base.push({ id: 'reminders', emoji: '🔔', label: 'תזכורות מיוחדות', builtin: true });
         base.push({ id: 'clothes', emoji: '🧳', label: 'בגדים לשבת', builtin: true });
       }
@@ -1784,6 +1793,12 @@
 
     // --- רעיונות ---
     const MEAL_IDEAS = {
+      bring_main: [
+        ['בקבוק יין', 'יין'], ['עוגה בחושה פרווה', 'קמח, סוכר, ביצים, שמן, מיץ תפוזים'], ['חלות ביתיות', 'קמח, שמרים, סוכר, ביצים, שמן'],
+        ['סלט גדול לשולחן', 'חסה, עגבניות שרי, מלפפונים, לימון, שמן זית'], ['פלטת פירות חתוכים', 'ענבים, תפוזים, תפוחים, אננס'], ['זר פרחים', 'פרחים'],
+        ['מגש פיצוחים ופירות יבשים', 'פיצוחים, תמרים, צימוקים'], ['קוגל', 'אטריות, ביצים, סוכר, שמן'], ['סלטים בקופסאות', 'חצילים, טחינה, לימון, שום'],
+        ['עוגיות פרווה בצנצנת', 'קמח, סוכר, שוקולד מריר, ביצים, שמן']
+      ],
       fri_main: [
         ['מרק עוף עם קניידלך', 'עוף למרק, גזר, קישוא, סלרי, קמח מצה, ביצים'], ['דג חריימה', 'פילה דג, רסק עגבניות, שום, פפריקה, כוסברה'],
         ['עוף בתנור עם תפוחי אדמה', 'כרעיים עוף, תפוחי אדמה, בצל, פפריקה'], ['אסאדו בבישול ארוך', 'אסאדו, בצל, שום, יין אדום'],
@@ -1826,11 +1841,32 @@
       { slot: 'sat', emoji: '☀️', label: 'שבת בבוקר', kinds: [['main', 'מנות'], ['dessert', 'קינוח']] },
       { slot: 'all', emoji: '🥗', label: 'כללי לכל השבת', kinds: [['main', 'חלות, סלטים ועוד']] }
     ];
+    let homeMealsOpen = false;
+    // כשמביאים משהו למארחים, "מה מביאים" ראשון. נשאר גם אחר כך, אם כבר נרשמו שם מנות
+    function getMealSections() {
+      const loc = getActiveLocationDetails();
+      const active = !loc.isHome && state.shabbatInfo.bringing;
+      if (!active && !state.lists.meals.some(m => m.slot === 'bring')) return MEAL_SECTIONS;
+      const bring = { slot: 'bring', emoji: '🎁', label: active ? `מביאים ל${loc.name}` : 'מביאים כשמתארחים', kinds: [['main', 'מה מביאים']] };
+      return active ? [bring, ...MEAL_SECTIONS] : [...MEAL_SECTIONS, bring];
+    }
+
+    function renderMealSections(meals) {
+      const sections = getMealSections();
+      const away = sections[0].slot === 'bring';
+      const used = (sec) => meals.some(m => getMealPlace(m).startsWith(`${sec.slot}_`));
+      const shown = away && !homeMealsOpen ? sections.filter(sec => sec.slot === 'bring' || used(sec)) : sections;
+      const more = shown.length < sections.length
+        ? '<button type="button" data-show-home-meals="1" class="w-full bg-ivory border-2 border-dashed border-honey text-navy text-sm font-extrabold py-3 rounded-2xl cursor-pointer">+ יש גם סעודות שאנחנו מכינים לעצמנו</button>' : '';
+      return shown.map(sec => renderMealSection(sec, meals)).join('') + more;
+    }
+
     const getMealPlace = (m) => {
+      if (m.slot === 'bring') return 'bring_main';
       const slot = ['fri', 'sat'].includes(m.slot) ? m.slot : 'all';
       return `${slot}_${slot !== 'all' && m.kind === 'dessert' ? 'dessert' : 'main'}`;
     };
-    const mealPlaceOptions = (selected) => MEAL_SECTIONS.flatMap(sec => sec.kinds.map(([kind, label]) => {
+    const mealPlaceOptions = (selected) => getMealSections().flatMap(sec => sec.kinds.map(([kind, label]) => {
       const id = `${sec.slot}_${kind}`;
       return `<option value="${id}" ${id === selected ? 'selected' : ''}>${sec.label}${sec.kinds.length > 1 ? ` · ${label}` : ''}</option>`;
     })).join('');
@@ -1864,7 +1900,7 @@
               <h4 class="font-title text-2xl leading-tight font-black break-words ${m.done ? 'line-through text-navy/45' : 'text-navy'}">${escapeHtml(m.title)}</h4>
               ${!isOpen && items.length ? `<p data-meal-items class="text-sm text-navy/75 leading-relaxed mt-1 break-words">${items.map(escapeHtml).join(' · ')}</p>` : ''}
               ${!isOpen && toBuy.length ? `<p class="text-xs font-bold text-burgundy mt-1 break-words">🛒 לקנות: ${toBuy.map(escapeHtml).join(', ')}</p>` : ''}
-              <p class="text-xs text-navy/65 mt-1.5">${cat.emoji} ${cat.label}${who ? ` · ${escapeHtml(who)}` : ''}</p>
+              ${m.slot === 'bring' ? '' : `<p class="text-xs text-navy/65 mt-1.5">${cat.emoji} ${cat.label}${who ? ` · ${escapeHtml(who)}` : ''}</p>`}
             </div>
             ${m.photoId ? `<button type="button" data-view-photo="${id}" title="תמונת המתכון" aria-label="תמונת המתכון" class="shrink-0 w-14 h-14 rounded-xl overflow-hidden border border-honey/60 bg-cream text-xl cursor-pointer">${m.thumb ? `<img src="${escapeHtml(m.thumb)}" alt="" class="w-full h-full object-cover" />` : '📷'}</button>` : ''}
           </div>
@@ -1884,7 +1920,8 @@
     function renderMealSection(sec, meals) {
       return `
         <section data-meal-slot="${sec.slot}" class="glass-card rounded-3xl p-4">
-          <h2 class="font-title text-2xl font-black text-navy mb-3">${sec.emoji} ${sec.label}</h2>
+          <h2 class="font-title text-2xl font-black text-navy mb-3">${sec.emoji} ${escapeHtml(sec.label)}</h2>
+          ${sec.slot === 'bring' ? '<p class="text-xs text-navy/75 -mt-2 mb-3">כדאי לשאול את המארחים אם הארוחה בשרית או חלבית, ואם יש אלרגיות.</p>' : ''}
           <div class="space-y-5">
             ${sec.kinds.map(([kind, label]) => {
               const place = `${sec.slot}_${kind}`;
@@ -1898,7 +1935,7 @@
                     <button type="button" data-ideas="${place}" aria-expanded="${openIdeas === place}" class="text-xs font-extrabold text-navy bg-white border border-honey/60 px-3 py-1.5 rounded-xl cursor-pointer">💡 ${openIdeas === place ? 'סגור רעיונות' : 'רעיונות'}</button>
                   </div>
                   <div class="flex gap-2 mb-2">
-                    <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
+                    <input id="meal_${place}" data-enter-click="mealadd_${place}" type="text" placeholder="${kind === 'dessert' ? 'שם הקינוח' : sec.slot === 'bring' ? 'למשל: סלט, עוגה, יין' : sec.slot === 'all' ? 'למשל: חלות, חומוס, סלט ירקות' : 'שם המנה'}" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2 text-sm" />
                     <button type="button" id="mealadd_${place}" data-add-meal="${place}" data-needs="meal_${place}" class="add-btn text-xs font-extrabold px-4 py-2 rounded-xl">+ הוסף</button>
                   </div>
                   ${ideas.length ? `
@@ -1919,7 +1956,7 @@
       const all = (state.lists.reminders || []).map((item, idx) => ({ item, idx }));
       const here = all.filter(x => !x.item.parentId || x.item.parentId === loc.id);
       const elsewhere = all.filter(x => !here.includes(x));
-      const parentName = (id) => state.familyProfile.parents.find(p => p.id === id)?.name || 'מקום שהוסר';
+      const parentName = (id) => state.familyProfile.parents.find(p => p.id === id)?.name || (id === 'guest' ? 'כשמתארחים' : 'מקום שהוסר');
       const row = ({ item, idx }, suffix = '') => `
         <div class="flex items-center justify-between gap-2 border border-honey/40 border-r-8 rounded-xl px-3.5 py-2.5" style="${tint(getUserColor(item.addedBy))}">
           <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
@@ -1942,7 +1979,7 @@
               const rows = here.filter(x => (x.item.kind || 'other') === id);
               return rows.length ? `<div><h3 class="text-sm font-black text-navy mb-2">${e} ${l}</h3><div class="space-y-2">${rows.map(x => row(x)).join('')}</div></div>` : '';
             }).join('') || '<p class="text-sm text-navy/60 text-center py-4">אין עדיין תזכורות לשבת הזאת</p>'}
-            ${elsewhere.length ? `<div class="pt-3 border-t border-honey/40"><h3 class="text-xs font-black text-navy/70 mb-2">תזכורות להורים אחרים</h3><div class="space-y-2">${elsewhere.map(x => row(x, ` <span class="text-xs text-navy/60">(${escapeHtml(parentName(x.item.parentId))})</span>`)).join('')}</div></div>` : ''}
+            ${elsewhere.length ? `<div class="pt-3 border-t border-honey/40"><h3 class="text-xs font-black text-navy/70 mb-2">תזכורות למקומות אחרים</h3><div class="space-y-2">${elsewhere.map(x => row(x, ` <span class="text-xs text-navy/60">(${escapeHtml(parentName(x.item.parentId))})</span>`)).join('')}</div></div>` : ''}
           </div>
         </div>`;
     }
@@ -1966,9 +2003,9 @@
       const items = [
         ['👨‍👩‍👧‍👦 נכנסים', 'כל בני הבית נכנסים עם אותו מייל ואותה סיסמה, וכל אחד בוחר את השם שלו. בפעם הבאה הכניסה אוטומטית.'],
         ['🎨 צבעים', 'לכל אחד יש צבע, כמו שמופיע ליד השם שלו למעלה. הצבע בצד של כל שורה מראה מי הוסיף אותה.'],
-        ['📍 איפה השבת', 'בוחרים כאן במידע כללי. כשבוחרים שבת אצל ההורים נפתחות גם תזכורות מיוחדות ורשימת בגדים.'],
+        ['📍 איפה השבת', 'בוחרים כאן במידע כללי. אצל ההורים נפתחות גם תזכורות מיוחדות ורשימת בגדים. מתארחים וצריכים להביא משהו? עוברים ישר לארוחות וממלאים מה מביאים.'],
         ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. בסוף לוחצים "שמור" ומקבלים תפריט מסודר.'],
-        ['🛒 קניות', 'הרשימה מסתדרת לבד לפי מחלקות בסופר. מצרך שאין בבית מוסיפים ישר מהמנה, ואפשר להעתיק את הרשימה לשבוע הבא.'],
+        ['🛒 קניות', 'הרשימה מסתדרת לבד לפי מחלקות בסופר. מצרך שאין בבית מוסיפים ישר מהמנה, בסוף לוחצים "הייתי בקניות", ואפשר לרשום גם קניות לשבוע הבא.'],
         ['↩ מחקתם בטעות?', 'החץ הקטן למעלה משמאל מחזיר דברים שנמחקו.'],
         ['🔔 תזכורת שבועית', 'כל אחד בוחר יום ושעה, מוסיף ליומן של הטלפון, ומקבל התראה גם כשהאפליקציה סגורה.'],
         ['⏱️ טיימר', 'העיגול למטה משמאל: טיימר לכל דבר, לא רק לארוחות.'],
@@ -2488,6 +2525,22 @@
       if (box.innerHTML !== html) box.innerHTML = html;
     }
 
+    // שאלות כשלא נמצאים בבית: ישנים שם? צריך להביא משהו?
+    function renderAwayQuestions(info, loc) {
+      const pick = (key, value, text) => `<button type="button" data-away="${key}:${value}" aria-pressed="${Boolean(info[key]) === value}" class="px-4 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${Boolean(info[key]) === value ? 'bg-navy text-white border-navy' : 'bg-white border-honey/60 text-navy'}">${text}</button>`;
+      const row = (key, label) => `<div class="flex items-center justify-between gap-2"><span class="text-sm font-extrabold text-navy">${label}</span><div class="flex gap-2 shrink-0">${pick(key, true, 'כן')}${pick(key, false, 'לא')}</div></div>`;
+      const dishes = state.lists.meals.filter(m => m.slot === 'bring');
+      return `
+        <div class="mt-3 bg-cream border border-honey/50 rounded-2xl p-4 space-y-3">
+          ${loc.isGuest ? row('hostSleep', '🛏️ ישנים שם?') : ''}
+          ${loc.isGuest && info.hostSleep ? '<p class="text-xs text-navy/75">נוספו למעלה הלשוניות "בגדים לשבת" ו"תזכורות מיוחדות".</p>' : ''}
+          ${row('bringing', '🎁 צריך להביא משהו?')}
+          ${info.bringing ? `
+            ${dishes.length ? `<p class="text-sm text-navy break-words">מביאים: <strong>${dishes.map(m => escapeHtml(m.title)).join(', ')}</strong></p>` : ''}
+            <button type="button" data-tab="meals" class="w-full bg-burgundy text-white text-sm font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">🍽️ ${dishes.length ? 'לעדכון מה מביאים' : 'למלא מה מביאים'}</button>` : ''}
+        </div>`;
+    }
+
     function renderWeeklyCard() {
       const w = getWeekly();
       return `
@@ -2539,9 +2592,99 @@
     const getShopCategory = (x) => (SHOP_CATEGORIES.some(([id]) => id === x.category) ? x.category : guessShopCategory(x.title));
     let shopCategoryEditId = '';
 
+    // --- הייתי בקניות ---
+    let tripAsk = false;     // שואלים מה נקנה
+    let boughtOpen = false;
+    const tripDone = () => state.shopTrip.week === getWeekDate(6);
+
+    function finishTrip(boughtAll) {
+      if (boughtAll) state.lists.shopping.forEach(x => { x.done = true; });
+      state.shopTrip = { week: getWeekDate(6), by: currentUser, at: Date.now() };
+      tripAsk = false;
+      saveState();
+      refreshTabKeepingInputs();
+      const left = state.lists.shopping.filter(x => !x.done).length;
+      showToast(left ? `נשמר. ${left} מוצרים עוד לא נקנו` : 'נשמר. הכול נקנה!', '✅');
+    }
+
+    function renderTrip() {
+      const list = state.lists.shopping;
+      const left = list.filter(x => !x.done);
+      const outline = 'bg-white border border-navy/40 text-navy text-sm font-extrabold px-4 py-2.5 rounded-xl cursor-pointer';
+      if (tripDone()) {
+        const at = new Date(state.shopTrip.at);
+        const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+        return `
+          <div id="tripBox" class="mt-5 bg-emerald-50 border border-emerald-700/40 rounded-2xl p-4">
+            <p class="text-base font-black text-emerald-900">✅ הקניות נעשו</p>
+            <p class="text-sm text-navy/80 mt-0.5">${escapeHtml(state.shopTrip.by || '')} · ${at.toLocaleDateString('he-IL', { weekday: 'long' })} בשעה ${time}</p>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              ${left.length ? `<button type="button" data-trip="move" class="${outline}">העבר ${left.length === 1 ? 'מוצר אחד שנשאר' : `${left.length} מוצרים שנשארו`} לשבוע הבא</button>` : ''}
+              <button type="button" data-trip="undo" class="text-navy text-xs font-bold underline px-2 py-2 cursor-pointer">עוד לא הייתי</button>
+            </div>
+          </div>`;
+      }
+      if (!list.length) return '';
+      if (tripAsk && left.length) {
+        return `
+          <div id="tripBox" class="mt-5 bg-honey/20 border-2 border-honey rounded-2xl p-4">
+            <p class="text-base font-black text-navy">מה קניתם?</p>
+            <p class="text-sm text-navy/80 mt-0.5 mb-3">${left.length === 1 ? 'מוצר אחד עוד לא מסומן' : `${left.length} מוצרים עוד לא מסומנים`} ב-✓.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-trip="all" class="bg-navy text-ivory text-sm font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">✓ קניתי הכול</button>
+              <button type="button" data-trip="marked" class="${outline}">רק מה שסימנתי</button>
+              <button type="button" data-trip="cancel" class="text-navy text-xs font-bold px-2 py-2 cursor-pointer">ביטול</button>
+            </div>
+          </div>`;
+      }
+      return `<button type="button" id="tripBox" data-trip="start" class="mt-5 w-full bg-emerald-800 text-white text-base font-extrabold py-3.5 rounded-2xl cursor-pointer">🛍️ הייתי בקניות</button>`;
+    }
+
+    // מוסיף מוצרים לרשימה של שבוע הבא, בלי כפילויות
+    function addToNextWeek(items) {
+      const current = state.nextWeek.shopping || { forWeek: nextShabbatKey(), items: [] };
+      const fresh = [];
+      items.forEach(x => {
+        if ([...current.items, ...fresh].some(y => sameItem(y.title, x.title))) return;
+        fresh.push({ title: x.title, category: getShopCategory(x), addedBy: x.addedBy || currentUser });
+      });
+      if (current.items.length + fresh.length) state.nextWeek.shopping = { ...current, items: [...current.items, ...fresh] };
+      return fresh.length;
+    }
+
+    function renderNextShopping() {
+      const copy = state.nextWeek.shopping;
+      const date = hebrewDate(parseDay(copy?.forWeek || nextShabbatKey()));
+      return `
+        <div id="nextShopBox" class="mt-4 bg-cream border border-honey/60 rounded-2xl p-4">
+          <h3 class="text-base font-black text-navy">🗓️ קניות לשבוע הבא</h3>
+          <p class="text-xs text-navy/75 mb-3">לשבת ${date}. ביום ראשון הן יופיעו ברשימה הרגילה.</p>
+          <div class="flex gap-2">
+            <input id="nextShopInput" data-enter-click="addNextShopBtn" type="text" placeholder="מה לקנות בשבוע הבא?" class="flex-1 min-w-0 rounded-xl border border-honey/60 bg-white px-3.5 py-2.5 text-sm" />
+            <button type="button" id="addNextShopBtn" data-needs="nextShopInput" class="add-btn text-xs font-extrabold px-4 py-2.5 rounded-xl">+ הוסף</button>
+          </div>
+          ${copy?.items.length ? `
+            <ul class="flex flex-wrap gap-2 mt-3">
+              ${copy.items.map((x, i) => `<li class="flex items-center gap-1 bg-white border border-honey/60 rounded-xl pr-3 pl-1 py-1 text-sm font-bold text-navy"><span class="break-words min-w-0">${escapeHtml(x.title)}</span><button type="button" data-del-next="${i}" aria-label="הסר ${escapeHtml(x.title)}" class="text-burgundy text-xs font-black px-2 py-1 cursor-pointer">✕</button></li>`).join('')}
+            </ul>` : ''}
+          <div class="flex flex-wrap gap-2 mt-3">
+            ${state.lists.shopping.length ? '<button type="button" data-copy-next="shopping" class="bg-white border border-navy/40 text-navy text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">📋 העתק לשם את כל הרשימה של השבוע</button>' : ''}
+            ${copy?.items.length ? '<button type="button" data-cancel-next="shopping" class="text-burgundy text-xs font-extrabold px-2 py-2 cursor-pointer">נקה</button>' : ''}
+          </div>
+        </div>`;
+    }
+
     function renderShoppingGroups() {
-      const all = state.lists.shopping.map((item, idx) => ({ item, idx }));
-      if (!all.length) return '<p class="text-sm text-navy/60 text-center py-6">הרשימה ריקה כרגע</p>';
+      const every = state.lists.shopping.map((item, idx) => ({ item, idx }));
+      const finished = tripDone();
+      const bought = finished ? every.filter(x => x.item.done) : [];
+      const all = finished ? every.filter(x => !x.item.done) : every;
+      if (!every.length) return '<p class="text-sm text-navy/60 text-center py-6">הרשימה ריקה כרגע</p>';
+      const boughtHtml = bought.length ? `
+        <section id="boughtBox">
+          <button type="button" data-bought-toggle="1" aria-expanded="${boughtOpen}" class="text-sm font-extrabold text-emerald-900 py-1 cursor-pointer">✓ נקנו (${bought.length}) ${boughtOpen ? '▲' : '▼'}</button>
+          ${boughtOpen ? `<ul class="mt-1 space-y-1">${bought.map(({ item, idx }) => `<li><label class="flex items-center gap-2.5 px-3 py-1.5 cursor-pointer"><input type="checkbox" data-toggle-item="shopping:${idx}" checked class="w-5 h-5 accent-navy shrink-0" /><span class="text-sm text-navy/70 line-through break-words min-w-0">${escapeHtml(item.title)}</span></label></li>`).join('')}</ul>` : ''}
+        </section>` : '';
       return SHOP_CATEGORIES.map(([cat, emoji, label]) => {
         const rows = all.filter(x => getShopCategory(x.item) === cat).sort((a, b) => Number(a.item.done) - Number(b.item.done));
         if (!rows.length) return '';
@@ -2567,7 +2710,7 @@
                 </div>`).join('')}
             </div>
           </section>`;
-      }).join('');
+      }).join('') + boughtHtml;
     }
 
     // --- תפריט מסודר אחרי ששומרים ---
@@ -2576,7 +2719,7 @@
     const menuTitle = () => (state.shabbatInfo.parasha && state.shabbatInfo.parasha !== 'פרשת השבוע' ? `תפריט שבת ${state.shabbatInfo.parasha}` : 'תפריט שבת');
 
     function menuGroups() {
-      return MEAL_SECTIONS.map(sec => ({
+      return getMealSections().map(sec => ({
         ...sec,
         parts: sec.kinds.map(([kind, label]) => ({ label, meals: state.lists.meals.filter(m => getMealPlace(m) === `${sec.slot}_${kind}`) })).filter(x => x.meals.length)
       })).filter(sec => sec.parts.length);
@@ -2604,7 +2747,7 @@
             <div class="grid ${menuGroups().length > 1 ? 'sm:grid-cols-2 md:grid-cols-3' : ''} gap-6 mt-6">
               ${menuGroups().map(sec => `
                 <section>
-                  <h3 class="font-title text-xl font-black text-burgundy border-b border-honey/60 pb-1.5 mb-3">${sec.emoji} ${sec.label}</h3>
+                  <h3 class="font-title text-xl font-black text-burgundy border-b border-honey/60 pb-1.5 mb-3">${sec.emoji} ${escapeHtml(sec.label)}</h3>
                   ${sec.parts.map(part => `
                     <div class="mb-4">
                       ${sec.kinds.length > 1 ? `<p class="text-xs font-extrabold text-navy/70 mb-1">${part.label}</p>` : ''}
@@ -3041,6 +3184,7 @@
                 ${(state.familyProfile.parents || []).map(p => `
                   <button type="button" data-set-loc="${escapeHtml(p.id)}" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === p.id ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">👨‍👩‍👧 ${escapeHtml(p.name)}</button>
                 `).join('')}
+                <button type="button" data-set-loc="guest" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === 'guest' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">🍷 מתארחים אצל אנשים</button>
                 <button type="button" data-set-loc="other" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${info.locationType === 'other' ? 'bg-navy text-ivory border-navy' : 'bg-cream border-honey/60 text-navy'}">🗺️ מקום אחר</button>
               </div>
 
@@ -3059,6 +3203,9 @@
                 </div>
               ` : `
                 <div class="bg-cream border border-honey/50 rounded-2xl p-4 space-y-2.5">
+                  ${loc.isGuest ? `
+                    <input id="hostNameInput" type="text" value="${escapeHtml(info.hostName || '')}" placeholder="אצל מי מתארחים? (למשל: משפחת לוי)" class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
+                  ` : ''}
                   ${info.locationType === 'other' ? `
                     <input id="otherLocNameInput" type="text" value="${escapeHtml(info.otherName || '')}" placeholder="שם המקום (למשל: צימר בצפון)" class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
                   ` : ''}
@@ -3066,6 +3213,7 @@
                   <input id="activeLocAddressInput" type="text" value="${escapeHtml(loc.address || '')}" placeholder="הזינו כתובת ל-Waze..." class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-xs" />
                   ${loc.address ? `<a href="${getWazeUrl(loc.address)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-[#33CCFF]/25 text-[#005f87] border border-[#33CCFF]/70 font-extrabold text-xs px-4 py-2 rounded-xl">🚗 נווט ב-Waze ↗</a>` : ''}
                 </div>
+                ${renderAwayQuestions(info, loc)}
               `}
             </div>
 
@@ -3092,7 +3240,7 @@
 
         container.innerHTML = `
           <div class="space-y-4">
-            ${MEAL_SECTIONS.map(sec => renderMealSection(sec, meals)).join('')}
+            ${renderMealSections(meals)}
 
             ${toBuy.length ? `
               <div id="toBuyBox" class="glass-card rounded-3xl p-4">
@@ -3324,7 +3472,7 @@
               `;
             }).join('') || '<p class="text-sm text-navy/50 text-center py-6">הרשימה ריקה כרגע</p>'}
           </div>
-          ${activeTab === 'shopping' ? renderCopyNextWeek('shopping') : ''}
+          ${activeTab === 'shopping' ? renderTrip() + renderNextShopping() : ''}
         </div>
       `;
     }
@@ -3516,6 +3664,25 @@
         refreshShabbatTimes();
         return;
       }
+      if (t.dataset.away) {
+        const [key, value] = t.dataset.away.split(':');
+        state.shabbatInfo[key] = value === 'true';
+        saveState();
+        renderTabsBar();
+        if (key === 'bringing' && value === 'true') {
+          // ממשיכים ישר לארוחות, למלא מה מביאים
+          activeTab = 'meals';
+          localStorage.removeItem(MENU_KEY);
+          renderTabsBar();
+          renderTabContent();
+          window.scrollTo({ top: 0 });
+          $('meal_bring_main')?.focus({ preventScroll: true });
+        } else {
+          refreshTabKeepingInputs();
+        }
+        return;
+      }
+      if (t.dataset.showHomeMeals) { homeMealsOpen = true; refreshTabKeepingInputs(); return; }
       if (t.dataset.setGuests !== undefined) {
         state.shabbatInfo.hasGuests = t.dataset.setGuests === 'true';
         saveState();
@@ -3570,10 +3737,54 @@
       }
       if (t.dataset.copyNext) {
         const kind = t.dataset.copyNext;
+        if (kind === 'shopping') {
+          const added = addToNextWeek(state.lists.shopping);
+          saveState();
+          refreshTabKeepingInputs();
+          showToast(added ? `${added} מוצרים נוספו לשבוע הבא` : 'הכול כבר נמצא ברשימה של שבוע הבא', '🗓️');
+          return;
+        }
         state.nextWeek[kind] = { forWeek: nextShabbatKey(), items: state.lists[kind].map(({ id, done, ...rest }) => rest) };
         saveState();
         refreshTabKeepingInputs();
         showToast('הרשימה תופיע שוב בשבוע הבא', '📋');
+        return;
+      }
+      if (t.dataset.trip) {
+        const action = t.dataset.trip;
+        if (action === 'start' && state.lists.shopping.some(x => !x.done)) tripAsk = true;
+        else if (action === 'start') { finishTrip(false); return; }
+        else if (action === 'all' || action === 'marked') { finishTrip(action === 'all'); return; }
+        else if (action === 'cancel') tripAsk = false;
+        else if (action === 'undo') { state.shopTrip = {}; saveState(); }
+        else if (action === 'move') {
+          const left = state.lists.shopping.filter(x => !x.done);
+          addToNextWeek(left);
+          state.lists.shopping = state.lists.shopping.filter(x => x.done);
+          saveState();
+          showToast('עבר לרשימה של שבוע הבא', '🗓️');
+        }
+        refreshTabKeepingInputs();
+        return;
+      }
+      if (t.dataset.boughtToggle) { boughtOpen = !boughtOpen; refreshTabKeepingInputs(); return; }
+      if (t.id === 'addNextShopBtn') {
+        const input = $('nextShopInput');
+        const titles = splitIngredients(input.value);
+        if (!titles.length) return;
+        const added = addToNextWeek(titles.map(title => ({ title })));
+        input.value = '';
+        saveState();
+        refreshTabKeepingInputs();
+        if (!added) showToast('זה כבר ברשימה של שבוע הבא', '🗓️');
+        return;
+      }
+      if (t.dataset.delNext) {
+        const copy = state.nextWeek.shopping;
+        copy?.items.splice(Number(t.dataset.delNext), 1);
+        if (copy && !copy.items.length) delete state.nextWeek.shopping;
+        saveState();
+        refreshTabKeepingInputs();
         return;
       }
       if (t.dataset.cancelNext) {
@@ -3775,18 +3986,21 @@
       if (el.id === 'candleTimeInput') { state.shabbatInfo.candleTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); renderPrepBox(); }
       if (el.id === 'havdalahTimeInput') { state.shabbatInfo.havdalahTime = el.value; state.shabbatInfo.manualKey = getTimesKey(); saveState(); }
       if (el.id === 'guestsNoteInput') { state.shabbatInfo.guestsNote = el.value; saveState(); }
-      if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; saveState(); renderHeaderLocation(); refreshShabbatTimes(); }
+      if (el.id === 'otherLocNameInput') { state.shabbatInfo.otherName = el.value; saveState(); renderHeaderLocation(); setTimeout(refreshShabbatTimes, 250); }
+      if (el.id === 'hostNameInput') { state.shabbatInfo.hostName = el.value.trim(); recordShabbatPlace(); saveState(); renderHeaderLocation(); setTimeout(refreshShabbatTimes, 250); }
       if (el.id === 'activeLocAddressInput') {
         if (state.shabbatInfo.locationType === 'other') {
           state.shabbatInfo.otherAddress = el.value.trim();
+        } else if (state.shabbatInfo.locationType === 'guest') {
+          state.shabbatInfo.hostAddress = el.value.trim();
         } else {
           const p = (state.familyProfile.parents || []).find(x => x.id === state.shabbatInfo.locationType);
           if (p) p.address = el.value.trim();
         }
         saveState();
         renderHeaderLocation();
-        renderTabContent();
-        refreshShabbatTimes();
+        // רגע אחרי, כדי שלחיצה על כפתור מיד אחרי ההקלדה לא תלך לאיבוד
+        setTimeout(() => { if (activeTab === 'info') refreshTabKeepingInputs(); refreshShabbatTimes(); }, 250);
       }
     });
   </script>
