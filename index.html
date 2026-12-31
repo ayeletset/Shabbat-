@@ -318,6 +318,7 @@
           <button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="תפריט והגדרות" title="תפריט והגדרות" class="w-9 h-9 rounded-xl bg-cream hover:bg-honey/20 border border-honey/60 text-base cursor-pointer">⚙️</button>
           <div id="menuPanel" class="hidden absolute z-20 left-0 top-11 w-52 bg-ivory border border-honey/60 rounded-2xl shadow-xl p-2 space-y-1 text-right">
             <button id="editProfileBtn" type="button" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">⚙️ הגדרות המשפחה</button>
+            <button type="button" data-open-weekly="1" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">🔔 תזכורת שבועית</button>
             <button id="switchUserBtn" type="button" class="w-full text-right hover:bg-honey/20 text-navy text-sm font-bold px-3 py-2.5 rounded-xl cursor-pointer">👥 החלף משתמש</button>
             <div class="flex items-center justify-between px-3 py-1.5">
               <span class="text-sm font-bold text-navy">גודל כתב</span>
@@ -344,6 +345,7 @@
 
     <!-- Main Content -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 pt-5 pb-24">
+      <div id="weeklyBanner" class="hidden"></div>
       <div id="tabContent" class="animate-pop"></div>
     </main>
   </div>
@@ -383,9 +385,54 @@
         <button type="button" data-free-timer="60" class="flex-1 bg-cream border border-honey/60 text-navy text-xs font-bold py-2 rounded-xl cursor-pointer">שעה</button>
       </div>
       <div id="timerList" class="space-y-1.5 mt-3"></div>
-      <p class="text-[0.6875rem] text-navy/70 mt-2">הטיימר מצלצל כשהאפליקציה פתוחה.</p>
+      <button type="button" id="soundTest" class="mt-3 w-full bg-white border border-navy/40 text-navy text-xs font-extrabold py-2 rounded-xl cursor-pointer">🔊 בדיקת צליל</button>
+      <p class="text-xs text-navy/75 mt-2 leading-relaxed">לא שומעים? הגבירו את עוצמת המדיה בטלפון. השאירו את האפליקציה פתוחה: המסך יישאר דלוק עד הצלצול.</p>
     </div>
     <button type="button" id="timerBtn" aria-haspopup="true" aria-expanded="false" aria-label="טיימר" title="טיימר" class="h-11 min-w-[2.75rem] px-3 rounded-full bg-navy text-ivory border-2 border-honey shadow-lg text-sm font-black cursor-pointer">⏱️</button>
+  </div>
+
+  <!-- הטיימר מצלצל -->
+  <div id="alarmModal" class="hidden fixed inset-0 z-50 bg-navy/70 flex items-center justify-center p-4">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle" class="bg-ivory rounded-3xl p-6 w-full max-w-sm text-center">
+      <p class="text-5xl mb-2" aria-hidden="true">⏰</p>
+      <h2 id="alarmTitle" class="font-title text-2xl font-black text-navy break-words"></h2>
+      <p id="alarmNote" class="text-sm text-navy/80 mt-1"></p>
+      <button type="button" id="alarmStop" class="mt-5 w-full bg-burgundy text-white text-base font-extrabold px-4 py-3.5 rounded-xl cursor-pointer">עצור צלצול</button>
+    </div>
+  </div>
+
+  <!-- תזכורת שבועית -->
+  <div id="weeklyModal" class="hidden fixed inset-0 z-40 bg-navy/60 flex items-center justify-center p-3">
+    <div role="dialog" aria-modal="true" aria-labelledby="weeklyTitle" class="bg-ivory rounded-3xl p-5 w-full max-w-md max-h-[94vh] overflow-y-auto">
+      <h2 id="weeklyTitle" class="font-title text-2xl font-black text-navy">🔔 מתי להזכיר לך?</h2>
+      <p class="text-sm text-navy/80 mt-1 mb-4">כל אחד במשפחה בוחר יום ושעה משלו.</p>
+      <div class="flex gap-2 mb-4">
+        <label class="flex-1 text-xs font-extrabold text-navy">יום
+          <select id="weeklyDay" class="block w-full mt-1 rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold">
+            <option value="0">ראשון</option><option value="1">שני</option><option value="2">שלישי</option><option value="3">רביעי</option><option value="4">חמישי</option><option value="5">שישי</option><option value="6">מוצאי שבת</option>
+          </select>
+        </label>
+        <label class="flex-1 text-xs font-extrabold text-navy">שעה
+          <input id="weeklyTime" type="time" class="block w-full mt-1 rounded-xl border border-honey/60 bg-white px-3 py-2.5 text-sm font-bold" />
+        </label>
+      </div>
+      <p class="text-xs font-extrabold text-navy mb-1.5">על מה להזכיר?</p>
+      <div id="weeklyTopics" class="space-y-1.5 mb-4"></div>
+      <button type="button" id="weeklySave" class="w-full bg-navy text-ivory text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">שמור</button>
+      <div id="weeklyCalendar" class="hidden mt-4 bg-cream border border-honey/60 rounded-2xl p-4">
+        <p class="text-sm font-black text-navy">עוד צעד אחד: התראה בטלפון</p>
+        <p class="text-xs text-navy/80 mt-1 mb-3 leading-relaxed">מוסיפים את התזכורת ליומן, והיומן יקפיץ הודעה כל שבוע גם כשהאפליקציה סגורה, עם קישור לכאן.</p>
+        <div class="space-y-2">
+          <a id="weeklyGoogle" href="#" target="_blank" rel="noopener" class="block text-center bg-white border border-navy/40 text-navy text-sm font-extrabold px-4 py-2.5 rounded-xl">📅 הוסף ל-Google Calendar</a>
+          <button type="button" id="weeklyIcs" class="w-full bg-white border border-navy/40 text-navy text-sm font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">📅 הוסף ליומן של אייפון או יומן אחר</button>
+        </div>
+        <p class="text-xs text-navy/80 mt-3 leading-relaxed">ב-Google לוחצים "שמירה" בדף שנפתח. ההתראה מגיעה לפי הגדרות היומן שלכם, בדרך כלל כ-30 דקות לפני. שיניתם יום או שעה? מחקו את התזכורת הישנה מהיומן והוסיפו שוב.</p>
+      </div>
+      <div class="flex justify-between mt-3">
+        <button type="button" id="weeklyDelete" class="hidden text-burgundy text-xs font-extrabold px-3 py-2 cursor-pointer">בטל תזכורת</button>
+        <button type="button" id="weeklyClose" class="mr-auto text-navy text-xs font-extrabold px-3 py-2 cursor-pointer">סגור</button>
+      </div>
+    </div>
   </div>
 
   <!-- הסבר בכניסה הראשונה -->
@@ -550,6 +597,7 @@
           reminders: []
         },
         nextWeek: {},        // רשימות שהועתקו לשבוע הבא
+        weeklyReminders: {}, // תזכורת שבועית לכל בן בית
         trash: [],           // מה שנמחק לאחרונה, להחזרה
         shabbatPlaces: {},   // איפה היינו בכל שבת, לפי תאריך השבת
         customLists: {},
@@ -568,7 +616,7 @@
     let timerInterval = null;
 
     // --- סנכרון ענן ---
-    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'trash', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
+    const SYNC_PATHS = ['familyProfile', 'shabbatInfo', 'lists.meals', 'lists.shopping', 'lists.cleaning', 'lists.clothes', 'lists.reminders', 'nextWeek', 'weeklyReminders', 'trash', 'shabbatPlaces', 'customLists', 'archiveWeeks', 'musicByUser', 'timers'];
     let cloudReady = false;      // לא כותבים לענן לפני שקראנו ממנו, כדי לא לדרוס נתונים
     let lastSynced = {};
     let unsubscribeCloud = null;
@@ -657,6 +705,7 @@
         shabbatInfo: { ...base.shabbatInfo, ...(d.shabbatInfo || {}) },
         lists: { ...base.lists, ...(d.lists || {}) },
         nextWeek: d.nextWeek || {},
+        weeklyReminders: d.weeklyReminders || {},
         trash: d.trash || [],
         shabbatPlaces: d.shabbatPlaces || {},
         customLists: d.customLists || {},
@@ -744,7 +793,7 @@
     // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
     function activeTabData() {
       const fp = state.familyProfile;
-      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning, state.shabbatPlaces]);
+      if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning, state.shabbatPlaces, state.weeklyReminders]);
       if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
       return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, state.nextWeek, state.shabbatInfo.locationType]);
@@ -1516,6 +1565,7 @@
 
     document.addEventListener('visibilitychange', () => {
       sendPresence(!document.hidden);
+      if (currentUser) checkTimers();
       if (!document.hidden) weeklyTick();
     });
     window.addEventListener('pagehide', () => sendPresence(false));
@@ -1584,6 +1634,7 @@
 
     let tickWeek = '';
     function weeklyTick() {
+      if (currentUser) renderWeeklyBanner();
       if (!cloudReady || !currentUser || setupBackup) return;
       const before = activeTabData();
       const placed = recordShabbatPlace();
@@ -1679,7 +1730,7 @@
     function renderMealCard(m, idx) {
       const id = escapeHtml(m.id);
       const isOpen = openMeals.has(String(m.id));
-      const activeTimer = (state.timers || []).find(t => t.mealId === m.id);
+      const activeTimer = runningTimers().find(t => t.mealId === m.id);
       const cat = MEAL_CATEGORIES.find(c => c.id === getMealCategory(m));
       const who = state.familyProfile.roles?.[cat.role] || '';
       const small = 'bg-cream border border-honey/60 font-bold px-2 py-1 rounded-lg cursor-pointer';
@@ -1806,6 +1857,7 @@
         ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. בסוף לוחצים "שמור" ומקבלים תפריט מסודר.'],
         ['🛒 קניות', 'הרשימה מסתדרת לבד לפי מחלקות בסופר. מצרך שאין בבית מוסיפים ישר מהמנה, ואפשר להעתיק את הרשימה לשבוע הבא.'],
         ['↩ מחקתם בטעות?', 'החץ הקטן למעלה משמאל מחזיר דברים שנמחקו.'],
+        ['🔔 תזכורת שבועית', 'כל אחד בוחר יום ושעה, מוסיף ליומן של הטלפון, ומקבל התראה גם כשהאפליקציה סגורה.'],
         ['⏱️ טיימר', 'העיגול למטה משמאל: טיימר לכל דבר, לא רק לארוחות.'],
         ['🧹 מטלות בית', 'מטלות מוצעות לפי התפקידים שהגדרתם, כולל שואב שוטף אם יש.'],
         ['⚙️ הגדרות', 'בגלגל השיניים למעלה משמאל: בני הבית, הורים, תפקידים, גודל כתב והחלפת משתמש.'],
@@ -2046,30 +2098,106 @@
     }
 
     // --- טיימר כללי ---
-    let audioCtx = null;
-    // הדפדפן מרשה צליל רק אחרי לחיצה, לכן מכינים אותו בזמן ההפעלה
+    // יוצר קובץ צליל בזיכרון. נגן רגיל אמין יותר מצליל סינתטי, גם באייפון במצב שקט
+    function makeWav(seconds, sampleAt) {
+      const rate = 11025;
+      const count = Math.floor(seconds * rate);
+      const view = new DataView(new ArrayBuffer(44 + count * 2));
+      const text = (pos, str) => [...str].forEach((c, i) => view.setUint8(pos + i, c.charCodeAt(0)));
+      text(0, 'RIFF'); view.setUint32(4, 36 + count * 2, true); text(8, 'WAVEfmt ');
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      text(36, 'data'); view.setUint32(40, count * 2, true);
+      for (let i = 0; i < count; i++) view.setInt16(44 + i * 2, Math.round(32000 * sampleAt(i / rate)), true);
+      return URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
+    }
+    let alarmUrl = '';
+    let silenceUrl = '';
+    let player = null;
+    let ringing = false;
+    let ringTimeout = null;
+    let wakeLock = null;
+
+    function getPlayer() {
+      if (!player) {
+        // ארבעה צפצופים ואז הפסקה
+        alarmUrl = makeWav(2, (t) => {
+          const part = t % 0.25;
+          if (t >= 1 || part > 0.17) return 0;
+          const f = Math.floor(t / 0.25) % 2 ? 1175 : 880;
+          const wave = Math.sin(2 * Math.PI * f * t) + 0.4 * Math.sin(6 * Math.PI * f * t);
+          return 0.7 * wave * Math.min(1, part / 0.01, (0.17 - part) / 0.01);
+        });
+        silenceUrl = makeWav(10, () => 0);
+        player = new Audio();
+        player.loop = true;
+      }
+      return player;
+    }
+
+    // הדפדפן מרשה צליל רק אחרי לחיצה: מפעילים שקט בזמן הלחיצה, ומחליפים לצלצול כשהזמן נגמר
     function prepareSound() {
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        audioCtx.resume();
-      } catch (e) {}
+      const p = getPlayer();
+      if (ringing || (!p.paused && p.src === silenceUrl)) return;
+      p.src = silenceUrl;
+      p.play().catch(e => console.warn('Sound not ready:', e));
     }
-    function playBell() {
-      if (!audioCtx) return;
-      try {
-        for (let i = 0; i < 6; i++) {
-          const start = audioCtx.currentTime + i * 0.5;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.frequency.value = i % 2 ? 660 : 880;
-          gain.gain.setValueAtTime(0.25, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 0.42);
-        }
-      } catch (e) {}
+
+    function stopSound() {
+      clearTimeout(ringTimeout);
+      ringing = false;
+      if (!player) return;
+      player.pause();
+      if (runningTimers().length) prepareSound();
     }
+
+    function ring(title, note = '') {
+      const p = getPlayer();
+      ringing = true;
+      $('alarmTitle').textContent = title;
+      $('alarmNote').textContent = note;
+      $('alarmStop').textContent = 'עצור צלצול';
+      $('alarmModal').classList.remove('hidden');
+      $('alarmStop').focus();
+      p.src = alarmUrl;
+      p.play().catch((e) => {
+        console.warn('Alarm blocked:', e);
+        $('alarmNote').textContent = 'הדפדפן חסם את הצליל במכשיר הזה.';
+        $('alarmStop').textContent = 'הבנתי';
+      });
+      if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400, 200, 400]);
+      clearTimeout(ringTimeout);
+      ringTimeout = setTimeout(stopSound, 120000); // מפסיק לבד אחרי שתי דקות, ההודעה נשארת
+    }
+
+    $('alarmStop').addEventListener('click', () => {
+      stopSound();
+      $('alarmModal').classList.add('hidden');
+    });
+    $('soundTest').addEventListener('click', () => ring('בדיקת צליל', 'אם אתם שומעים צפצופים, הטיימר יצלצל.'));
+
+    const runningTimers = () => state.timers.filter(t => t.endTime > Date.now());
+
+    // כל עוד יש טיימר: המסך נשאר דלוק
+    async function updateWakeLock() {
+      const need = runningTimers().length > 0 && !document.hidden && Boolean(currentUser);
+      if (!need) {
+        if (wakeLock?.release) wakeLock.release().catch(() => {});
+        wakeLock = null;
+        return;
+      }
+      if (wakeLock || !navigator.wakeLock) return;
+      try {
+        wakeLock = 'pending';
+        const lock = await navigator.wakeLock.request('screen');
+        wakeLock = lock;
+        lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+      } catch (e) {
+        wakeLock = null;
+      }
+    }
+    // אחרי רענון של הדף: הלחיצה הראשונה מכינה מחדש את הצליל
+    document.addEventListener('click', () => { if (!ringing && runningTimers().length) prepareSound(); }, true);
 
     function startFreeTimer(mins) {
       if (mins <= 0) return;
@@ -2081,7 +2209,7 @@
     }
 
     function renderTimers() {
-      const timers = [...state.timers].sort((a, b) => a.endTime - b.endTime);
+      const timers = runningTimers().sort((a, b) => a.endTime - b.endTime);
       $('timerBtn').innerHTML = timers.length ? `⏱️ <span data-timer-clock="${escapeHtml(timers[0].id)}">${formatRemaining(timers[0].endTime)}</span>${timers.length > 1 ? ` +${timers.length - 1}` : ''}` : '⏱️';
       $('timerList').innerHTML = timers.map(t => `
         <div class="flex items-center gap-2 bg-white border border-honey/40 rounded-xl px-3 py-2 text-xs">
@@ -2112,6 +2240,152 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ['trash', 'timer'].forEach(name => togglePanel(name, false)); });
     $('freeTimerStart').addEventListener('click', () => startFreeTimer((Number($('freeTimerHours').value) || 0) * 60 + (Number($('freeTimerMins').value) || 0)));
+
+    // --- תזכורת שבועית ---
+    const WEEK_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'מוצאי שבת'];
+    const dayText = (d) => (Number(d) === 6 ? 'במוצאי שבת' : `ביום ${WEEK_DAYS[d]}`);
+    const WEEKLY_TOPICS = [
+      ['shopping', '🛒', 'למלא את רשימת הקניות וללכת לקניות'],
+      ['meals', '🍽️', 'להחליט אילו ארוחות מכינים לשבת'],
+      ['cleaning', '🧹', 'לחלק את מטלות הבית'],
+      ['place', '📍', 'לעדכן איפה אנחנו בשבת']
+    ];
+    const getWeekly = () => state.weeklyReminders[currentUser] || null;
+    let weeklyTopics = [];
+
+    function renderWeeklyTopics() {
+      $('weeklyTopics').innerHTML = WEEKLY_TOPICS.map(([id, emoji, label]) => `
+        <label class="flex items-center gap-2.5 bg-white border border-honey/50 rounded-xl px-3 py-2.5 text-sm font-bold text-navy cursor-pointer">
+          <input type="checkbox" data-weekly-topic="${id}" ${weeklyTopics.includes(id) ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" /> ${emoji} ${label}
+        </label>`).join('');
+    }
+
+    function openWeekly() {
+      const cur = getWeekly();
+      $('weeklyDay').value = String(cur?.day ?? 3);
+      $('weeklyTime').value = cur?.time || '20:00';
+      weeklyTopics = [...(cur?.topics || ['shopping', 'meals'])];
+      renderWeeklyTopics();
+      showWeeklyCalendar(cur);
+      $('weeklyModal').classList.remove('hidden');
+    }
+
+    function showWeeklyCalendar(cur) {
+      $('weeklyCalendar').classList.toggle('hidden', !cur);
+      $('weeklyDelete').classList.toggle('hidden', !cur);
+      if (cur) $('weeklyGoogle').href = googleCalendarUrl(cur);
+    }
+
+    const appUrl = () => `${location.origin}${location.pathname}`;
+    const weeklySummary = (w) => (w.topics.includes('shopping') ? 'שבת פלוס: קניות והכנות לשבת' : 'שבת פלוס: הכנות לשבת');
+    const weeklyBody = (w) => [...WEEKLY_TOPICS.filter(([id]) => w.topics.includes(id)).map(([, e, l]) => `${e} ${l}`), '', appUrl()].join('\n');
+
+    // הפעם הקרובה שבה היום והשעה מגיעים, בפורמט של יומנים
+    function weeklyDates(w) {
+      const [h, m] = w.time.split(':').map(Number);
+      const start = new Date();
+      start.setDate(start.getDate() + ((w.day - start.getDay() + 7) % 7));
+      start.setHours(h, m, 0, 0);
+      if (start <= new Date()) start.setDate(start.getDate() + 7);
+      const end = new Date(start.getTime() + 15 * 60000);
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmt = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      return { start: fmt(start), end: fmt(end), rule: `FREQ=WEEKLY;BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][w.day]}` };
+    }
+
+    function googleCalendarUrl(w) {
+      const d = weeklyDates(w);
+      return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: weeklySummary(w), details: weeklyBody(w), dates: `${d.start}/${d.end}`, ctz: 'Asia/Jerusalem', recur: `RRULE:${d.rule}` })}`;
+    }
+
+    function weeklyIcs(w) {
+      const d = weeklyDates(w);
+      const esc = (t) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+      // שורות ארוכות חייבות להישבר לפי תקן היומן
+      const fold = (line) => { const c = [...line]; const out = []; while (c.length) out.push(c.splice(0, 30).join('')); return out.join('\r\n '); };
+      return [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shabbat Plus//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+        'BEGIN:VEVENT', `UID:shabbat-plus-${deviceId}-${Date.now()}@shabbat-plus`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+        `DTSTART:${d.start}`, `DTEND:${d.end}`, `RRULE:${d.rule}`, `SUMMARY:${esc(weeklySummary(w))}`, `DESCRIPTION:${esc(weeklyBody(w))}`, `URL:${appUrl()}`,
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(weeklySummary(w))}`, 'TRIGGER:PT0M', 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR', ''
+      ].map(fold).join('\r\n');
+    }
+
+    $('weeklySave').addEventListener('click', () => {
+      const topics = WEEKLY_TOPICS.map(([id]) => id).filter(id => weeklyTopics.includes(id));
+      const time = $('weeklyTime').value;
+      if (!time || !topics.length) {
+        showToast(!time ? 'בחרו שעה' : 'בחרו לפחות נושא אחד', '⚠️');
+        return;
+      }
+      state.weeklyReminders[currentUser] = { day: Number($('weeklyDay').value), time, topics };
+      saveState();
+      showWeeklyCalendar(getWeekly());
+      $('weeklyCalendar').scrollIntoView({ block: 'nearest' });
+      renderWeeklyBanner();
+      if (activeTab === 'info') refreshTabKeepingInputs();
+      showToast('התזכורת נשמרה', '🔔');
+    });
+    // שינוי שעוד לא נשמר: לא מציעים להוסיף ליומן את היום הישן
+    ['weeklyDay', 'weeklyTime', 'weeklyTopics'].forEach(id => $(id).addEventListener('change', (e) => {
+      const topic = e.target.dataset.weeklyTopic;
+      if (topic) weeklyTopics = e.target.checked ? [...weeklyTopics, topic] : weeklyTopics.filter(x => x !== topic);
+      $('weeklyCalendar').classList.add('hidden');
+    }));
+    $('weeklyIcs').addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([weeklyIcs(getWeekly())], { type: 'text/calendar;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'shabbat-plus.ics';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showToast('פתחו את הקובץ שירד ואשרו הוספה ליומן', '📅', null, 6000);
+    });
+    $('weeklyDelete').addEventListener('click', () => {
+      delete state.weeklyReminders[currentUser];
+      saveState();
+      $('weeklyModal').classList.add('hidden');
+      renderWeeklyBanner();
+      if (activeTab === 'info') refreshTabKeepingInputs();
+      showToast('התזכורת בוטלה כאן. אם הוספתם אותה ליומן, מחקו אותה גם שם', '🔕', null, 6000);
+    });
+    $('weeklyClose').addEventListener('click', () => $('weeklyModal').classList.add('hidden'));
+
+    // בתוך האפליקציה: מהיום והשעה שנבחרו ועד סוף אותו יום
+    const weeklyDoneKey = () => `shabbat_plus_weekly_done_${currentUid}_${currentUser}`;
+    function renderWeeklyBanner() {
+      const box = $('weeklyBanner');
+      const w = getWeekly();
+      const today = getWeekDate(new Date().getDay());
+      const show = w && new Date().getDay() === w.day && nowMinutes() >= minutesOf(w.time, 0) && localStorage.getItem(weeklyDoneKey()) !== today;
+      box.classList.toggle('hidden', !show);
+      const html = show ? `
+        <div class="bg-honey/25 border-2 border-honey rounded-2xl p-4 mb-4">
+          <p class="text-base font-black text-navy">🔔 ${escapeHtml(currentUser)}, זה הזמן להתכונן לשבת</p>
+          <ul class="text-sm text-navy mt-1 mb-3">${WEEKLY_TOPICS.filter(([id]) => w.topics.includes(id)).map(([, e, l]) => `<li>${e} ${l}</li>`).join('')}</ul>
+          <div class="flex flex-wrap gap-2">
+            ${w.topics.includes('shopping') ? '<button type="button" data-tab="shopping" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">לקניות</button>' : ''}
+            ${w.topics.includes('meals') ? '<button type="button" data-tab="meals" class="bg-navy text-ivory text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">לארוחות</button>' : ''}
+            <button type="button" data-weekly-done="${today}" class="bg-white border border-navy/40 text-navy text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">סיימתי</button>
+          </div>
+        </div>` : '';
+      if (box.innerHTML !== html) box.innerHTML = html;
+    }
+
+    function renderWeeklyCard() {
+      const w = getWeekly();
+      return `
+        <div class="glass-card rounded-3xl p-5 md:col-span-2 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[200px]">
+            <h2 class="font-title text-xl font-black text-navy">🔔 ${w ? 'התזכורת השבועית שלך' : 'מתי להזכיר לך למלא קניות וארוחות?'}</h2>
+            <p class="text-sm text-navy/80 mt-0.5">${w ? `כל שבוע ${dayText(w.day)} בשעה ${escapeHtml(w.time)}` : 'בוחרים יום ושעה, ומקבלים התראה בטלפון גם כשהאפליקציה סגורה.'}</p>
+          </div>
+          <button type="button" data-open-weekly="1" class="${w ? 'bg-white border border-navy/40 text-navy' : 'bg-navy text-ivory'} text-sm font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">${w ? 'שינוי' : 'בחירת יום ושעה'}</button>
+        </div>`;
+    }
 
     // --- הסבר בכניסה הראשונה במכשיר ---
     function showWelcomeOnce() {
@@ -2672,6 +2946,7 @@
               <h2 class="font-title text-2xl font-black text-navy mb-3">⏳ מתי להתחיל בהכנות?</h2>
               <div id="prepBox"></div>
             </div>
+            ${renderWeeklyCard()}
             ${renderGuide()}
           </div>
         `;
@@ -2936,29 +3211,43 @@
       return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
     }
 
-    function startTimerLoop() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        if (!state.timers || !state.timers.length) return;
-        let changed = false;
-        state.timers = state.timers.filter(t => {
-          if (Date.now() >= t.endTime) {
-            showToast(t.mealId ? `הטיימר של "${t.title}" הסתיים!` : `${t.title}: הזמן נגמר!`, '⏰', { label: 'סגור' }, 30000);
-            playBell();
-            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-            changed = true;
-            return false;
-          }
+    // כל מכשיר מצלצל בעצמו, ורק אחרי דקה הטיימר נמחק. כך מכשיר אחד לא משתיק אחר
+    const firedTimers = new Set();
+    const TIMER_KEEP = 60000;
+    const TIMER_LATE = 10 * 60000;
+
+    function checkTimers() {
+      const now = Date.now();
+      let fired = false;
+      state.timers.forEach(t => {
+        if (now < t.endTime) {
           const el = document.querySelector(`[data-timer-display="${t.id}"]`);
           if (el) el.textContent = `⏱️ ${formatRemaining(t.endTime)}`;
           document.querySelectorAll(`[data-timer-clock="${t.id}"]`).forEach(x => { x.textContent = formatRemaining(t.endTime); });
-          return true;
-        });
-        if (changed) {
-          saveState();
-          if (activeTab === 'meals') refreshTabKeepingInputs();
+          return;
         }
-      }, 1000);
+        if (firedTimers.has(t.id)) return;
+        firedTimers.add(t.id);
+        fired = true;
+        const late = now - t.endTime;
+        if (late > TIMER_LATE) return;
+        const title = t.mealId ? `הטיימר של "${t.title}" הסתיים!` : t.title === 'טיימר' ? 'הזמן נגמר!' : `${t.title}: הזמן נגמר!`;
+        ring(title, late > 60000 ? `הסתיים לפני ${Math.round(late / 60000)} דקות` : '');
+      });
+      if (state.timers.some(t => now - t.endTime > TIMER_KEEP)) {
+        state.timers = state.timers.filter(t => now - t.endTime <= TIMER_KEEP);
+        saveState();
+      }
+      if (fired) {
+        renderFloating();
+        if (activeTab === 'meals') refreshTabKeepingInputs();
+      }
+      updateWakeLock();
+      if (!ringing && player && !player.paused && !runningTimers().length) player.pause();
+    }
+
+    function startTimerLoop() {
+      if (!timerInterval) timerInterval = setInterval(checkTimers, 1000);
     }
 
     document.addEventListener('click', async (e) => {
@@ -3215,6 +3504,8 @@
         }
         return;
       }
+      if (t.dataset.openWeekly) { openWeekly(); return; }
+      if (t.dataset.weeklyDone) { localStorage.setItem(weeklyDoneKey(), t.dataset.weeklyDone); renderWeeklyBanner(); return; }
       if (t.dataset.freeTimer) { startFreeTimer(Number(t.dataset.freeTimer)); return; }
       if (t.dataset.restore) { restoreFromTrash(t.dataset.restore); return; }
       if (t.id === 'saveMenuBtn') {
