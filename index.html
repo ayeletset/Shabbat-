@@ -469,6 +469,28 @@
     </div>
   </div>
 
+  <!-- קריאת מצרכים ממתכון -->
+  <input id="recipeFileInput" type="file" accept="image/*,.pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+  <div id="readModal" class="hidden fixed inset-0 z-40 bg-navy/60 flex items-center justify-center p-3">
+    <div role="dialog" aria-modal="true" aria-labelledby="readTitle" class="bg-ivory rounded-3xl p-5 w-full max-w-lg max-h-[94vh] flex flex-col">
+      <h2 id="readTitle" class="font-title text-2xl font-black text-navy"></h2>
+      <p id="readStatus" role="status" class="text-sm text-navy/80 mt-1 mb-3"></p>
+      <div id="readBar" class="hidden h-2 rounded-full bg-honey/30 overflow-hidden mb-3"><div id="readBarFill" class="h-full bg-burgundy transition-all" style="width:5%"></div></div>
+      <div class="overflow-y-auto flex-1 min-h-0">
+        <ul id="readList" class="space-y-1.5"></ul>
+        <div id="readPaste" class="hidden mt-3">
+          <label for="readText" class="block text-sm font-extrabold text-navy mb-1">אפשר להדביק כאן את המתכון</label>
+          <textarea id="readText" rows="6" placeholder="מעתיקים מהאתר את רשימת המצרכים ומדביקים כאן" class="w-full rounded-xl border border-honey/60 bg-white px-3 py-2 text-sm"></textarea>
+          <button type="button" id="readParse" data-needs="readText" class="add-btn mt-2 text-xs font-extrabold px-4 py-2 rounded-xl">מצא מצרכים בטקסט</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 mt-4">
+        <button type="button" id="readAdd" class="hidden flex-1 bg-navy text-ivory text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer disabled:opacity-50"></button>
+        <button type="button" id="readClose" class="bg-white border border-navy/40 text-navy text-sm font-extrabold px-4 py-3 rounded-xl cursor-pointer">סגור</button>
+      </div>
+    </div>
+  </div>
+
   <!-- תמונת מתכון -->
   <input id="photoInput" type="file" accept="image/*" class="hidden" />
   <div id="photoModal" class="hidden fixed inset-0 z-40 bg-navy/80 flex items-center justify-center p-3">
@@ -821,6 +843,7 @@
       onlineBefore = null;
       openMeals.clear();
       closePhotoModal();
+      closeReader();
     }
 
     // מה שמוצג בלשונית הפעילה. מונע ציור מחדש מיותר (שגם עוצר מוזיקה מתנגנת)
@@ -829,7 +852,7 @@
       if (activeTab === 'info' || activeTab === 'calendar') return stable([state.shabbatInfo, fp, state.lists.meals, state.lists.cleaning, state.shabbatPlaces, state.weeklyReminders]);
       if (activeTab === 'meals') return stable([state.lists.meals, state.archiveWeeks, state.timers, fp.members, fp.roles, state.lists.shopping, state.shabbatInfo]);
       if (activeTab === 'music') return stable(state.musicByUser[currentUser] || []);
-      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, state.nextWeek, state.shopTrip, state.shabbatInfo.locationType]);
+      return stable([state.lists[activeTab] || state.customLists[activeTab] || [], fp, activeTab === 'shopping' ? state.lists.meals : 0, state.nextWeek, state.shopTrip, state.shabbatInfo.locationType]);
     }
 
     // ציור מחדש ביוזמת המערכת, בלי למחוק את מה שמקלידים כרגע
@@ -1894,7 +1917,7 @@
       const items = splitIngredients(m.ingredients);
       const toBuy = items.filter(x => { const shop = findInShopping(x); return shop && !shop.done; });
       const url = safeUrl(m.recipeUrl);
-      const empty = !items.length && !url && !m.photoId;
+      const empty = !items.length && !url && !m.photoId && !m.fileId;
       return `
         <article data-meal-card="${id}" class="bg-white rounded-2xl p-4 border border-honey/50 border-r-8 shadow-sm" style="border-right-color:${getUserColor(m.addedBy)}">
           <div class="flex items-start gap-3">
@@ -2008,6 +2031,7 @@
         ['🎨 צבעים', 'לכל אחד יש צבע, כמו שמופיע ליד השם שלו למעלה. הצבע בצד של כל שורה מראה מי הוסיף אותה.'],
         ['📍 איפה השבת', 'בוחרים כאן במידע כללי. אצל ההורים נפתחות גם תזכורות מיוחדות ורשימת בגדים. מתארחים וצריכים להביא משהו? עוברים ישר לארוחות וממלאים מה מביאים.'],
         ['🍽️ ארוחות', 'מוסיפים מנה לשישי בערב, לשבת בבוקר או לכללי. בסוף לוחצים "שמור" ומקבלים תפריט מסודר.'],
+        ['✨ מצרכים לבד', 'בתוך מנה, תחת "מתכון", מוסיפים קישור, קובץ או תמונה, והאפליקציה קוראת מהם את המצרכים והכמויות.'],
         ['🛒 קניות', 'הרשימה מסתדרת לבד לפי מחלקות בסופר. מצרך שאין בבית מוסיפים ישר מהמנה, בסוף לוחצים "הייתי בקניות", ואפשר לרשום גם קניות לשבוע הבא.'],
         ['↩ מחקתם בטעות?', 'החץ הקטן למעלה משמאל מחזיר דברים שנמחקו.'],
         ['🔔 תזכורת שבועית', 'כל אחד בוחר יום ושעה, מוסיף ליומן של הטלפון, ומקבל התראה גם כשהאפליקציה סגורה.'],
@@ -2196,7 +2220,7 @@
       const id = `x_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       state.trash.unshift(clone({ id, at: Date.now(), ...entry }));
       const dropped = state.trash.splice(TRASH_LIMIT);
-      dropped.forEach(x => removePhotoIfUnused(x.item?.photoId));
+      dropped.forEach(x => { removePhotoIfUnused(x.item?.photoId); removePhotoIfUnused(x.item?.fileId); });
       return id;
     }
 
@@ -2678,6 +2702,7 @@
     }
 
     function renderShoppingGroups() {
+      const amounts = amountsByProduct();
       const every = state.lists.shopping.map((item, idx) => ({ item, idx }));
       const finished = tripDone();
       const bought = finished ? every.filter(x => x.item.done) : [];
@@ -2701,7 +2726,7 @@
                   <div class="flex items-center gap-2">
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                       <input type="checkbox" data-toggle-item="shopping:${idx}" ${item.done ? 'checked' : ''} class="w-5 h-5 accent-navy shrink-0" />
-                      <span class="text-sm font-bold break-words min-w-0 ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}</span>
+                      <span class="text-sm font-bold break-words min-w-0 ${item.done ? 'line-through text-navy/40' : 'text-navy'}">${escapeHtml(item.title)}${amounts.has(item.title.trim().toLowerCase()) ? `<span data-shop-amount class="block text-xs font-normal text-navy/70">${escapeHtml(amounts.get(item.title.trim().toLowerCase()).join(' · '))}</span>` : ''}</span>
                     </label>
                     <button type="button" data-shop-move="${escapeHtml(item.id)}" aria-label="שינוי מחלקה" title="שינוי מחלקה" class="text-navy/60 text-sm font-black px-2 cursor-pointer">⋯</button>
                     <button type="button" data-del-item="shopping:${idx}" title="מחק" class="text-burgundy font-bold text-xs px-2 py-1 cursor-pointer">✕</button>
@@ -2783,7 +2808,38 @@
     // --- מצרכים של מנה ---
     const splitIngredients = (text) => String(text || '').split(/(?<!\d),|,(?!\d)|\n/).map(x => x.trim()).filter(Boolean);
     const sameItem = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-    const findInShopping = (item) => (state.lists.shopping || []).find(x => sameItem(x.title, item));
+    // "2 כוסות קמח" → שם לקניות: קמח, כמות: 2 כוסות
+    const UNIT = '(?:כוסות|כוסיות|כוסית|כוס|כפיות|כפית|כפות|כף|גרמים|גרם|גר[\'׳]?|ג[\'׳]|ק[״"]ג|קילו(?:גרם)?|מיליליטר|מ[״"]ל|מל[\'׳’]?|ליטר|שיני|שן|יחידות|יחידה|חבילות|חבילה|חבילת|קופסאות|קופסה|קופסת|קופסא|פחיות|פחית|שקיות|שקית|שקיקים|שקיק|צרורות|צרור|מיכל|גביעים|גביע|ראשי|ראש|ענפי|ענף|פרוסות|חתיכות|חופנים|חופן|קורט|קמצוץ|מעט|קצת|טיפות)';
+    const NUMBER_WORD = '(?:חצי|רבע|שליש|שלושת רבעי|שני שליש|אחת|אחד|שתי|שני|שתיים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|כמה)';
+    const NUMBER = '(?:(?:\\d+\\s+)?\\d+\\s*[\\/⁄]\\s*\\d+|\\d+(?:[.,]\\d+)?\\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔]\\s*\\d*)';
+    const AMOUNT = `(?:${NUMBER}(?:\\s*[-–]\\s*${NUMBER})?)`;
+    const END = '(?![א-ת])';
+    const LEAD_AMOUNT = new RegExp(`^(?:כ-?\\s*)?(?:(?:${AMOUNT}|${NUMBER_WORD}${END})(?:\\s*${UNIT}${END})?|${UNIT}${END})(?:\\s+ו-?\\s*(?:${AMOUNT}|${NUMBER_WORD}${END})(?:\\s*${UNIT}${END})?)?(?:\\s+(?:גדושות|גדושה|גדוש|שטוחות|שטוחה|גדולות|גדולה|קטנות|קטנה)(?=\\s+[א-ת]))?(?:\\s+של(?=\\s))?\\s*`);
+    const TAIL_AMOUNT = new RegExp(`^([א-ת].*?)\\s*[-–:,]?\\s+(${AMOUNT}(?:\\s*${UNIT}${END})?)$`);
+    function splitAmount(ingredient) {
+      const full = String(ingredient || '').trim();
+      const plain = full.replace(/\([^)]*\)/g, ' ').replace(/\s+(?:לפי הטעם|לפי הצורך|לטעם)\s*$/, '').replace(/\s+/g, ' ').trim();
+      const lead = plain.match(LEAD_AMOUNT);
+      if (lead && plain.length > lead[0].length + 1) return { name: plain.slice(lead[0].length).trim(), amount: lead[0].replace(/\s+של\s*$/, '').trim() };
+      const tail = plain.match(TAIL_AMOUNT);
+      if (tail) return { name: tail[1].trim(), amount: tail[2].trim() };
+      return { name: plain || full, amount: '' };
+    }
+    const shopName = (ingredient) => splitAmount(ingredient).name;
+    const findInShopping = (item) => (state.lists.shopping || []).find(x => sameItem(x.title, item) || sameItem(x.title, shopName(item)));
+
+    // כמה צריך מכל מוצר, לפי המנות שבתפריט
+    function amountsByProduct() {
+      const map = new Map();
+      (state.lists.meals || []).forEach(m => splitIngredients(m.ingredients).forEach(x => {
+        const { name, amount } = splitAmount(x);
+        if (!amount) return;
+        const key = name.toLowerCase();
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(`${amount} ל${m.title}`);
+      }));
+      return map;
+    }
     // מצרכים שהוספו לקניות ועוד לא סומנו כנקנו, עם המנות שצריכות אותם
     function getItemsToBuy() {
       const found = new Map();
@@ -2829,10 +2885,12 @@
         showToast('הקישור לא תקין', '⚠️');
         return;
       }
+      const changed = meal && value && meal.recipeUrl !== value;
       if (meal) meal.recipeUrl = value;
       linkEditMealId = null;
       saveState();
       renderTabContent();
+      if (changed) readFromLink(id);
     }
 
     function renderMealEditor(m, idx, items, cat, activeTimer) {
@@ -2864,15 +2922,24 @@
             <button type="button" data-add-ingredient="${id}" data-needs="ing_${id}" class="add-btn text-xs font-bold px-4 py-2 rounded-lg">+ הוסף</button>
           </div>`)}
         ${section('📖 מתכון', `
+          <p class="text-xs text-navy/75 mb-2">מוסיפים קישור, קובץ או תמונה, והמצרכים נקראים מהם לבד.</p>
           <div class="flex flex-wrap items-center gap-2">
-            ${m.photoId ? '' : `<button type="button" data-pick-photo="${id}" class="${outline}">📷 הוסף תמונה</button>`}
-            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-lg">פתח את המתכון ↗</a>` : ''}
-            <button type="button" data-edit-link="${id}" class="${outline}">${url ? '✏️ שנה קישור' : '🔗 הוסף קישור לאתר'}</button>
+            <button type="button" data-edit-link="${id}" class="${outline}">${url ? '✏️ שנה קישור' : '🔗 קישור לאתר'}</button>
+            <button type="button" data-pick-file="${id}" class="${outline}">📎 ${m.fileId ? 'החלף קובץ' : 'קובץ (PDF או Word)'}</button>
+            ${m.photoId ? '' : `<button type="button" data-pick-photo="${id}" class="${outline}">📷 תמונה</button>`}
           </div>
           ${linkEditMealId === String(m.id) ? `
             <div class="flex gap-2 mt-2">
               <input id="link_${id}" data-enter-link="${id}" type="text" dir="ltr" value="${escapeHtml(m.recipeUrl || '')}" placeholder="https://..." class="flex-1 min-w-0 text-left ${field}" />
               <button type="button" data-save-link="${id}" class="bg-navy text-ivory ${btn}">שמור</button>
+            </div>` : ''}
+          ${url || m.fileId || m.photoId ? `
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-lg">פתח את המתכון ↗</a>
+              <button type="button" data-read-link="${id}" class="bg-honey/25 border border-honey text-navy ${btn}">✨ קרא מצרכים מהקישור</button>` : ''}
+              ${m.photoId ? `<button type="button" data-read-photo="${id}" class="bg-honey/25 border border-honey text-navy ${btn}">✨ קרא מצרכים מהתמונה</button>` : ''}
+              ${m.fileId ? `<button type="button" data-open-file="${id}" class="text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-lg cursor-pointer break-all">📎 ${escapeHtml(m.fileName || 'הקובץ')}</button>
+              <button type="button" data-del-file="${id}" aria-label="הסר קובץ" title="הסר קובץ" class="text-burgundy font-bold text-xs px-2 py-1.5 cursor-pointer">✕</button>` : ''}
             </div>` : ''}`)}
         ${activeTimer ? '' : section('⏱️ טיימר', `
           <div class="flex flex-wrap items-center gap-2">
@@ -2984,9 +3051,10 @@
       redraw();
       closePhotoModal();
       showToast('שומרים את התמונה...', '📷');
+      readFromPhoto(mealId, photo.full);
       setDoc(photoRef(id), { data: photo.full, createdAt: Date.now() }).then(() => {
         if (uid !== currentUid) return;
-        showToast('התמונה נשמרה!', '📷');
+        if ($('readModal').classList.contains('hidden')) showToast('התמונה נשמרה!', '📷');
         removePhotoIfUnused(old.photoId);
       }).catch((e) => {
         console.warn('Photo save failed:', e);
@@ -3002,7 +3070,7 @@
 
     function removePhotoIfUnused(id) {
       if (!id || !cloudReady) return;
-      const used = [...state.lists.meals, ...state.archiveWeeks.flatMap(w => w.meals || []), ...state.trash.map(x => x.item || {})].some(m => m.photoId === id);
+      const used = [...state.lists.meals, ...state.archiveWeeks.flatMap(w => w.meals || []), ...state.trash.map(x => x.item || {})].some(m => m.photoId === id || m.fileId === id);
       if (used) return;
       photoCache.delete(id);
       deleteDoc(photoRef(id)).catch(e => console.warn('Photo delete failed:', e));
@@ -3059,6 +3127,460 @@
       renderTabContent();
       removePhotoIfUnused(id);
     });
+
+    // --- קריאת מצרכים מקישור, מקובץ או מתמונה ---
+    const CDN = 'https://cdn.jsdelivr.net/npm';
+    const MAX_FILE_CHARS = 900000; // מסמך ב-Firestore מוגבל ל-1MB
+    let readJob = 0;               // כל קריאה חדשה או סגירה מבטלת את הקודמת
+    let readMealId = null;
+    let fileTarget = null;
+    const loadedScripts = {};
+
+    function loadScript(src) {
+      loadedScripts[src] = loadedScripts[src] || new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.onload = resolve;
+        el.onerror = () => { delete loadedScripts[src]; el.remove(); reject(new Error(`load ${src}`)); };
+        document.head.append(el);
+      });
+      return loadedScripts[src];
+    }
+
+    const START_RE = /^(?:ה)?(?:מצרכים|מרכיבים|חומרים|רכיבים|ingredients)(?![א-ת])/i;
+    const STOP_RE = /^(?:אופן|הוראות|שלבי|דרך|סדר)\s+(?:ה)?(?:הכנה|הכנת|פעולה)|^(?:ה)?הכנה\s*[:\-–]?$|^איך מכינים|^(?:directions|instructions|method|preparation)\b/i;
+    const HAS_AMOUNT = new RegExp(`^(?:כ-?\\s*)?(?:${NUMBER}|${NUMBER_WORD}${END}|${UNIT}${END})|\\s${NUMBER}\\s*${UNIT}${END}`);
+
+    function cleanLine(line) {
+      return String(line)
+        .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[*_`#>|]+/g, ' ')
+        .replace(/\u00a0/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^(?:[•●▪◦·◆■□☐✓✔~+»«°\-–—]\s*)+/, '')
+        .replace(/[;.,]+$/, '')
+        .trim();
+    }
+
+    // פסיק מפריד בין מצרכים באפליקציה, לכן בתוך מצרך מחליפים אותו ברווח
+    const asIngredient = (line) => line.replace(/(\d),(\d)/g, '$1\u0001$2').replace(/\s*,\s*/g, ' ').replace(/\u0001/g, ',').replace(/\s+/g, ' ').trim();
+    const isGroupTitle = (line) => /[:\-–]$/.test(line) || /^(?:ל|עבור\s)[א-ת\s]{2,24}$/.test(line) && !HAS_AMOUNT.test(line);
+
+    function findIngredients(text) {
+      const lines = String(text || '').split(/\r?\n/).map(cleanLine).filter(Boolean);
+      const collect = (from) => {
+        const out = [];
+        let without = 0;
+        for (let i = from; i < lines.length && out.length < 50; i++) {
+          const line = lines[i];
+          if (STOP_RE.test(line) || line.length > 130) break;
+          if (START_RE.test(line) && line.length < 60) continue;
+          if (isGroupTitle(line) || /^מידת הכוס/.test(line) || !/[א-תa-z]/i.test(line) || line.length < 2) continue;
+          const has = HAS_AMOUNT.test(line);
+          without = has ? 0 : without + 1;
+          if (without > 6) { out.length -= Math.min(out.length, 6); break; }
+          out.push({ text: asIngredient(line), has });
+        }
+        return out;
+      };
+      // כותרת "מצרכים" שאחריה הכי הרבה שורות עם כמות
+      let best = [];
+      const score = (list) => list.filter(x => x.has).length;
+      lines.forEach((line, i) => {
+        if (!START_RE.test(line) || line.length > 70) return;
+        const found = collect(i + 1);
+        if (score(found) > score(best) || (!best.length && found.length)) best = found;
+      });
+      if (score(best) < 2) {
+        // אין כותרת: לוקחים רק שורות שמתחילות בכמות, עד שמגיעים להוראות
+        const stop = lines.findIndex(x => STOP_RE.test(x));
+        const loose = lines.slice(0, stop > 0 ? stop : lines.length).filter(x => x.length < 90 && HAS_AMOUNT.test(x) && splitAmount(x).amount && /[א-ת]{2}/.test(splitAmount(x).name)).map(x => ({ text: asIngredient(x), has: true }));
+        if (loose.length > best.length) best = loose;
+      }
+      return uniqueItems(best.map(x => x.text));
+    }
+
+    const uniqueItems = (items) => items.filter((x, i) => x && items.findIndex(y => sameItem(x, y)) === i).slice(0, 50);
+
+    function ingredientsFromHtml(html) {
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const decode = (t) => cleanLine(new DOMParser().parseFromString(String(t), 'text/html').body.textContent);
+      // הרבה אתרי מתכונים מפרסמים רשימה מסודרת למנועי חיפוש. זה המקור המדויק ביותר
+      const walk = (node) => {
+        if (!node || typeof node !== 'object') return null;
+        if (Array.isArray(node)) { for (const x of node) { const hit = walk(x); if (hit) return hit; } return null; }
+        const list = node.recipeIngredient || ([].concat(node['@type'] || []).includes('Recipe') ? node.ingredients : null);
+        if (Array.isArray(list) && list.length) return list;
+        return walk(node['@graph']) || walk(node.mainEntity) || walk(node.mainEntityOfPage);
+      };
+      for (const el of page.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const list = walk(JSON.parse(el.textContent.replace(/[\u0000-\u001f]+/g, ' ')));
+          if (list) return uniqueItems(list.map(x => asIngredient(decode(typeof x === 'string' ? x : x?.name || ''))));
+        } catch (e) {}
+      }
+      const tagged = [...page.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"], .wprm-recipe-ingredient, .tasty-recipes-ingredients li')]
+        .map(el => asIngredient(cleanLine(el.textContent)));
+      if (tagged.length > 1) return uniqueItems(tagged);
+      page.querySelectorAll('script, style, noscript, nav, header, footer, svg, iframe').forEach(el => el.remove());
+      page.querySelectorAll('br').forEach(el => el.replaceWith('\n'));
+      page.querySelectorAll('p, li, div, tr, h1, h2, h3, h4, h5, h6, section, article, dt, dd').forEach(el => { el.prepend('\n'); el.append('\n'); });
+      return findIngredients(page.body?.textContent || '');
+    }
+
+    async function fetchText(url, ms) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // --- חלון הקריאה ---
+    function openReader(mealId, title, status) {
+      readMealId = mealId;
+      readJob++;
+      $('readTitle').textContent = title;
+      $('readList').innerHTML = '';
+      $('readText').value = '';
+      $('readPaste').classList.add('hidden');
+      $('readAdd').classList.add('hidden');
+      $('readClose').textContent = 'ביטול';
+      setReadProgress(status, 5);
+      $('readModal').classList.remove('hidden');
+      return readJob;
+    }
+
+    function setReadProgress(status, percent) {
+      $('readStatus').textContent = status;
+      $('readBar').classList.toggle('hidden', percent === null);
+      if (percent !== null) $('readBarFill').style.width = `${Math.max(5, Math.min(100, percent))}%`;
+    }
+
+    function closeReader() {
+      readJob++;
+      readMealId = null;
+      $('readModal').classList.add('hidden');
+    }
+
+    function showReadResult(items, { emptyText, fromScan = false }) {
+      $('readClose').textContent = 'סגור';
+      if (!items.length) {
+        $('readTitle').textContent = 'לא מצאנו מצרכים';
+        setReadProgress(emptyText, null);
+        $('readPaste').classList.remove('hidden');
+        updateAddButtons();
+        return;
+      }
+      $('readTitle').textContent = `מצאנו ${items.length === 1 ? 'מצרך אחד' : `${items.length} מצרכים`}`;
+      setReadProgress(fromScan ? 'זיהוי מתמונה לא תמיד מדויק. בדקו את הכמויות, ותקנו ישר בשורה.' : 'בדקו שהכול נכון. אפשר לתקן או להוריד את הסימון.', null);
+      $('readPaste').classList.add('hidden');
+      $('readList').innerHTML = items.map((x, i) => `
+        <li class="flex items-center gap-2 bg-white border border-honey/50 rounded-xl px-3 py-1.5">
+          <input type="checkbox" data-read-check="${i}" aria-label="להוסיף: ${escapeHtml(x)}" checked class="w-5 h-5 accent-navy shrink-0" />
+          <input type="text" data-read-text="${i}" aria-label="מצרך ${i + 1}" value="${escapeHtml(x)}" class="flex-1 min-w-0 bg-transparent text-sm font-bold text-navy py-1 focus:outline-none focus:ring-2 focus:ring-honey rounded" />
+        </li>`).join('');
+      updateReadCount();
+    }
+
+    const checkedReadItems = () => [...$('readList').querySelectorAll('[data-read-check]')].filter(x => x.checked)
+      .map(x => asIngredient($('readList').querySelector(`[data-read-text="${x.dataset.readCheck}"]`).value.trim())).filter(Boolean);
+    function updateReadCount() {
+      const n = checkedReadItems().length;
+      $('readAdd').classList.remove('hidden');
+      $('readAdd').disabled = !n;
+      $('readAdd').textContent = `+ הוסף למנה (${n})`;
+    }
+    $('readList').addEventListener('input', updateReadCount);
+    $('readClose').addEventListener('click', closeReader);
+    $('readParse').addEventListener('click', () => {
+      const text = $('readText').value;
+      let items = findIngredients(text);
+      if (!items.length) items = uniqueItems(text.split(/\r?\n/).map(cleanLine).filter(x => x && x.length < 90 && !START_RE.test(x) && !isGroupTitle(x)).map(asIngredient));
+      showReadResult(items, { emptyText: 'לא מצאנו מצרכים בטקסט. נסו להדביק רק את רשימת המצרכים, כל מצרך בשורה.' });
+    });
+    $('readAdd').addEventListener('click', () => {
+      const meal = getMeal(readMealId);
+      const items = checkedReadItems();
+      if (meal) {
+        const current = splitIngredients(meal.ingredients);
+        items.forEach(x => { if (!current.some(c => sameItem(c, x))) current.push(x); });
+        meal.ingredients = current.join(', ');
+        openMeals.add(String(meal.id));
+        saveState();
+        refreshTabKeepingInputs();
+        showToast('המצרכים נוספו. סמנו מה אין בבית', '🧺');
+      }
+      closeReader();
+    });
+
+    async function readFromLink(mealId) {
+      const url = safeUrl(getMeal(mealId)?.recipeUrl);
+      if (!url) return;
+      const job = openReader(mealId, 'קוראים את המתכון...', 'פותחים את האתר. זה לוקח כמה שניות.');
+      // אתרים לא מרשים לאפליקציה לקרוא אותם ישירות, לכן עוברים דרך שירות קריאה ציבורי
+      const sources = [[`https://proxy.cors.dev/${url}`, 15000], [`https://r.jina.ai/${url}`, 30000]];
+      let items = [];
+      let reached = false;
+      for (const [i, [src, ms]] of sources.entries()) {
+        try {
+          const body = await fetchText(src, ms);
+          if (job !== readJob) return;
+          reached = true;
+          items = /<(?:html|body|div|p|li)[\s>]/i.test(body) ? ingredientsFromHtml(body) : findIngredients(body);
+          if (items.length > 1) break;
+        } catch (e) {
+          console.warn('Recipe source failed:', src, e);
+        }
+        if (job !== readJob) return;
+        if (i === 0) setReadProgress('מנסים בדרך נוספת...', 50);
+      }
+      showReadResult(items, { emptyText: reached ? 'האתר נפתח, אבל לא זיהינו בו רשימת מצרכים.' : 'לא הצלחנו לפתוח את האתר. יש אתרים שחוסמים קריאה, או שאין חיבור כרגע.' });
+    }
+
+    // --- זיהוי טקסט בתמונה, בתוך הדפדפן. התמונה לא נשלחת לשום מקום ---
+    let ocrWorker = null;
+    let ocrProgress = null;
+    async function getOcr() {
+      if (ocrWorker) return ocrWorker;
+      await loadScript(`${CDN}/tesseract.js@7.0.0/dist/tesseract.min.js`);
+      ocrWorker = await window.Tesseract.createWorker('heb', 1, {
+        workerPath: `${CDN}/tesseract.js@7.0.0/dist/worker.min.js`,
+        corePath: `${CDN}/tesseract.js-core@7.0.0`,
+        langPath: `${CDN}/@tesseract.js-data/heb@1.0.0/4.0.0_best_int`,
+        logger: (m) => ocrProgress?.(m)
+      });
+      return ocrWorker;
+    }
+
+    // הגדלה, שחור-לבן וחידוד ניגודיות משפרים מאוד את הזיהוי
+    async function prepareForOcr(src) {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const k = Math.min(3, Math.max(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      const data = g.getImageData(0, 0, c.width, c.height);
+      const px = data.data;
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < px.length; i += 4) {
+        const v = Math.round(px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+        px[i] = v;
+        hist[v]++;
+      }
+      const total = px.length / 4;
+      let low = 0, high = 255;
+      for (let sum = 0; low < 255 && (sum += hist[low]) < total * 0.01;) low++;
+      for (let sum = 0; high > 0 && (sum += hist[high]) < total * 0.05;) high--;
+      const range = Math.max(30, high - low);
+      for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = Math.max(0, Math.min(255, ((px[i] - low) * 255) / range));
+      g.putImageData(data, 0, 0);
+      return c;
+    }
+
+    async function ocrImages(sources, job) {
+      const texts = [];
+      for (const [i, src] of sources.entries()) {
+        ocrProgress = (m) => {
+          if (job !== readJob) return;
+          if (m.status === 'recognizing text') setReadProgress(sources.length > 1 ? `מזהים טקסט בעמוד ${i + 1} מתוך ${sources.length}...` : 'מזהים את הטקסט בתמונה...', 30 + 70 * ((i + m.progress) / sources.length));
+          else setReadProgress('מכינים את הזיהוי. בפעם הראשונה זה לוקח קצת יותר.', 15);
+        };
+        const worker = await getOcr();
+        const { data } = await worker.recognize(await prepareForOcr(src));
+        if (job !== readJob) return '';
+        texts.push(data.text);
+      }
+      return texts.join('\n');
+    }
+
+    async function readFromPhoto(mealId, dataUrl) {
+      const job = openReader(mealId, 'קוראים את התמונה...', 'מכינים את הזיהוי. בפעם הראשונה זה לוקח קצת יותר.');
+      try {
+        let src = dataUrl;
+        if (!src) {
+          const id = getMeal(mealId)?.photoId;
+          src = photoCache.get(id);
+          if (!src) {
+            const snap = await getDoc(photoRef(id));
+            src = snap.exists() ? snap.data().data : '';
+            if (src) photoCache.set(id, src);
+          }
+        }
+        if (!src) throw new Error('no photo');
+        const text = await ocrImages([src], job);
+        if (job !== readJob) return;
+        showReadResult(findIngredients(text), { fromScan: true, emptyText: 'לא זיהינו רשימת מצרכים בתמונה. זה עובד טוב עם טקסט מודפס, ברור וישר. כתב יד לרוב לא מזוהה.' });
+      } catch (e) {
+        console.warn('OCR failed:', e);
+        if (job === readJob) showReadResult([], { emptyText: 'הקריאה מהתמונה לא הצליחה. בדקו את החיבור לאינטרנט ונסו שוב.' });
+      }
+    }
+
+    // --- קבצים ---
+    async function readPdf(buffer, job) {
+      const pdfjs = await import(`${CDN}/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs`);
+      pdfjs.GlobalWorkerOptions.workerSrc = `${CDN}/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs`;
+      const pdf = await pdfjs.getDocument({ data: buffer }).promise;
+      const pages = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, 6); n++) {
+        const page = await pdf.getPage(n);
+        const { items } = await page.getTextContent();
+        const rows = [];
+        items.filter(x => x.str?.trim()).forEach(x => {
+          const y = x.transform[5];
+          const h = Math.abs(x.transform[3]) || 10;
+          let row = rows.find(q => Math.abs(q.y - y) < h * 0.5);
+          if (!row) rows.push(row = { y, parts: [] });
+          row.parts.push({ x: x.transform[4], w: x.width, s: x.str });
+        });
+        rows.sort((a, b) => b.y - a.y);
+        pages.push(rows.map(row => {
+          const rtl = /[א-ת]/.test(row.parts.map(q => q.s).join(''));
+          row.parts.sort((a, b) => (rtl ? (b.x + b.w) - (a.x + a.w) : a.x - b.x));
+          return row.parts.reduce((out, q, i) => {
+            if (!i) return q.s;
+            const prev = row.parts[i - 1];
+            const gap = rtl ? prev.x - (q.x + q.w) : q.x - (prev.x + prev.w);
+            return out + (gap > 1 ? ' ' : '') + q.s;
+          }, '');
+        }).join('\n'));
+      }
+      const text = pages.join('\n');
+      if ((text.match(/[א-תa-z]/gi) || []).length > 40) return { text, scan: false };
+      // PDF סרוק: אין בו טקסט, אז מזהים מתוך תמונה של העמוד
+      const images = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, 3); n++) {
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: 2 });
+        const c = document.createElement('canvas');
+        c.width = viewport.width;
+        c.height = viewport.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport }).promise;
+        images.push(c.toDataURL('image/jpeg', 0.9));
+      }
+      return { text: await ocrImages(images, job), scan: true };
+    }
+
+    const readAsDataUrl = (file) => new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = reject;
+      fr.readAsDataURL(file);
+    });
+
+    $('recipeFileInput').addEventListener('change', async () => {
+      const file = $('recipeFileInput').files[0];
+      const mealId = fileTarget;
+      if (!file || !mealId || !getMeal(mealId)) return;
+      const name = file.name.toLowerCase();
+      const isPdf = file.type === 'application/pdf' || name.endsWith('.pdf');
+      const isDocx = name.endsWith('.docx');
+      if (!isPdf && !isDocx && (file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|gif)$/.test(name))) {
+        try {
+          attachPhoto(mealId, await compressPhoto(file));
+        } catch (e) {
+          showToast('לא הצלחנו לפתוח את התמונה. נסו קובץ JPG או PNG', '⚠️');
+        }
+        return;
+      }
+      if (!isPdf && !isDocx && !name.endsWith('.txt') && file.type !== 'text/plain') {
+        showToast('אפשר לצרף PDF, Word מסוג docx, קובץ טקסט או תמונה', '⚠️');
+        return;
+      }
+      const job = openReader(mealId, 'קוראים את הקובץ...', file.name);
+      const stored = attachFile(mealId, file);
+      try {
+        const buffer = await file.arrayBuffer();
+        let result;
+        if (isPdf) result = await readPdf(buffer, job);
+        else if (isDocx) {
+          await loadScript(`${CDN}/mammoth@1.13.1/mammoth.browser.min.js`);
+          result = { text: (await window.mammoth.extractRawText({ arrayBuffer: buffer })).value, scan: false };
+        } else result = { text: new TextDecoder().decode(buffer), scan: false };
+        if (job !== readJob) return;
+        showReadResult(findIngredients(result.text), { fromScan: result.scan, emptyText: 'הקובץ נקרא, אבל לא זיהינו בו רשימת מצרכים.' });
+      } catch (e) {
+        console.warn('File read failed:', e);
+        if (job === readJob) showReadResult([], { emptyText: 'לא הצלחנו לקרוא את הקובץ. ייתכן שהוא נעול בסיסמה או פגום.' });
+      }
+      await stored;
+    });
+
+    async function attachFile(mealId, file) {
+      const uid = currentUid;
+      const data = await readAsDataUrl(file);
+      if (uid !== currentUid) return;
+      const meal = getMeal(mealId);
+      if (!meal) return;
+      if (!cloudReady || data.length > MAX_FILE_CHARS) {
+        showToast(cloudReady ? 'הקובץ גדול מדי לשמירה (עד 650KB), אבל המצרכים נקראים ממנו' : 'אין חיבור לענן, הקובץ לא נשמר', '⚠️', null, 6000);
+        return;
+      }
+      const old = { fileId: meal.fileId || '', fileName: meal.fileName || '' };
+      const id = `fl_${Date.now()}`;
+      photoCache.set(id, data);
+      Object.assign(meal, { fileId: id, fileName: file.name });
+      saveState();
+      refreshTabKeepingInputs();
+      setDoc(photoRef(id), { data, name: file.name, createdAt: Date.now() })
+        .then(() => { if (uid === currentUid) removePhotoIfUnused(old.fileId); })
+        .catch((e) => {
+          console.warn('File save failed:', e);
+          if (uid !== currentUid) return;
+          photoCache.delete(id);
+          const current = getMeal(mealId);
+          if (current?.fileId === id) Object.assign(current, old);
+          saveState();
+          if (activeTab === 'meals') refreshTabKeepingInputs();
+          showToast(e?.code === 'permission-denied' ? 'הקובץ לא נשמר: צריך לעדכן את ה-Rules ב-Firestore' : 'הקובץ לא נשמר, נסו שוב', '⚠️');
+        });
+    }
+
+    async function openFile(mealId) {
+      const meal = getMeal(mealId);
+      if (!meal?.fileId) return;
+      const show = (data) => {
+        const [head, body] = data.split(',');
+        const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
+        const type = (head.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+        const url = URL.createObjectURL(new Blob([bytes], { type }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        if (type !== 'application/pdf') a.download = meal.fileName || 'recipe';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 120000);
+      };
+      const cached = photoCache.get(meal.fileId);
+      if (cached) { show(cached); return; }
+      showToast('טוענים את הקובץ...', '📎');
+      try {
+        const snap = await getDoc(photoRef(meal.fileId));
+        if (!snap.exists()) throw new Error('missing');
+        const data = snap.data().data;
+        photoCache.set(meal.fileId, data);
+        showToast('הקובץ מוכן', '📎', { label: 'פתח', run: () => show(data) }, 20000);
+      } catch (e) {
+        showToast(e.message === 'missing' ? 'הקובץ לא נמצא' : cloudErrorText(e, 'לא הצלחנו לטעון את הקובץ'), '⚠️');
+      }
+    }
 
     // --- בישול ואפייה לפי התפקידים בבית ---
     const MEAL_CATEGORIES = [
@@ -3584,6 +4106,26 @@
         suggestTabFeatures();
         return;
       }
+      if (t.dataset.pickFile) {
+        fileTarget = t.dataset.pickFile;
+        $('recipeFileInput').value = '';
+        $('recipeFileInput').click();
+        return;
+      }
+      if (t.dataset.readLink) { readFromLink(t.dataset.readLink); return; }
+      if (t.dataset.readPhoto) { readFromPhoto(t.dataset.readPhoto); return; }
+      if (t.dataset.openFile) { openFile(t.dataset.openFile); return; }
+      if (t.dataset.delFile) {
+        const meal = getMeal(t.dataset.delFile);
+        if (meal && confirm('להסיר את הקובץ מהמנה?')) {
+          const id = meal.fileId;
+          Object.assign(meal, { fileId: '', fileName: '' });
+          saveState();
+          refreshTabKeepingInputs();
+          removePhotoIfUnused(id);
+        }
+        return;
+      }
       if (t.dataset.pickPhoto) { pickPhoto(t.dataset.pickPhoto); return; }
       if (t.dataset.viewPhoto) { openPhoto(t.dataset.viewPhoto); return; }
       if (t.dataset.editLink) {
@@ -3602,8 +4144,8 @@
         const name = items[Number(i)];
         if (!name) return;
         if (t.dataset.buyItem) {
-          addToShopping([name]);
-          showToast(`"${name}" נוסף לקניות`, '🛒');
+          addToShopping([shopName(name)]);
+          showToast(`"${shopName(name)}" נוסף לקניות`, '🛒');
         } else {
           items.splice(Number(i), 1);
           meal.ingredients = items.join(', ');
@@ -3817,7 +4359,7 @@
         }
         state.archiveWeeks.unshift({
           label: `${state.shabbatInfo.parasha || 'שבוע'} (${hebrewDate(new Date())})`,
-          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m), slot: getMealPlace(m).split('_')[0], kind: getMealPlace(m).split('_')[1], photoId: m.photoId || '' }))
+          meals: state.lists.meals.map(m => ({ title: m.title, recipeUrl: m.recipeUrl || '', ingredients: m.ingredients || '', category: getMealCategory(m), slot: getMealPlace(m).split('_')[0], kind: getMealPlace(m).split('_')[1], photoId: m.photoId || '', fileId: m.fileId || '', fileName: m.fileName || '' }))
         });
         saveState();
         renderTabContent();
